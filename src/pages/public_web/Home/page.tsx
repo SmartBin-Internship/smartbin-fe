@@ -1,9 +1,16 @@
+import Banner from "../../../components/banner";
+import { Feature } from "../../../components/feature";
+import HomeOverview from "../../../components/homeOverview";
+import NewArrival from "../../../components/newArrival";
 import { PublicLayout } from "../../../layouts/public_web/PublicLayout";
 
 export function Home(){
     return (
         <PublicLayout>
-            Home Page
+            <Banner />
+            <HomeOverview />
+            <NewArrival />
+            <Feature />
         </PublicLayout>
     )
 }

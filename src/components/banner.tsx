@@ -1,0 +1,155 @@
+import { useEffect, useState } from "react";
+import { ArrowRight } from "lucide-react";
+import { Link as RouterLink } from "react-router-dom";
+import banner from "../assets/images/banner.jpg";
+import banner2 from "../assets/images/banner2.jpg";
+import banner3 from "../assets/images/banner3.jpg";
+
+const slides = [banner, banner2, banner3];
+const stats = [
+  { value: "98%", label: "Live operational visibility" },
+  { value: "24/7", label: "Smart alerts and monitoring" },
+  { value: "40%", label: "Less overflow and waste delay" },
+];
+
+export default function Banner() {
+  const [current, setCurrent] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+
+  const handlePrevious = () => {
+    setCurrent((prev) => (prev - 1 + slides.length) % slides.length);
+    setIsPaused(true);
+  };
+
+  const handleNext = () => {
+    setCurrent((prev) => (prev + 1) % slides.length);
+    setIsPaused(true);
+  };
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setPrefersReducedMotion(mediaQuery.matches);
+
+    const handleMotionChange = () => setPrefersReducedMotion(mediaQuery.matches);
+    mediaQuery.addEventListener("change", handleMotionChange);
+
+    return () => mediaQuery.removeEventListener("change", handleMotionChange);
+  }, []);
+
+  useEffect(() => {
+    if (prefersReducedMotion || isPaused) {
+      return;
+    }
+
+    const timer = setInterval(() => {
+      setCurrent((prev) => (prev + 1) % slides.length);
+    }, 10000);
+
+    return () => clearInterval(timer);
+  }, [prefersReducedMotion, isPaused]);
+
+  return (
+    <section className="relative overflow-hidden rounded-[2rem] border border-white/15 bg-slate-900/60 shadow-sm">
+      <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(96,165,250,0.35),rgba(56,189,248,0.28),rgba(219,234,254,0.54))]" />
+      <div className="relative z-10 mx-auto max-w-7xl px-6 py-8 lg:px-8 lg:py-10">
+        <div className="relative overflow-hidden rounded-[1.75rem] border border-white/15">
+          <div className="relative min-h-125 overflow-hidden bg-slate-950">
+            {slides.map((src, index) => (
+              <img
+                key={index}
+                src={src}
+                alt="Smart city and Smart Bin technology"
+                aria-hidden={index !== current}
+                className={`absolute inset-0 h-full w-full object-cover transition-all duration-1000 ease-in-out ${
+                  index === current ? "opacity-100" : "opacity-0"
+                }`}
+              />
+            ))}
+            <div className="absolute inset-0 bg-linear-to-r from-slate-950/70 via-slate-950/30 to-slate-900/10" />
+
+            <div className="relative flex items-center pb-16 pt-8 sm:pb-20 sm:pt-10 lg:pb-24 lg:pt-12">
+              <div className="max-w-2xl px-8 py-4 sm:px-10 sm:py-6 lg:px-14 lg:py-8">
+                <p className="text-sm font-semibold uppercase tracking-[0.35em] text-blue-200">
+                  Smart Bin Management
+                </p>
+                <h1 className="mt-4 max-w-xl text-4xl font-black leading-[0.95] tracking-tight text-white sm:text-5xl lg:text-6xl">
+                  Cleaner, smarter flows.
+                </h1>
+                <p className="mt-5 max-w-lg text-base leading-7 text-slate-200 sm:text-lg">
+                  Smart Bin connects every collection point with live monitoring,
+                  predictive insights, and efficient service planning for modern
+                  cities.
+                </p>
+                <div className="mt-8 flex flex-wrap gap-3">
+                  <RouterLink
+                    to="/products"
+                    className="inline-flex items-center gap-2 rounded-full bg-blue-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-700"
+                  >
+                    Explore Solutions <ArrowRight size={16} />
+                  </RouterLink>
+                  <RouterLink
+                    to="/live-map"
+                    className="inline-flex items-center rounded-full border border-white/30 bg-white/10 px-6 py-3 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/20"
+                  >
+                    View Live Map
+                  </RouterLink>
+                </div>
+              </div>
+            </div>
+
+            <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-3">
+              <button
+                type="button"
+                onClick={handlePrevious}
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/30 bg-white/10 text-white transition hover:bg-white/20"
+                aria-label="Previous slide"
+              >
+                ←
+              </button>
+
+              <div className="flex gap-2">
+                {slides.map((_, index) => (
+                  <button
+                    key={index}
+                    onClick={() => {
+                      setCurrent(index);
+                      setIsPaused(true);
+                    }}
+                    className={`h-2 rounded-full transition-all ${
+                      index === current
+                        ? "w-6 bg-white"
+                        : "w-2 bg-white/60 hover:bg-white/80"
+                    }`}
+                    aria-label={`Go to slide ${index + 1}`}
+                  />
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={handleNext}
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/30 bg-white/10 text-white transition hover:bg-white/20"
+                aria-label="Next slide"
+              >
+                →
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-6 grid gap-3 md:grid-cols-3">
+          {stats.map((item) => (
+            <div
+              key={item.label}
+              className="rounded-2xl border border-white/15 bg-slate-950/30 p-4 text-white shadow-sm backdrop-blur-sm"
+            >
+              <p className="text-2xl font-semibold text-white">{item.value}</p>
+              <p className="mt-1 text-sm text-slate-200">{item.label}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
