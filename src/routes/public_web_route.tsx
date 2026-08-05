@@ -1,5 +1,4 @@
-import { Routes, Route } from "react-router-dom";
-
+import type { RouteObject } from "react-router-dom";
 // Pages
 import { Home } from "../pages/public_web/Home/page";
 import { About } from "../pages/public_web/About/page";
@@ -8,17 +7,19 @@ import { LiveMap } from "../pages/public_web/LiveMap/page";
 import { Products } from "../pages/public_web/products/page";
 import { ProductDetail } from "../pages/public_web/products/productDetail/page";
 import { NotFound } from "../pages/public_web/NotFound/page";
+import { PublicLayout } from "../layouts/public_web/PublicLayout";
 
-export default function PublicWebRoutes() {
-  return (
-    <Routes>
-      <Route path="/" element={<Home />} />
-      <Route path="/about" element={<About />} />
-      <Route path="/contact" element={<Contact />} />
-      <Route path="/live-map" element={<LiveMap />} />
-      <Route path="/products" element={<Products />} />
-      <Route path="/products/:id" element={<ProductDetail />} />
-      <Route path="*" element={<NotFound />} />
-    </Routes>
-  );
-}
+export const publicRoutes: RouteObject[] = [
+  {
+    element: <PublicLayout />, 
+    children: [
+      { path: "/", element: <Home /> },
+      { path: "/about", element: <About /> },
+      { path: "/contact", element: <Contact /> },
+      { path: "/live-map", element: <LiveMap /> },
+      { path: "/products", element: <Products /> },
+      { path: "/products/:id", element: <ProductDetail /> },
+      { path: "*", element: <NotFound /> },
+    ],
+  },
+];

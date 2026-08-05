@@ -2,7 +2,7 @@ import saatLogo from "../../assets/images/saat-logo.jpg";
 import { NavLink } from "react-router-dom";
 import { Menu, Moon, Sun, X } from "lucide-react";
 import { useState, useEffect } from "react";
-import { useTheme } from "../../context/public_web/themeContext";
+import { useTheme } from "../../contexts/themeContext";
 
 const navItems = [
   { name: "Home", path: "/" },

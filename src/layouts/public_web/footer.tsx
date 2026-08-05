@@ -1,7 +1,7 @@
 import { Globe, Mail, Phone, MapPin } from "lucide-react";
 import { Link } from "react-router-dom";
 import saatLogo from "../../assets/images/saat-logo.jpg";
-import { useTheme } from "../../context/public_web/themeContext";
+import { useTheme } from "../../contexts/themeContext";
 function FacebookIcon({ className = "", size = 18 }: { className?: string; size?: number }) {
   return (
     <svg

@@ -1,6 +1,6 @@
 import { ArrowRight, BatteryCharging, Radio, Sparkles, Trash2 } from "lucide-react";
 import { Link as RouterLink } from "react-router-dom";
-import { useTheme } from "../context/public_web/themeContext";
+import { useTheme } from "../contexts/themeContext";
 
 const arrivals = [
   {

@@ -1,9 +1,9 @@
-import { PublicLayout } from "../../../../layouts/public_web/PublicLayout";
+
 
 export function ProductDetail(){
     return (
-        <PublicLayout>
+        <div>
             Product Detail Page
-        </PublicLayout>
+        </div>
     )
 }
