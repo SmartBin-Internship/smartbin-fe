@@ -1,6 +1,6 @@
 import { ArrowRight, Gauge, Leaf, ShieldCheck, Smartphone } from "lucide-react";
 import { Link as RouterLink } from "react-router-dom";
-import { useTheme } from "../contexts/themeContext";
+import { useTheme } from "../../../contexts/themeContext";
 
 
 const highlights = [

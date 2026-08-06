@@ -1,7 +1,8 @@
-import Banner from "../../../components/banner";
-import { Feature } from "../../../components/feature";
-import HomeOverview from "../../../components/homeOverview";
-import NewArrival from "../../../components/newArrival";
+import Banner from "../../../components/public_web/home/banner";
+import { Feature } from "../../../components/public_web/home/feature";
+import HomeOverview from "../../../components/public_web/home/homeOverview";
+import NewArrival from "../../../components/public_web/home/newArrival";
+
 
 export function Home(){
     return (

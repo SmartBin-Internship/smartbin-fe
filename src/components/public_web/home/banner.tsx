@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { Link as RouterLink } from "react-router-dom";
-import banner from "../assets/images/banner.jpg";
-import banner2 from "../assets/images/banner2.jpg";
-import banner3 from "../assets/images/banner3.jpg";
 
+import banner from "../../../assets/images/banner.jpg";
+import banner2 from "../../../assets/images/banner2.jpg";
+import banner3 from "../../../assets/images/banner3.jpg";
 const slides = [banner, banner2, banner3];
 const stats = [
   { value: "98%", label: "Live operational visibility" },

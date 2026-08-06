@@ -1,5 +1,5 @@
 import { Radio, BarChart3, MapPin, Bell, Leaf, Clock } from "lucide-react";
-import { useTheme } from "../contexts/themeContext";
+import { useTheme } from "../../../contexts/themeContext";
 
 const features = [
   {
