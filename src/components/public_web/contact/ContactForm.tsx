@@ -40,7 +40,9 @@ export default function ContactForm() {
   const [formData, setFormData] =
     useState<ContactFormData>(INITIAL_FORM_DATA);
 
-  const [status, setStatus] = useState<FormStatus>("idle");
+  const [status, setStatus] =
+    useState<FormStatus>("idle");
+
   const [message, setMessage] = useState("");
 
   const isSubmitting = status === "loading";
@@ -57,21 +59,50 @@ export default function ContactForm() {
     setMessage("");
 
     /*
+     * Trim all submitted values.
+     *
+     * HTML `required` accepts whitespace-only values for text
+     * inputs and textareas, so we validate the trimmed values
+     * before either the mailto fallback or API request.
+     */
+    const submissionData: ContactFormData = {
+      name: formData.name.trim(),
+      email: formData.email.trim(),
+      subject: formData.subject.trim(),
+      message: formData.message.trim(),
+    };
+
+    if (
+      !submissionData.name ||
+      !submissionData.email ||
+      !submissionData.subject ||
+      !submissionData.message
+    ) {
+      setStatus("error");
+      setMessage(
+        "Please complete all fields. Name, email, subject, and message cannot contain only spaces.",
+      );
+
+      return;
+    }
+
+    /*
      * A mailto URL cannot confirm that an email client opened
      * or that the message was sent. Keep the form data so the
      * user can copy it manually if the mail application fails.
      */
     if (!HAS_CONTACT_ENDPOINT) {
       const emailSubject = encodeURIComponent(
-        formData.subject || "Contact from website",
+        submissionData.subject,
       );
 
       const emailBodyText =
-        `Name: ${formData.name}\n` +
-        `Email: ${formData.email}\n\n` +
-        formData.message;
+        `Name: ${submissionData.name}\n` +
+        `Email: ${submissionData.email}\n\n` +
+        submissionData.message;
 
-      const emailBody = encodeURIComponent(emailBodyText);
+      const emailBody =
+        encodeURIComponent(emailBodyText);
 
       const mailtoUrl =
         `mailto:info@smartbin.com.kh` +
@@ -80,55 +111,76 @@ export default function ContactForm() {
 
       const MAX_MAILTO_URL_LENGTH = 1800;
 
-      if (mailtoUrl.length > MAX_MAILTO_URL_LENGTH) {
+      if (
+        mailtoUrl.length > MAX_MAILTO_URL_LENGTH
+      ) {
         setStatus("error");
+
         setMessage(
           "Your message is too long for the email fallback. " +
             "Please shorten it or email info@smartbin.com.kh directly. " +
             "Your form details have been kept.",
         );
+
         return;
       }
 
       setStatus("handoff");
+
       setMessage(
         "Your email application should open with the message prepared. " +
           "Your form details have been kept in case it does not open.",
       );
 
       window.location.href = mailtoUrl;
+
       return;
     }
 
     setStatus("loading");
 
     try {
-      const response = await fetch(`${API_BASE_URL}/contact`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
+      const response = await fetch(
+        `${API_BASE_URL}/contact`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+
+          // Send the trimmed values, not the raw form values.
+          body: JSON.stringify(submissionData),
         },
-        body: JSON.stringify(formData),
-      });
+      );
 
       let result: ContactResponse | null = null;
 
       if (response.status !== 204) {
         const contentType =
-          response.headers.get("content-type") || "";
+          response.headers.get(
+            "content-type",
+          ) || "";
 
-        if (contentType.includes("application/json")) {
+        if (
+          contentType.includes(
+            "application/json",
+          )
+        ) {
           try {
-            result = (await response.json()) as ContactResponse;
+            result =
+              (await response.json()) as ContactResponse;
           } catch {
             result = null;
           }
         } else {
           try {
-            const responseText = await response.text();
+            const responseText =
+              await response.text();
 
             result = responseText
-              ? { message: responseText }
+              ? {
+                  message: responseText,
+                }
               : null;
           } catch {
             result = null;
@@ -138,28 +190,32 @@ export default function ContactForm() {
 
       if (response.status === 404) {
         setStatus("error");
+
         setMessage(
           result?.message ||
             "The contact service is currently unavailable. " +
               "Please email info@smartbin.com.kh. " +
               "Your form details have been kept.",
         );
+
         return;
       }
 
       if (!response.ok) {
         throw new Error(
-          result?.message || "Unable to send your message.",
+          result?.message ||
+            "Unable to send your message.",
         );
       }
 
       setStatus("success");
+
       setMessage(
         result?.message ||
           "Your message has been received. We will contact you shortly.",
       );
 
-      // Clear the form only after the API confirms success.
+      // Clear only after confirmed API success.
       setFormData(INITIAL_FORM_DATA);
     } catch (error) {
       setStatus("error");
@@ -184,7 +240,10 @@ export default function ContactForm() {
       [name]: value,
     }));
 
-    if (status !== "idle" && status !== "loading") {
+    if (
+      status !== "idle" &&
+      status !== "loading"
+    ) {
       setStatus("idle");
       setMessage("");
     }
@@ -291,7 +350,11 @@ export default function ContactForm() {
           status !== "loading" &&
           message && (
             <div
-              role={status === "error" ? "alert" : "status"}
+              role={
+                status === "error"
+                  ? "alert"
+                  : "status"
+              }
               aria-live="polite"
               className={`rounded-xl border px-4 py-3 text-sm ${
                 status === "success"
@@ -310,9 +373,14 @@ export default function ContactForm() {
           disabled={isSubmitting}
           className="inline-flex items-center gap-2 rounded-full bg-blue-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-70"
         >
-          {isSubmitting ? "Sending..." : "Send Message"}
+          {isSubmitting
+            ? "Sending..."
+            : "Send Message"}
 
-          <Send size={16} aria-hidden="true" />
+          <Send
+            size={16}
+            aria-hidden="true"
+          />
         </button>
       </form>
     </div>

@@ -8,6 +8,7 @@ export interface Bin {
   battery: number;
   lastUpdated: string;
   actionRequired?: boolean;
+  position?: [number, number];
 }
 
 export const mockBins: Bin[] = [
@@ -19,6 +20,7 @@ export const mockBins: Bin[] = [
     battery: 88,
     lastUpdated: '2m ago',
     actionRequired: true,
+    position: [11.5696, 104.921],
   },
   {
     id: 'BIN-SR-9011',
@@ -27,6 +29,7 @@ export const mockBins: Bin[] = [
     fill: 78,
     battery: 42,
     lastUpdated: '15m ago',
+    position: [13.3668, 103.8420],
   },
   {
     id: 'BIN-BT-4432',
@@ -35,6 +38,7 @@ export const mockBins: Bin[] = [
     fill: 12,
     battery: 95,
     lastUpdated: '1h ago',
+    position: [13.0975, 103.2030],
   },
   {
     id: 'BIN-KC-0088',
@@ -43,6 +47,7 @@ export const mockBins: Bin[] = [
     fill: null,
     battery: 0,
     lastUpdated: '2d ago',
+    position: [11.9833, 105.1181],
   },
   {
     id: 'BIN-PP-3341',
@@ -51,6 +56,7 @@ export const mockBins: Bin[] = [
     fill: 28,
     battery: 76,
     lastUpdated: '8m ago',
+    position: [11.5580, 104.9100],
   },
   {
     id: 'BIN-PP-1190',
@@ -59,6 +65,7 @@ export const mockBins: Bin[] = [
     fill: 81,
     battery: 55,
     lastUpdated: '22m ago',
+    position: [11.5715, 104.9160],
   },
   {
     id: 'BIN-SR-2204',
@@ -68,6 +75,7 @@ export const mockBins: Bin[] = [
     battery: 63,
     lastUpdated: '5m ago',
     actionRequired: true,
+    position: [13.35612, 103.85213],
   },
   {
     id: 'BIN-BT-7712',
@@ -76,5 +84,6 @@ export const mockBins: Bin[] = [
     fill: 9,
     battery: 91,
     lastUpdated: '45m ago',
+    position: [13.1000, 103.1970],
   },
 ];

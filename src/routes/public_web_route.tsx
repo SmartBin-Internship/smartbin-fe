@@ -17,6 +17,7 @@ export const publicRoutes: RouteObject[] = [
       { path: "/about", element: <About /> },
       { path: "/contact", element: <Contact /> },
       { path: "/live-map", element: <LiveMap /> },
+      { path: "/smart-bin-network", element: <LiveMap /> },
       { path: "/products", element: <Products /> },
       { path: "/products/:id", element: <ProductDetail /> },
       { path: "*", element: <NotFound /> },
