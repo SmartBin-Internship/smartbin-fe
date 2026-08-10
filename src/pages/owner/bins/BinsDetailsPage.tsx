@@ -1,16 +1,14 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { 
-  MapPin, Battery, AlertTriangle, 
-  Wrench, Truck, Thermometer 
+import {
+  MapPin,
+  Battery,
+  AlertTriangle,
+  Loader2,
+  ArrowLeft,
 } from 'lucide-react';
-import { mockBins } from '../../../mock/bins';
-import { 
-  mockBinDetails, 
-  fillHistory, 
-  sensorReadings, 
-  alertHistory 
-} from '../../../mock/binDetails';
+import { binService, toBinCard } from '../../../services/bin.service';
+import type { SmartBin, BinCard } from '../../../types/bin';
 
 const statusConfig = {
   available: {
@@ -43,240 +41,257 @@ const statusConfig = {
     border: 'border-slate-400',
     banner: 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50',
     bannerText: 'text-slate-600 dark:text-slate-300',
-    message: 'Device is offline. Check connectivity or battery.',
+    message: 'No sensor data yet, or device is offline.',
   },
 };
 
 export const BinDetailsPage: React.FC = () => {
-  const { id } = useParams();
+  const { id } = useParams<{ id: string }>();
+  const [raw, setRaw] = useState<SmartBin | null>(null);
+  const [bin, setBin] = useState<BinCard | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  
-  const foundBin = mockBins.find((b) => b.id === id);
+  useEffect(() => {
+    if (!id) return;
 
-  if (!foundBin) {
+    const controller = new AbortController();
+    let active = true;
+
+    const load = async () => {
+      try {
+        setLoading(true);
+        setError('');
+        const data = await binService.getById(id, controller.signal);
+        if (!active) return;
+        setRaw(data);
+        setBin(toBinCard(data));
+      } catch (err: any) {
+        if (
+          !active ||
+          err?.name === 'CanceledError' ||
+          err?.code === 'ERR_CANCELED'
+        ) {
+          return;
+        }
+        setError(err.message || 'Bin not found');
+        setRaw(null);
+        setBin(null);
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    load();
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [id]);
+
+  if (loading) {
+    return (
+      <div className="flex h-64 items-center justify-center gap-2 text-slate-500">
+        <Loader2 className="h-5 w-5 animate-spin" />
+        Loading bin...
+      </div>
+    );
+  }
+
+  if (error || !bin || !raw) {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-center">
-        <p className="text-slate-500 dark:text-slate-400 m-0">Bin not found</p>
-        <Link to="/owner/bins" className="mt-3 text-sm font-semibold text-emerald-600 hover:underline">
+        <p className="m-0 text-slate-500 dark:text-slate-400">
+          {error || 'Bin not found'}
+        </p>
+        <Link
+          to="/owner/bins"
+          className="mt-3 text-sm font-semibold text-emerald-600 hover:underline"
+        >
           ← Back to My Bins
         </Link>
       </div>
     );
   }
 
-  const bin = {
-    ...mockBinDetails,
-    id: foundBin.id,
-    name: foundBin.location,
-    status: foundBin.status,
-    fill: foundBin.fill ?? 0,
-    battery: foundBin.battery,
-    lastUpdated: foundBin.lastUpdated,
-    location: foundBin.location,
-  };
-
   const cfg = statusConfig[bin.status];
+  const batteryLabel =
+    bin.battery === null
+      ? 'N/A'
+      : bin.battery < 30
+        ? 'LOW'
+        : bin.battery < 60
+          ? 'FAIR'
+          : 'GOOD';
 
   return (
     <div className="space-y-6 text-left">
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mb-1">
-            <Link to="/owner/bins" className="hover:text-emerald-600">My Bins</Link>
+          <div className="mb-1 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <Link
+              to="/owner/bins"
+              className="flex items-center gap-1 hover:text-emerald-600"
+            >
+              <ArrowLeft className="h-3 w-3" /> My Bins
+            </Link>
             <span>/</span>
-            <span className="text-slate-800 dark:text-slate-200">{bin.id}</span>
+            <span className="text-slate-800 dark:text-slate-200">{bin.name}</span>
           </div>
-          <h1 className="text-lg font-bold text-slate-900 dark:text-slate-100 m-0 sm:text-xl">
-            {bin.id} — {bin.name}
+          <h1 className="m-0 text-lg font-bold text-slate-900 dark:text-slate-100 sm:text-xl">
+            {bin.name}
           </h1>
+          <p className="m-0 mt-0.5 text-xs text-slate-500">{bin.location}</p>
         </div>
-
-        <div className="flex flex-wrap gap-2">
-          <span className={`rounded-lg px-3 py-1.5 text-xs font-bold ${cfg.badge}`}>
-            STATUS: {cfg.label}
-          </span>
-          <button className="flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800 border-none cursor-pointer">
-            <Truck className="h-3.5 w-3.5" /> Request Collection
-          </button>
-          <button className="flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-600 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 bg-transparent cursor-pointer">
-            <Wrench className="h-3.5 w-3.5" /> Report Maintenance
-          </button>
-        </div>
-      </div>
-
-      {/* Alert Banner */}
-      <div className={`flex items-center gap-3 rounded-xl border px-4 py-3 ${cfg.banner}`}>
-        <AlertTriangle className={`h-4 w-4 shrink-0 ${cfg.bannerText}`} />
-        <p className={`text-xs m-0 ${cfg.bannerText}`}>{cfg.message}</p>
-        <span className="ml-auto text-[10px] text-slate-500 whitespace-nowrap">
-          Last updated {bin.lastUpdated}
+        <span className={`self-start rounded-lg px-3 py-1.5 text-xs font-bold ${cfg.badge}`}>
+          STATUS: {cfg.label}
         </span>
       </div>
 
-      {/* Top Stats */}
+      {/* Banner */}
+      <div className={`flex items-center gap-3 rounded-xl border px-4 py-3 ${cfg.banner}`}>
+        <AlertTriangle className={`h-4 w-4 shrink-0 ${cfg.bannerText}`} />
+        <p className={`m-0 text-xs ${cfg.bannerText}`}>{cfg.message}</p>
+        <span className="ml-auto whitespace-nowrap text-[10px] text-slate-500">
+          Updated {bin.lastUpdated}
+        </span>
+      </div>
+
+      {/* Stats */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        {/* Fill Level */}
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1E293B] p-5">
-          <p className="text-[10px] font-semibold text-slate-400 uppercase m-0">Current Fill Level</p>
-          <div className="mt-4 flex items-center justify-center">
-            <div className={`relative flex h-28 w-28 items-center justify-center rounded-full border-[6px] ${cfg.border}`}>
-              <div className="text-center">
-                <p className="text-2xl font-bold text-slate-900 dark:text-slate-100 m-0">
-                  {bin.status === 'offline' ? 'N/A' : `${bin.fill}%`}
-                </p>
-                <p className="text-[10px] text-slate-400 m-0">TOTAL CAPACITY</p>
-              </div>
-            </div>
-          </div>
-          <p className="mt-3 text-center text-[11px] text-slate-500 m-0">
-            Last update: {bin.lastUpdated}
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-[#1E293B]">
+          <p className="m-0 text-[10px] font-semibold uppercase text-slate-400">
+            Current Fill Level
           </p>
-        </div>
-
-        {/* Fill History */}
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1E293B] p-5">
-          <p className="text-[10px] font-semibold text-slate-400 uppercase m-0">Fill Level History (7 Days)</p>
-          <div className="mt-6 flex items-end justify-between gap-1.5 h-28">
-            {fillHistory.map((d) => (
-              <div key={d.day} className="flex flex-1 flex-col items-center gap-1">
-                <div
-                  className={`w-full rounded-t-md ${
-                    d.value >= 90 ? 'bg-rose-500' : d.value >= 70 ? 'bg-amber-500' : 'bg-emerald-500'
-                  }`}
-                  style={{ height: `${d.value}%` }}
-                />
-                <span className="text-[10px] text-slate-400">{d.day}</span>
+          <div className="mt-4 flex items-center justify-center">
+            <div
+              className={`flex h-28 w-28 items-center justify-center rounded-full border-[6px] ${cfg.border}`}
+            >
+              <div className="text-center">
+                <p className="m-0 text-2xl font-bold text-slate-900 dark:text-slate-100">
+                  {bin.fill !== null ? `${bin.fill}%` : 'N/A'}
+                </p>
+                <p className="m-0 text-[10px] text-slate-400">CAPACITY</p>
               </div>
-            ))}
+            </div>
           </div>
         </div>
 
-        {/* Battery */}
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1E293B] p-5">
-          <p className="text-[10px] font-semibold text-slate-400 uppercase m-0">Battery Health</p>
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-[#1E293B]">
+          <p className="m-0 text-[10px] font-semibold uppercase text-slate-400">
+            Battery
+          </p>
           <div className="mt-4">
-            <p className={`text-3xl font-bold m-0 ${bin.battery < 30 ? 'text-rose-600' : 'text-emerald-600 dark:text-emerald-400'}`}>
-              {bin.battery}%
+            <p
+              className={`m-0 text-3xl font-bold ${
+                bin.battery === null
+                  ? 'text-slate-500'
+                  : bin.battery < 30
+                    ? 'text-rose-600'
+                    : 'text-emerald-600'
+              }`}
+            >
+              {bin.battery !== null ? `${bin.battery}%` : 'N/A'}
             </p>
-            <p className={`text-xs font-semibold m-0 mt-1 ${bin.battery < 30 ? 'text-rose-600' : 'text-emerald-600 dark:text-emerald-400'}`}>
-              {bin.battery < 30 ? 'LOW' : bin.battery < 60 ? 'FAIR' : 'EXCELLENT'}
+            <p className="m-0 mt-1 text-xs font-semibold text-slate-500">
+              {batteryLabel}
             </p>
           </div>
-          <div className="mt-4 space-y-2 text-xs text-slate-500 dark:text-slate-400">
-            <div className="flex items-center gap-2">
-              <Thermometer className="h-3.5 w-3.5" />
-              Internal Temp: {bin.temperature}°C
+          <div className="mt-4 flex items-center gap-2 text-xs text-slate-500">
+            <Battery className="h-3.5 w-3.5" />
+            {bin.battery !== null
+              ? 'From last sensor reading'
+              : 'No battery telemetry yet'}
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-[#1E293B]">
+          <p className="m-0 text-[10px] font-semibold uppercase text-slate-400">
+            Thresholds
+          </p>
+          <div className="mt-4 space-y-3 text-sm">
+            <div className="flex justify-between">
+              <span className="text-slate-500">Warning</span>
+              <span className="font-bold text-amber-600">
+                {raw.warningThreshold}%
+              </span>
             </div>
-            <div className="flex items-center gap-2">
-              <Battery className="h-3.5 w-3.5" />
-              Humidity: {bin.humidity}%
+            <div className="flex justify-between">
+              <span className="text-slate-500">Critical (Full)</span>
+              <span className="font-bold text-rose-600">
+                {raw.criticalThreshold}%
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-500">Depth</span>
+              <span className="font-semibold">
+                {raw.binDepthCm ?? '—'} cm
+              </span>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Bottom Section */}
+      {/* Location + Hardware */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="space-y-4">
-          {/* Location */}
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1E293B] p-4">
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 m-0">Bin Location</h3>
-              <button className="text-xs text-emerald-600 font-semibold bg-transparent border-none cursor-pointer">
-                Directions
-              </button>
-            </div>
-            <div className="h-40 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-xs text-slate-400">
-              <MapPin className="h-4 w-4 mr-1" /> {bin.location}
-            </div>
-          </div>
-
-          {/* Hardware */}
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1E293B] p-4">
-            <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 m-0 mb-3">Hardware Details</h3>
-            <div className="grid grid-cols-2 gap-3 text-xs">
-              <div>
-                <p className="text-slate-400 m-0">Serial Number</p>
-                <p className="font-semibold text-slate-800 dark:text-slate-100 m-0">{bin.serial}</p>
-              </div>
-              <div>
-                <p className="text-slate-400 m-0">Installation Date</p>
-                <p className="font-semibold text-slate-800 dark:text-slate-100 m-0">{bin.installed}</p>
-              </div>
-              <div>
-                <p className="text-slate-400 m-0">Firmware Version</p>
-                <p className="font-semibold text-slate-800 dark:text-slate-100 m-0">{bin.firmware}</p>
-              </div>
-              <div>
-                <p className="text-slate-400 m-0">Model Type</p>
-                <p className="font-semibold text-slate-800 dark:text-slate-100 m-0">{bin.model}</p>
-              </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-[#1E293B]">
+          <h3 className="m-0 mb-3 text-sm font-bold text-slate-800 dark:text-slate-100">
+            Location
+          </h3>
+          <div className="flex items-start gap-2 text-xs text-slate-600 dark:text-slate-300">
+            <MapPin className="h-4 w-4 shrink-0 text-emerald-600" />
+            <div>
+              <p className="m-0 font-semibold">{bin.location}</p>
+              {bin.latitude != null && bin.longitude != null && (
+                <p className="m-0 mt-1 text-slate-400">
+                  {bin.latitude.toFixed(5)}, {bin.longitude.toFixed(5)}
+                </p>
+              )}
             </div>
           </div>
         </div>
 
-        <div className="space-y-4">
-          {/* Sensor Readings */}
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1E293B] p-4">
-            <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 m-0 mb-3">Recent Sensor Readings</h3>
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs">
-                <thead>
-                  <tr className="text-slate-400">
-                    <th className="pb-2 text-left font-medium">Timestamp</th>
-                    <th className="pb-2 text-left font-medium">Fill</th>
-                    <th className="pb-2 text-left font-medium">Temp</th>
-                    <th className="pb-2 text-left font-medium">Battery</th>
-                    <th className="pb-2 text-left font-medium">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
-                  {sensorReadings.map((r, i) => (
-                    <tr key={i}>
-                      <td className="py-2 text-slate-600 dark:text-slate-300">{r.time}</td>
-                      <td className="py-2 font-semibold">{r.fill}%</td>
-                      <td className="py-2">{r.temp}°C</td>
-                      <td className="py-2">{r.battery}%</td>
-                      <td className="py-2">
-                        <span className={`text-[10px] font-bold ${r.status === 'CRITICAL' ? 'text-rose-600' : 'text-amber-600'}`}>
-                          {r.status}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-[#1E293B]">
+          <h3 className="m-0 mb-3 text-sm font-bold text-slate-800 dark:text-slate-100">
+            Hardware
+          </h3>
+          <div className="grid grid-cols-2 gap-3 text-xs">
+            <div>
+              <p className="m-0 text-slate-400">Device EUI</p>
+              <p className="m-0 break-all font-mono font-semibold text-slate-800 dark:text-slate-100">
+                {raw.deviceEui}
+              </p>
             </div>
-          </div>
-
-          {/* Alert History */}
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1E293B] p-4">
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 m-0">Alert & Maintenance History</h3>
-              <button className="text-xs text-emerald-600 font-semibold bg-transparent border-none cursor-pointer">
-                View All
-              </button>
+            <div>
+              <p className="m-0 text-slate-400">Bin ID</p>
+              <p className="m-0 break-all font-mono text-[11px] font-semibold text-slate-800 dark:text-slate-100">
+                {raw.id}
+              </p>
             </div>
-            <div className="space-y-3">
-              {alertHistory.map((a, i) => (
-                <div key={i} className="flex items-start justify-between text-xs">
-                  <div>
-                    <p className="font-semibold text-slate-800 dark:text-slate-100 m-0">{a.date}</p>
-                    <p className="text-slate-500 m-0 mt-0.5">{a.issue}</p>
-                  </div>
-                  <div className="text-right">
-                    <span className="rounded bg-slate-100 dark:bg-slate-700 px-1.5 py-0.5 text-[10px] font-bold">
-                      {a.type}
-                    </span>
-                    <p className="text-slate-400 m-0 mt-1">{a.by}</p>
-                  </div>
-                </div>
-              ))}
+            <div>
+              <p className="m-0 text-slate-400">Created</p>
+              <p className="m-0 font-semibold text-slate-800 dark:text-slate-100">
+                {new Date(raw.createdAt).toLocaleDateString()}
+              </p>
+            </div>
+            <div>
+              <p className="m-0 text-slate-400">Last Updated</p>
+              <p className="m-0 font-semibold text-slate-800 dark:text-slate-100">
+                {bin.lastUpdated}
+              </p>
             </div>
           </div>
         </div>
       </div>
+
+      {raw.status === null && (
+        <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-500 dark:border-slate-700 dark:bg-slate-800/40">
+          Sensor status is not available yet. Fill level and battery will appear
+          when IoT data is received.
+        </div>
+      )}
     </div>
   );
 };

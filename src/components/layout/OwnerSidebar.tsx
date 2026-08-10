@@ -27,7 +27,7 @@ export const OwnerSidebar: React.FC<OwnerSidebarProps> = ({ sidebarOpen, setSide
 
   const handleLogout = () => {
     authService.logout();
-    navigate('/login');
+    navigate('/login', { replace: true });
   };
 
   return (

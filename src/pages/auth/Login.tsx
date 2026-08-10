@@ -3,6 +3,7 @@ import { Mail, Lock, Eye, EyeOff } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { authService } from '../../services/auth.service';
 import { useUser } from '../../contexts/UserContext';
+import { clearAuthTokens } from '../../utils/auth';
 
 import logoImg from '../../assets/saat.jpg';
 import heroImg from '../../assets/smartbin.png';
@@ -28,31 +29,31 @@ export const Login: React.FC = () => {
     }
   }, []);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    setLoading(true);
+const handleSubmit = async (e: React.FormEvent) => {
+  e.preventDefault();
+  setError('');
+  setLoading(true);
 
-    try {
-      await authService.login({ email, password, rememberMe });
+  try {
+    await authService.login({ email, password, rememberMe });
 
-      if (rememberMe) {
-        localStorage.setItem('rememberedEmail', email);
-        localStorage.setItem('rememberMe', 'true');
-      } else {
-        localStorage.removeItem('rememberedEmail');
-        localStorage.removeItem('rememberMe');
-      }
-
-      await refreshProfile();
-      navigate('/owner/dashboard');
-    } catch (err: any) {
-      authService.logout();
-      setError(err.message || 'Login failed');
-    } finally {
-      setLoading(false);
+    if (rememberMe) {
+      localStorage.setItem('rememberedEmail', email);
+      localStorage.setItem('rememberMe', 'true');
+    } else {
+      localStorage.removeItem('rememberedEmail');
+      localStorage.removeItem('rememberMe');
     }
-  };
+
+    await refreshProfile();
+    navigate('/owner/dashboard');
+  } catch (err: any) {
+    clearAuthTokens();
+    setError(err.message || 'Login failed');
+  } finally {
+    setLoading(false);
+  }
+};
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-100 p-4 sm:p-6">

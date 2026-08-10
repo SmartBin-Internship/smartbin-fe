@@ -54,6 +54,7 @@ export const authService = {
 
   logout: () => {
     clearAuthTokens();
+    localStorage.removeItem('smartbin_recent_searches_guest');
   },
 
   getToken: getAuthToken,
