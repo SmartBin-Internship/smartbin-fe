@@ -12,16 +12,18 @@
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",
     "autoprefixer": "^10.5.4",
+    "axios": "^1.18.1",
+    "clsx": "^2.1.1",
+    "i18next": "^26.3.6",
+    "leaflet": "^1.9.4",
     "lucide-react": "^1.28.0",
     "postcss": "^8.5.25",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
+    "react-i18next": "^17.0.11",
+    "react-leaflet": "^5.0.0",
     "react-router-dom": "^7.18.2",
     "tailwindcss": "^4.3.3",
-    "axios": "^1.18.1",
-    "clsx": "^2.1.1",
-    "leaflet": "^1.9.4",
-    "react-leaflet": "^5.0.0",
     "zustand": "^5.0.14"
   },
   "devDependencies": {

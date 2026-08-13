@@ -10,14 +10,16 @@ import {
   LayoutDashboard,
   Trash2,
   BellRing,
-  Users,
-  Wrench,
   Settings,
+  Wrench,
+  Users,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useUser } from '../../contexts/UserContext';
 import { binService } from '../../services/bin.service';
 import type { BinCard } from '../../types/bin';
+import { LanguageSwitcher } from '../common/LanguageSwitcher';
 
 interface OwnerNavbarProps {
   darkMode: boolean;
@@ -29,48 +31,48 @@ const MAX_RECENT = 4;
 
 const navSearchItems = [
   {
-    label: 'Dashboard',
+    key: 'dashboard',
     path: '/owner/dashboard',
     icon: LayoutDashboard,
-    keywords: ['dashboard', 'overview', 'home'],
+    keywords: ['dashboard', 'overview', 'home', 'ផ្ទាំង', '仪表板'],
   },
   {
-    label: 'My Bins',
+    key: 'myBins',
     path: '/owner/bins',
     icon: Trash2,
-    keywords: ['bins', 'my bins', 'bin list'],
+    keywords: ['bins', 'my bins', 'bin list', 'ធុង', '垃圾桶'],
   },
   {
-    label: 'Map',
+    key: 'map',
     path: '/owner/map',
     icon: MapPin,
-    keywords: ['map', 'location', 'gps'],
+    keywords: ['map', 'location', 'gps', 'ផែនទី', '地图'],
   },
   {
-    label: 'Alerts',
+    key: 'alerts',
     path: '/owner/alerts',
     icon: BellRing,
-    keywords: ['alerts', 'notifications', 'warning'],
+    keywords: ['alerts', 'notifications', 'warning', 'ជូនដំណឹង', '警报'],
   },
   {
-    label: 'Staff',
+    key: 'staff',
     path: '/owner/staff',
     icon: Users,
-    keywords: ['staff', 'team', 'users'],
+    keywords: ['staff', 'team', 'users', 'បុគ្គលិក', '员工'],
   },
   {
-    label: 'Maintenance Requests',
+    key: 'maintenance',
     path: '/owner/maintenance',
     icon: Wrench,
-    keywords: ['maintenance', 'repair', 'fix'],
+    keywords: ['maintenance', 'repair', 'fix', 'ជួសជុល', '维修'],
   },
   {
-    label: 'Settings',
+    key: 'settings',
     path: '/owner/settings',
     icon: Settings,
-    keywords: ['settings', 'profile', 'account', 'password'],
+    keywords: ['settings', 'profile', 'account', 'password', 'កំណត់', '设置'],
   },
-];
+] as const;
 
 export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
   darkMode,
@@ -79,6 +81,7 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
 }) => {
   const navigate = useNavigate();
   const { user } = useUser();
+  const { t } = useTranslation();
 
   const [query, setQuery] = useState('');
   const [bins, setBins] = useState<BinCard[]>([]);
@@ -86,12 +89,10 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
   const [recent, setRecent] = useState<string[]>([]);
   const wrapRef = useRef<HTMLDivElement>(null);
 
-  // Scope recent searches to the logged-in owner
   const recentKey = user?.id
     ? `smartbin_recent_searches_${user.id}`
     : 'smartbin_recent_searches_guest';
 
-  // Reload recent list when user changes
   useEffect(() => {
     try {
       const saved = localStorage.getItem(recentKey);
@@ -134,11 +135,13 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
   const matchedNav =
     q.length === 0
       ? []
-      : navSearchItems.filter(
-          (item) =>
-            item.label.toLowerCase().includes(q) ||
-            item.keywords.some((k) => k.includes(q)),
-        );
+      : navSearchItems.filter((item) => {
+          const label = t(`nav.${item.key}`).toLowerCase();
+          return (
+            label.includes(q) ||
+            item.keywords.some((k) => k.toLowerCase().includes(q))
+          );
+        });
 
   const matchedBins =
     q.length === 0
@@ -169,7 +172,7 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
     }
 
     if (matchedNav.length === 1 && matchedBins.length === 0) {
-      go(matchedNav[0].path, matchedNav[0].label);
+      go(matchedNav[0].path, t(`nav.${matchedNav[0].key}`));
       return;
     }
 
@@ -205,18 +208,17 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
                 setOpen(true);
               }}
               onFocus={() => setOpen(true)}
-              placeholder="Search bins or pages..."
+              placeholder={t('common.search')}
               className="w-full rounded-full border border-slate-200 bg-slate-100 py-1.5 pl-9 pr-4 text-xs text-slate-700 outline-none focus:ring-1 focus:ring-emerald-600 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
             />
           </form>
 
           {open && (
             <div className="absolute left-0 right-0 top-full z-50 mt-1.5 max-h-80 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-[#1E293B]">
-              {/* Recent (max 4, per owner) */}
               {q.length === 0 && recent.length > 0 && (
                 <div className="p-1.5">
                   <p className="m-0 px-2 py-1 text-[10px] font-bold uppercase text-slate-400">
-                    Recent
+                    {t('common.recent')}
                   </p>
                   {recent.map((term) => (
                     <button
@@ -235,31 +237,31 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
                 </div>
               )}
 
-              {/* Live results */}
               {q.length > 0 && (
                 <>
                   {!hasResults && (
                     <p className="m-0 px-3 py-3 text-xs text-slate-500">
-                      No results for “{query}”
+                      {t('common.noResults', { query })}
                     </p>
                   )}
 
                   {matchedNav.length > 0 && (
                     <div className="p-1.5">
                       <p className="m-0 px-2 py-1 text-[10px] font-bold uppercase text-slate-400">
-                        Pages
+                        {t('common.pages')}
                       </p>
                       {matchedNav.map((item) => {
                         const Icon = item.icon;
+                        const label = t(`nav.${item.key}`);
                         return (
                           <button
                             key={item.path}
                             type="button"
-                            onClick={() => go(item.path, item.label)}
+                            onClick={() => go(item.path, label)}
                             className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg border-none bg-transparent px-2.5 py-2 text-left text-xs text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700"
                           >
                             <Icon className="h-3.5 w-3.5 text-slate-400" />
-                            {item.label}
+                            {label}
                           </button>
                         );
                       })}
@@ -269,7 +271,7 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
                   {matchedBins.length > 0 && (
                     <div className="border-t border-slate-100 p-1.5 dark:border-slate-700">
                       <p className="m-0 px-2 py-1 text-[10px] font-bold uppercase text-slate-400">
-                        Bins
+                        {t('common.bins')}
                       </p>
                       {matchedBins.slice(0, 6).map((bin) => (
                         <button
@@ -293,6 +295,9 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
             </div>
           )}
         </div>
+
+        {/* Language */}
+        <LanguageSwitcher />
 
         {/* Theme */}
         <button

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   MapPin,
   Battery,
@@ -12,40 +13,41 @@ import type { SmartBin, BinCard } from '../../../types/bin';
 
 const statusConfig = {
   available: {
-    label: 'AVAILABLE',
+    labelKey: 'common.available',
+    messageKey: 'binDetails.normalMessage',
     badge: 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400',
     border: 'border-emerald-500',
     banner: 'border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-900/20',
     bannerText: 'text-emerald-700 dark:text-emerald-300',
-    message: 'Bin is operating normally.',
   },
   warning: {
-    label: 'WARNING',
+    labelKey: 'common.warning',
+    messageKey: 'binDetails.warningMessage',
     badge: 'bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-400',
     border: 'border-amber-500',
     banner: 'border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20',
     bannerText: 'text-amber-700 dark:text-amber-300',
-    message: 'Fill level is high. Schedule collection soon.',
   },
   full: {
-    label: 'FULL',
+    labelKey: 'common.full',
+    messageKey: 'binDetails.fullMessage',
     badge: 'bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-400',
     border: 'border-rose-500',
     banner: 'border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-900/20',
     bannerText: 'text-rose-700 dark:text-rose-300',
-    message: 'Recommended action: Request collection immediately to prevent overflow.',
   },
   offline: {
-    label: 'OFFLINE',
+    labelKey: 'common.offline',
+    messageKey: 'binDetails.offlineMessage',
     badge: 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300',
     border: 'border-slate-400',
     banner: 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50',
     bannerText: 'text-slate-600 dark:text-slate-300',
-    message: 'No sensor data yet, or device is offline.',
   },
-};
+} as const;
 
 export const BinDetailsPage: React.FC = () => {
+  const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const [raw, setRaw] = useState<SmartBin | null>(null);
   const [bin, setBin] = useState<BinCard | null>(null);
@@ -74,7 +76,7 @@ export const BinDetailsPage: React.FC = () => {
         ) {
           return;
         }
-        setError(err.message || 'Bin not found');
+        setError(err.message || t('binDetails.binNotFound'));
         setRaw(null);
         setBin(null);
       } finally {
@@ -82,19 +84,19 @@ export const BinDetailsPage: React.FC = () => {
       }
     };
 
-    load();
+    void load();
 
     return () => {
       active = false;
       controller.abort();
     };
-  }, [id]);
+  }, [id, t]);
 
   if (loading) {
     return (
       <div className="flex h-64 items-center justify-center gap-2 text-slate-500">
         <Loader2 className="h-5 w-5 animate-spin" />
-        Loading bin...
+        {t('binDetails.loadingBin')}
       </div>
     );
   }
@@ -103,27 +105,28 @@ export const BinDetailsPage: React.FC = () => {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-center">
         <p className="m-0 text-slate-500 dark:text-slate-400">
-          {error || 'Bin not found'}
+          {error || t('binDetails.binNotFound')}
         </p>
         <Link
           to="/owner/bins"
           className="mt-3 text-sm font-semibold text-emerald-600 hover:underline"
         >
-          ← Back to My Bins
+          {t('binDetails.backToBins')}
         </Link>
       </div>
     );
   }
 
   const cfg = statusConfig[bin.status];
-  const batteryLabel =
+
+  const batteryLabelKey =
     bin.battery === null
-      ? 'N/A'
+      ? 'binDetails.batteryLabel.na'
       : bin.battery < 30
-        ? 'LOW'
+        ? 'binDetails.batteryLabel.low'
         : bin.battery < 60
-          ? 'FAIR'
-          : 'GOOD';
+          ? 'binDetails.batteryLabel.fair'
+          : 'binDetails.batteryLabel.good';
 
   return (
     <div className="space-y-6 text-left">
@@ -135,7 +138,7 @@ export const BinDetailsPage: React.FC = () => {
               to="/owner/bins"
               className="flex items-center gap-1 hover:text-emerald-600"
             >
-              <ArrowLeft className="h-3 w-3" /> My Bins
+              <ArrowLeft className="h-3 w-3" /> {t('binDetails.myBins')}
             </Link>
             <span>/</span>
             <span className="text-slate-800 dark:text-slate-200">{bin.name}</span>
@@ -146,16 +149,16 @@ export const BinDetailsPage: React.FC = () => {
           <p className="m-0 mt-0.5 text-xs text-slate-500">{bin.location}</p>
         </div>
         <span className={`self-start rounded-lg px-3 py-1.5 text-xs font-bold ${cfg.badge}`}>
-          STATUS: {cfg.label}
+          {t('binDetails.status')}: {t(cfg.labelKey)}
         </span>
       </div>
 
       {/* Banner */}
       <div className={`flex items-center gap-3 rounded-xl border px-4 py-3 ${cfg.banner}`}>
         <AlertTriangle className={`h-4 w-4 shrink-0 ${cfg.bannerText}`} />
-        <p className={`m-0 text-xs ${cfg.bannerText}`}>{cfg.message}</p>
+        <p className={`m-0 text-xs ${cfg.bannerText}`}>{t(cfg.messageKey)}</p>
         <span className="ml-auto whitespace-nowrap text-[10px] text-slate-500">
-          Updated {bin.lastUpdated}
+          {t('binDetails.updated', { time: bin.lastUpdated })}
         </span>
       </div>
 
@@ -163,7 +166,7 @@ export const BinDetailsPage: React.FC = () => {
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-[#1E293B]">
           <p className="m-0 text-[10px] font-semibold uppercase text-slate-400">
-            Current Fill Level
+            {t('binDetails.currentFillLevel')}
           </p>
           <div className="mt-4 flex items-center justify-center">
             <div
@@ -171,9 +174,11 @@ export const BinDetailsPage: React.FC = () => {
             >
               <div className="text-center">
                 <p className="m-0 text-2xl font-bold text-slate-900 dark:text-slate-100">
-                  {bin.fill !== null ? `${bin.fill}%` : 'N/A'}
+                  {bin.fill !== null ? `${bin.fill}%` : t('common.na')}
                 </p>
-                <p className="m-0 text-[10px] text-slate-400">CAPACITY</p>
+                <p className="m-0 text-[10px] text-slate-400">
+                  {t('binDetails.capacity')}
+                </p>
               </div>
             </div>
           </div>
@@ -181,7 +186,7 @@ export const BinDetailsPage: React.FC = () => {
 
         <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-[#1E293B]">
           <p className="m-0 text-[10px] font-semibold uppercase text-slate-400">
-            Battery
+            {t('binDetails.battery')}
           </p>
           <div className="mt-4">
             <p
@@ -193,39 +198,39 @@ export const BinDetailsPage: React.FC = () => {
                     : 'text-emerald-600'
               }`}
             >
-              {bin.battery !== null ? `${bin.battery}%` : 'N/A'}
+              {bin.battery !== null ? `${bin.battery}%` : t('common.na')}
             </p>
             <p className="m-0 mt-1 text-xs font-semibold text-slate-500">
-              {batteryLabel}
+              {t(batteryLabelKey)}
             </p>
           </div>
           <div className="mt-4 flex items-center gap-2 text-xs text-slate-500">
             <Battery className="h-3.5 w-3.5" />
             {bin.battery !== null
-              ? 'From last sensor reading'
-              : 'No battery telemetry yet'}
+              ? t('binDetails.fromLastReading')
+              : t('binDetails.noBatteryTelemetry')}
           </div>
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-[#1E293B]">
           <p className="m-0 text-[10px] font-semibold uppercase text-slate-400">
-            Thresholds
+            {t('binDetails.thresholds')}
           </p>
           <div className="mt-4 space-y-3 text-sm">
             <div className="flex justify-between">
-              <span className="text-slate-500">Warning</span>
+              <span className="text-slate-500">{t('common.warning')}</span>
               <span className="font-bold text-amber-600">
                 {raw.warningThreshold}%
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-500">Critical (Full)</span>
+              <span className="text-slate-500">{t('binDetails.criticalFull')}</span>
               <span className="font-bold text-rose-600">
                 {raw.criticalThreshold}%
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-500">Depth</span>
+              <span className="text-slate-500">{t('binDetails.depth')}</span>
               <span className="font-semibold">
                 {raw.binDepthCm ?? '—'} cm
               </span>
@@ -238,7 +243,7 @@ export const BinDetailsPage: React.FC = () => {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-[#1E293B]">
           <h3 className="m-0 mb-3 text-sm font-bold text-slate-800 dark:text-slate-100">
-            Location
+            {t('binDetails.location')}
           </h3>
           <div className="flex items-start gap-2 text-xs text-slate-600 dark:text-slate-300">
             <MapPin className="h-4 w-4 shrink-0 text-emerald-600" />
@@ -255,29 +260,29 @@ export const BinDetailsPage: React.FC = () => {
 
         <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-[#1E293B]">
           <h3 className="m-0 mb-3 text-sm font-bold text-slate-800 dark:text-slate-100">
-            Hardware
+            {t('binDetails.hardware')}
           </h3>
           <div className="grid grid-cols-2 gap-3 text-xs">
             <div>
-              <p className="m-0 text-slate-400">Device EUI</p>
+              <p className="m-0 text-slate-400">{t('binDetails.deviceEui')}</p>
               <p className="m-0 break-all font-mono font-semibold text-slate-800 dark:text-slate-100">
                 {raw.deviceEui}
               </p>
             </div>
             <div>
-              <p className="m-0 text-slate-400">Bin ID</p>
+              <p className="m-0 text-slate-400">{t('binDetails.binId')}</p>
               <p className="m-0 break-all font-mono text-[11px] font-semibold text-slate-800 dark:text-slate-100">
                 {raw.id}
               </p>
             </div>
             <div>
-              <p className="m-0 text-slate-400">Created</p>
+              <p className="m-0 text-slate-400">{t('binDetails.created')}</p>
               <p className="m-0 font-semibold text-slate-800 dark:text-slate-100">
                 {new Date(raw.createdAt).toLocaleDateString()}
               </p>
             </div>
             <div>
-              <p className="m-0 text-slate-400">Last Updated</p>
+              <p className="m-0 text-slate-400">{t('binDetails.lastUpdated')}</p>
               <p className="m-0 font-semibold text-slate-800 dark:text-slate-100">
                 {bin.lastUpdated}
               </p>
@@ -288,8 +293,7 @@ export const BinDetailsPage: React.FC = () => {
 
       {raw.status === null && (
         <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-500 dark:border-slate-700 dark:bg-slate-800/40">
-          Sensor status is not available yet. Fill level and battery will appear
-          when IoT data is received.
+          {t('binDetails.sensorNotAvailable')}
         </div>
       )}
     </div>

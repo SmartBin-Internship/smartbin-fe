@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import {
   MapContainer,
   TileLayer,
@@ -9,6 +9,7 @@ import {
 } from 'react-leaflet';
 import L from 'leaflet';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { RotateCcw, Loader2 } from 'lucide-react';
 import { binService } from '../../../services/bin.service';
 import type { BinCard, BinStatusType } from '../../../types/bin';
@@ -61,13 +62,14 @@ function FitBounds({ bins }: { bins: BinCard[] }) {
 }
 
 export const MapPage: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [statusFilter, setStatusFilter] = useState<'all' | BinStatusType>('all');
   const [bins, setBins] = useState<BinCard[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const load = async () => {
+  const load = useCallback(async () => {
     try {
       setLoading(true);
       setError('');
@@ -75,15 +77,15 @@ export const MapPage: React.FC = () => {
       setBins(data.filter((b) => b.latitude != null && b.longitude != null));
     } catch (err: any) {
       setBins([]);
-      setError(err.message || 'Failed to load map data');
+      setError(err.message || t('map.failedLoadMap'));
     } finally {
       setLoading(false);
     }
-  };
+  }, [t]);
 
   useEffect(() => {
-    load();
-  }, []);
+    void load();
+  }, [load]);
 
   const filtered =
     statusFilter === 'all'
@@ -99,6 +101,9 @@ export const MapPage: React.FC = () => {
       ? [bins[0].latitude!, bins[0].longitude!]
       : [11.5564, 104.9282];
 
+  const filterLabel = (s: 'all' | BinStatusType) =>
+    s === 'all' ? t('common.all') : t(`common.${s}`);
+
   return (
     <div className="flex h-[calc(100vh-8rem)] gap-4 text-left">
       <style>{`
@@ -109,16 +114,15 @@ export const MapPage: React.FC = () => {
         }
       `}</style>
 
-      {/* Map */}
       <div className="relative flex-1 overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-[#1E293B]">
         {error && (
           <div className="absolute left-4 right-4 top-4 z-[1000] flex items-center justify-between rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-800 dark:bg-rose-900/30 dark:text-rose-300">
             <span>{error}</span>
             <button
-              onClick={load}
+              onClick={() => void load()}
               className="cursor-pointer border-none bg-transparent font-semibold underline"
             >
-              Retry
+              {t('common.retry')}
             </button>
           </div>
         )}
@@ -126,7 +130,7 @@ export const MapPage: React.FC = () => {
         {loading ? (
           <div className="flex h-full items-center justify-center gap-2 text-slate-500">
             <Loader2 className="h-5 w-5 animate-spin" />
-            Loading map...
+            {t('map.loadingMap')}
           </div>
         ) : (
           <MapContainer
@@ -158,8 +162,8 @@ export const MapPage: React.FC = () => {
                     <p className="m-0 mt-0.5 text-xs text-slate-500">
                       {bin.location}
                     </p>
-                    <p className="m-0 mt-1 text-xs font-semibold capitalize">
-                      {bin.status}
+                    <p className="m-0 mt-1 text-xs font-semibold">
+                      {t(`common.${bin.status}`)}
                       {bin.fill !== null ? ` • ${bin.fill}%` : ''}
                     </p>
                   </div>
@@ -169,35 +173,37 @@ export const MapPage: React.FC = () => {
           </MapContainer>
         )}
 
-        {/* Legend */}
         <div className="absolute bottom-4 left-4 z-[1000] flex flex-wrap gap-3 rounded-xl bg-white/95 px-3 py-2 text-[11px] shadow-md dark:bg-[#1E293B]/95">
           <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> Available
+            <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />{' '}
+            {t('common.available')}
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-amber-500" /> Warning
+            <span className="h-2.5 w-2.5 rounded-full bg-amber-500" />{' '}
+            {t('common.warning')}
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-rose-500" /> Full
+            <span className="h-2.5 w-2.5 rounded-full bg-rose-500" />{' '}
+            {t('common.full')}
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-slate-500" /> Offline
+            <span className="h-2.5 w-2.5 rounded-full bg-slate-500" />{' '}
+            {t('common.offline')}
           </span>
         </div>
       </div>
 
-      {/* Sidebar */}
       <div className="hidden w-80 flex-col gap-4 lg:flex">
         <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-[#1E293B]">
           <div className="mb-3 flex items-center justify-between">
             <h3 className="m-0 text-sm font-bold text-slate-800 dark:text-slate-100">
-              Filters
+              {t('map.filters')}
             </h3>
             <button
               onClick={() => setStatusFilter('all')}
               className="flex cursor-pointer items-center gap-1 border-none bg-transparent text-xs text-slate-500 hover:text-emerald-600"
             >
-              <RotateCcw className="h-3 w-3" /> Reset
+              <RotateCcw className="h-3 w-3" /> {t('map.reset')}
             </button>
           </div>
 
@@ -213,7 +219,7 @@ export const MapPage: React.FC = () => {
                       : 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300'
                   }`}
                 >
-                  {s === 'all' ? 'All' : s.charAt(0).toUpperCase() + s.slice(1)}
+                  {filterLabel(s)}
                 </button>
               ),
             )}
@@ -223,17 +229,17 @@ export const MapPage: React.FC = () => {
         <div className="flex-1 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-[#1E293B]">
           <div className="mb-3 flex items-center justify-between">
             <h3 className="m-0 text-sm font-bold text-slate-800 dark:text-slate-100">
-              High Priority
+              {t('map.highPriority')}
             </h3>
             <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-600 dark:bg-rose-900/40 dark:text-rose-400">
-              {highPriority.length} Bins
+              {t('map.highPriorityBins', { count: highPriority.length })}
             </span>
           </div>
 
           {error ? (
-            <p className="m-0 text-xs text-rose-600">Could not load bins.</p>
+            <p className="m-0 text-xs text-rose-600">{t('map.loadError')}</p>
           ) : highPriority.length === 0 ? (
-            <p className="m-0 text-xs text-slate-500">No high priority bins.</p>
+            <p className="m-0 text-xs text-slate-500">{t('map.noHighPriority')}</p>
           ) : (
             <div className="space-y-2">
               {highPriority.map((bin) => (
@@ -251,7 +257,9 @@ export const MapPage: React.FC = () => {
                         bin.status === 'full' ? 'text-rose-600' : 'text-amber-600'
                       }`}
                     >
-                      {bin.fill !== null ? `${bin.fill}%` : bin.status}
+                      {bin.fill !== null
+                        ? `${bin.fill}%`
+                        : t(`common.${bin.status}`)}
                     </span>
                   </div>
                   <p className="m-0 mt-0.5 text-[11px] text-slate-500">

@@ -28,10 +28,6 @@ export const ownerRoutes: RouteObject[] = [
         element: <Navigate to ="dashboard" replace />
       },
       {
-        path: "",
-        element: <Navigate to="/owner/dashboard" replace />,
-      },
-      {
         path: "dashboard",
         element: <DashboardPage />,
       },
