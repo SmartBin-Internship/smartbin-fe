@@ -9,6 +9,8 @@ import {
   Link as LinkIcon,
   Eye,
   EyeOff,
+  CheckCircle2,
+  AlertCircle,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useUser } from '../../../contexts/UserContext';
@@ -41,6 +43,8 @@ export const SettingsPage: React.FC = () => {
     const saved = localStorage.getItem('autoRefresh');
     return saved !== null ? saved === 'true' : true;
   });
+
+  const [refreshInterval, setRefreshInterval] = useState('5');
 
   const [password, setPassword] = useState({
     current: '',
@@ -164,7 +168,7 @@ export const SettingsPage: React.FC = () => {
     'w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition';
 
   const disabledInputClass =
-    'w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/40 px-3.5 py-2.5 text-sm text-slate-600 dark:text-slate-300 cursor-not-allowed';
+    'w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/40 px-3.5 py-2.5 text-sm text-slate-500 dark:text-slate-400 cursor-not-allowed select-none';
 
   const notificationItems = [
     {
@@ -187,7 +191,7 @@ export const SettingsPage: React.FC = () => {
   return (
     <div className="space-y-6 text-left">
       <div>
-        <h1 className="m-0 text-lg font-bold text-slate-900 dark:text-slate-100 sm:text-xl">
+        <h1 className="m-0 text-xl font-bold text-slate-900 dark:text-slate-100 sm:text-2xl">
           {t('settings.title')}
         </h1>
         <p className="m-0 mt-1 text-xs text-slate-500 dark:text-slate-400">
@@ -197,19 +201,24 @@ export const SettingsPage: React.FC = () => {
 
       {message && (
         <div
-          className={`rounded-xl border p-3 text-sm ${
+          className={`flex items-center gap-2 rounded-xl border p-3.5 text-xs font-semibold shadow-xs transition-all ${
             message.type === 'success'
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-300'
-              : 'border-red-200 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-900/20 dark:text-red-300'
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300'
+              : 'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300'
           }`}
         >
-          {message.text}
+          {message.type === 'success' ? (
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+          ) : (
+            <AlertCircle className="h-4 w-4 shrink-0" />
+          )}
+          <span>{message.text}</span>
         </div>
       )}
 
       {/* Personal Profile */}
       <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-[#1E293B]">
-        <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mb-6 flex items-center justify-between border-b border-slate-100 pb-4 dark:border-slate-800">
           <div>
             <h2 className="m-0 text-sm font-bold text-slate-800 dark:text-slate-100">
               {t('settings.profileTitle')}
@@ -218,20 +227,12 @@ export const SettingsPage: React.FC = () => {
               {t('settings.profileSubtitle')}
             </p>
           </div>
-          <button
-            onClick={handleSaveProfile}
-            disabled={saving}
-            className="flex cursor-pointer items-center gap-1.5 self-start rounded-xl border-none bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Save className="h-3.5 w-3.5" />
-            {saving ? t('settings.saving') : t('settings.saveChanges')}
-          </button>
         </div>
 
-        <div className="flex flex-col gap-8 lg:flex-row">
+        <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
           <div className="flex shrink-0 flex-col items-center gap-3 lg:w-48">
-            <div className="relative">
-              <div className="flex h-28 w-28 items-center justify-center overflow-hidden rounded-full bg-slate-200 text-slate-500 dark:bg-slate-700">
+            <div className="relative group">
+              <div className="flex h-28 w-28 items-center justify-center overflow-hidden rounded-full ring-4 ring-slate-100 dark:ring-slate-800 bg-slate-200 text-slate-500 dark:bg-slate-700 shadow-inner">
                 {form.avatar ? (
                   <img
                     key={form.avatar}
@@ -250,8 +251,9 @@ export const SettingsPage: React.FC = () => {
                 )}
               </div>
               <button
+                type="button"
                 onClick={handleOpenAvatarUrlInput}
-                className="absolute bottom-0 right-0 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-none bg-emerald-700 text-white shadow-md hover:bg-emerald-800"
+                className="absolute bottom-0 right-0 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-2 border-white dark:border-[#1E293B] bg-emerald-600 text-white shadow-md transition hover:bg-emerald-700 hover:scale-105"
                 title={t('settings.clickCameraUrl')}
               >
                 <Camera className="h-4 w-4" />
@@ -259,8 +261,8 @@ export const SettingsPage: React.FC = () => {
             </div>
 
             {showAvatarUrlInput ? (
-              <div className="w-full space-y-2">
-                <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 dark:border-slate-600 dark:bg-slate-800">
+              <div className="w-full space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-700 dark:bg-slate-800/60">
+                <div className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 dark:border-slate-600 dark:bg-slate-800">
                   <LinkIcon className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                   <input
                     type="url"
@@ -271,27 +273,29 @@ export const SettingsPage: React.FC = () => {
                       if (e.key === 'Enter') handleConfirmAvatarUrl();
                       if (e.key === 'Escape') setShowAvatarUrlInput(false);
                     }}
-                    placeholder="https://example.com/photo.jpg"
-                    className="w-full bg-transparent text-[11px] text-slate-700 outline-none placeholder:text-slate-400 dark:text-slate-200"
+                    placeholder="https://..."
+                    className="w-full bg-transparent text-xs text-slate-700 outline-none placeholder:text-slate-400 dark:text-slate-200"
                   />
                 </div>
-                <div className="flex gap-2">
+                <div className="flex gap-1.5">
                   <button
+                    type="button"
                     onClick={handleConfirmAvatarUrl}
-                    className="flex-1 cursor-pointer rounded-lg border-none bg-emerald-700 px-2 py-1 text-[10px] font-semibold text-white hover:bg-emerald-800"
+                    className="flex-1 cursor-pointer rounded-lg border-none bg-emerald-600 px-2 py-1.5 text-[11px] font-semibold text-white transition hover:bg-emerald-700"
                   >
                     {t('settings.useThisUrl')}
                   </button>
                   <button
+                    type="button"
                     onClick={() => setShowAvatarUrlInput(false)}
-                    className="flex-1 cursor-pointer rounded-lg border border-slate-200 bg-transparent px-2 py-1 text-[10px] font-semibold text-slate-600 dark:border-slate-600 dark:text-slate-300"
+                    className="flex-1 cursor-pointer rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-300 dark:hover:bg-slate-600"
                   >
                     {t('common.cancel')}
                   </button>
                 </div>
               </div>
             ) : (
-              <p className="m-0 text-[11px] text-slate-400">
+              <p className="m-0 text-center text-[11px] text-slate-400">
                 {t('settings.clickCameraUrl')}
               </p>
             )}
@@ -299,7 +303,7 @@ export const SettingsPage: React.FC = () => {
 
           <div className="grid flex-1 grid-cols-1 gap-5 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300">
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 {t('settings.fullName')}
               </label>
               <input
@@ -310,19 +314,19 @@ export const SettingsPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300">
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 {t('settings.role')}
               </label>
               <input type="text" value={form.role} disabled className={disabledInputClass} />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300">
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 {t('settings.emailAddress')}
               </label>
               <input type="email" value={form.email} disabled className={disabledInputClass} />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300">
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 {t('settings.phoneNumber')}
               </label>
               <input
@@ -334,92 +338,134 @@ export const SettingsPage: React.FC = () => {
             </div>
           </div>
         </div>
+
+        <div className="mt-6 flex justify-end border-t border-slate-100 pt-4 dark:border-slate-800">
+          <button
+            type="button"
+            onClick={handleSaveProfile}
+            disabled={saving}
+            className="flex cursor-pointer items-center gap-1.5 rounded-xl border-none bg-emerald-600 px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Save className="h-3.5 w-3.5" />
+            {saving ? t('settings.saving') : t('settings.saveChanges')}
+          </button>
+        </div>
       </div>
 
-      {/* Notifications + Dashboard prefs */}
+      {/* Notifications & Dashboard Preferences */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-[#1E293B]">
-          <div className="mb-5">
-            <h2 className="m-0 flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-slate-100">
-              <Bell className="h-4 w-4" />
-              {t('settings.notificationsTitle')}
-            </h2>
-            <p className="m-0 mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-              {t('settings.notificationsSubtitle')}
-            </p>
-          </div>
+        <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-[#1E293B]">
+          <div>
+            <div className="mb-5 border-b border-slate-100 pb-3 dark:border-slate-800">
+              <h2 className="m-0 flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-slate-100">
+                <Bell className="h-4 w-4 text-emerald-600" />
+                {t('settings.notificationsTitle')}
+              </h2>
+              <p className="m-0 mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                {t('settings.notificationsSubtitle')}
+              </p>
+            </div>
 
-          <div className="space-y-5">
-            {notificationItems.map((item) => (
-              <div key={item.key} className="flex items-center justify-between gap-4">
+            <div className="space-y-4">
+              {notificationItems.map((item) => (
+                <div key={item.key} className="flex items-center justify-between gap-4 rounded-xl border border-slate-100 bg-slate-50/50 p-3 dark:border-slate-800 dark:bg-slate-800/30">
+                  <div>
+                    <p className="m-0 text-xs font-semibold text-slate-800 dark:text-slate-100">
+                      {item.label}
+                    </p>
+                    <p className="m-0 text-[11px] text-slate-500 dark:text-slate-400">
+                      {item.desc}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => toggleNotification(item.key)}
+                    className={`relative h-6 w-11 shrink-0 cursor-pointer rounded-full border-none transition-colors ${
+                      notifications[item.key]
+                        ? 'bg-emerald-600'
+                        : 'bg-slate-300 dark:bg-slate-600'
+                    }`}
+                  >
+                    <span
+                      className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white transition-transform ${
+                        notifications[item.key] ? 'translate-x-5' : ''
+                      }`}
+                    />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-[#1E293B]">
+          <div>
+            <div className="mb-5 border-b border-slate-100 pb-3 dark:border-slate-800">
+              <h2 className="m-0 flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-slate-100">
+                <RefreshCw className="h-4 w-4 text-emerald-600" />
+                {t('settings.dashboardPrefTitle')}
+              </h2>
+              <p className="m-0 mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                {t('settings.dashboardPrefSubtitle')}
+              </p>
+            </div>
+
+            <div className="space-y-4">
+              <div className="flex items-center justify-between gap-4 rounded-xl border border-slate-100 bg-slate-50/50 p-3 dark:border-slate-800 dark:bg-slate-800/30">
                 <div>
-                  <p className="m-0 text-sm font-medium text-slate-800 dark:text-slate-100">
-                    {item.label}
+                  <p className="m-0 text-xs font-semibold text-slate-800 dark:text-slate-100">
+                    {t('settings.autoRefreshData')}
                   </p>
-                  <p className="m-0 text-xs text-slate-500 dark:text-slate-400">
-                    {item.desc}
+                  <p className="m-0 text-[11px] text-slate-500 dark:text-slate-400">
+                    {t('settings.autoRefreshDesc')}
                   </p>
                 </div>
                 <button
-                  onClick={() => toggleNotification(item.key)}
+                  type="button"
+                  onClick={toggleAutoRefresh}
                   className={`relative h-6 w-11 shrink-0 cursor-pointer rounded-full border-none transition-colors ${
-                    notifications[item.key]
-                      ? 'bg-emerald-600'
-                      : 'bg-slate-300 dark:bg-slate-600'
+                    autoRefresh ? 'bg-emerald-600' : 'bg-slate-300 dark:bg-slate-600'
                   }`}
                 >
                   <span
                     className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white transition-transform ${
-                      notifications[item.key] ? 'translate-x-5' : ''
+                      autoRefresh ? 'translate-x-5' : ''
                     }`}
                   />
                 </button>
               </div>
-            ))}
-          </div>
-        </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-[#1E293B]">
-          <div className="mb-5">
-            <h2 className="m-0 flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-slate-100">
-              <RefreshCw className="h-4 w-4" />
-              {t('settings.dashboardPrefTitle')}
-            </h2>
-            <p className="m-0 mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-              {t('settings.dashboardPrefSubtitle')}
-            </p>
-          </div>
-
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <p className="m-0 text-sm font-medium text-slate-800 dark:text-slate-100">
-                {t('settings.autoRefreshData')}
-              </p>
-              <p className="m-0 text-xs text-slate-500 dark:text-slate-400">
-                {t('settings.autoRefreshDesc')}
-              </p>
+              {autoRefresh && (
+                <div className="flex items-center justify-between gap-4 rounded-xl border border-slate-100 bg-slate-50/50 p-3 dark:border-slate-800 dark:bg-slate-800/30">
+                  <div>
+                    <p className="m-0 text-xs font-semibold text-slate-800 dark:text-slate-100">
+                      Refresh Frequency
+                    </p>
+                    <p className="m-0 text-[11px] text-slate-500 dark:text-slate-400">
+                      Set how often live data updates
+                    </p>
+                  </div>
+                  <select
+                    value={refreshInterval}
+                    onChange={(e) => setRefreshInterval(e.target.value)}
+                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                  >
+                    <option value="1">1 Minute</option>
+                    <option value="5">5 Minutes</option>
+                    <option value="15">15 Minutes</option>
+                  </select>
+                </div>
+              )}
             </div>
-            <button
-              onClick={toggleAutoRefresh}
-              className={`relative h-6 w-11 shrink-0 cursor-pointer rounded-full border-none transition-colors ${
-                autoRefresh ? 'bg-emerald-600' : 'bg-slate-300 dark:bg-slate-600'
-              }`}
-            >
-              <span
-                className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white transition-transform ${
-                  autoRefresh ? 'translate-x-5' : ''
-                }`}
-              />
-            </button>
           </div>
         </div>
       </div>
 
       {/* Security */}
       <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-[#1E293B]">
-        <div className="mb-5">
+        <div className="mb-5 border-b border-slate-100 pb-3 dark:border-slate-800">
           <h2 className="m-0 flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-slate-100">
-            <Lock className="h-4 w-4" />
+            <Lock className="h-4 w-4 text-emerald-600" />
             {t('settings.securityTitle')}
           </h2>
           <p className="m-0 mt-0.5 text-xs text-slate-500 dark:text-slate-400">
@@ -427,10 +473,10 @@ export const SettingsPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
           {(['current', 'newPass', 'confirm'] as const).map((field) => (
             <div key={field}>
-              <label className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300">
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 {field === 'current'
                   ? t('settings.currentPassword')
                   : field === 'newPass'
@@ -463,11 +509,12 @@ export const SettingsPage: React.FC = () => {
           ))}
         </div>
 
-        <div className="mt-5 flex justify-end">
+        <div className="mt-6 flex justify-end border-t border-slate-100 pt-4 dark:border-slate-800">
           <button
+            type="button"
             onClick={handleUpdatePassword}
             disabled={saving}
-            className="cursor-pointer rounded-xl border-none bg-emerald-700 px-5 py-2.5 text-xs font-semibold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
+            className="cursor-pointer rounded-xl border-none bg-emerald-600 px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {saving ? t('settings.updating') : t('settings.updatePassword')}
           </button>

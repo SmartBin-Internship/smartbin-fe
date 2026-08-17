@@ -25,7 +25,7 @@ const navItems = [
   { key: 'myBins', icon: Trash2, path: '/owner/bins' },
   { key: 'map', icon: MapPin, path: '/owner/map' },
   { key: 'alerts', icon: Bell, path: '/owner/alerts' },
-  { key: 'staff', icon: Users, path: '/owner/staff' },
+  { key: 'collector', icon: Users, path: '/owner/collectors' },
   { key: 'maintenance', icon: Wrench, path: '/owner/maintenance' },
   { key: 'settings', icon: Settings, path: '/owner/settings' },
 ] as const;

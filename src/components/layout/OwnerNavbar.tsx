@@ -55,10 +55,10 @@ const navSearchItems = [
     keywords: ['alerts', 'notifications', 'warning', 'ជូនដំណឹង', '警报'],
   },
   {
-    key: 'staff',
-    path: '/owner/staff',
+    key: 'collector',
+    path: '/owner/collectors',
     icon: Users,
-    keywords: ['staff', 'team', 'users', 'បុគ្គលិក', '员工'],
+    keywords: ['collector', 'collectors', 'collection', 'អ្នកប្រមូល', '收集者'],
   },
   {
     key: 'maintenance',
@@ -183,6 +183,7 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
 
   return (
     <header className="flex h-16 items-center justify-between border-b border-slate-200 bg-white px-4 transition-colors dark:border-slate-700 dark:bg-[#111827] sm:px-8">
+      {/* Left section */}
       <div className="flex items-center gap-3">
         <button
           onClick={() => setSidebarOpen(true)}
@@ -195,9 +196,10 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
         </h2>
       </div>
 
-      <div className="flex items-center gap-3 sm:gap-4">
+      {/* Right controls */}
+      <div className="flex items-center gap-2 sm:gap-4">
         {/* Search */}
-        <div ref={wrapRef} className="relative hidden w-48 sm:block md:w-72">
+        <div ref={wrapRef} className="relative hidden w-44 sm:block md:w-64 lg:w-72">
           <form onSubmit={onSubmit}>
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
@@ -296,49 +298,52 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
           )}
         </div>
 
-        {/* Language */}
+        {/* Language Switcher */}
         <LanguageSwitcher />
 
-        {/* Theme */}
+        {/* Theme Toggle */}
         <button
           onClick={toggleDarkMode}
-          className="cursor-pointer border-none bg-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-white"
+          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-none bg-transparent text-slate-500 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white transition"
           title={darkMode ? 'Light Mode' : 'Dark Mode'}
         >
           {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
         </button>
 
-        {/* User */}
-        <div className="flex items-center gap-3 border-l border-slate-200 pl-4 dark:border-slate-700">
+        {/* User Profile & Notification Section */}
+        <div className="flex items-center gap-2 border-l border-slate-200 pl-3 dark:border-slate-700 sm:gap-3 sm:pl-4">
           <div
             onClick={() => navigate('/owner/settings')}
-            className="flex cursor-pointer items-center gap-2 transition hover:opacity-80"
+            className="flex cursor-pointer items-center gap-2.5 rounded-xl p-1.5 transition hover:bg-slate-100 dark:hover:bg-slate-800/80"
             title="Go to Settings"
           >
             {user?.avatar_url ? (
               <img
                 src={user.avatar_url}
                 alt="Avatar"
-                className="h-8 w-8 rounded-full border border-slate-200 object-cover dark:border-slate-600"
+                className="h-8 w-8 shrink-0 rounded-full border border-slate-200 object-cover dark:border-slate-600"
               />
             ) : (
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200">
                 <User className="h-4 w-4" />
               </div>
             )}
-            <div className="hidden text-left md:block">
-              <p className="m-0 text-xs font-bold text-slate-900 dark:text-slate-100">
+            
+            {/* User Name & Role Container */}
+            <div className="hidden text-left md:block max-w-[120px] lg:max-w-[160px]">
+              <p className="m-0 truncate text-xs font-bold leading-tight text-slate-900 dark:text-slate-100">
                 {user?.name || 'User'}
               </p>
-              <p className="m-0 text-[10px] text-slate-500 dark:text-slate-400">
+              <p className="m-0 truncate text-[11px] font-medium leading-tight capitalize text-slate-500 dark:text-slate-400 mt-0.5">
                 {user?.role || 'Role'}
               </p>
             </div>
           </div>
 
-          <button className="relative cursor-pointer border-none bg-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-white">
+          {/* Notification Button */}
+          <button className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-none bg-transparent text-slate-500 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white transition">
             <Bell className="h-4 w-4" />
-            <span className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-rose-500" />
+            <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white dark:ring-[#111827]" />
           </button>
         </div>
       </div>

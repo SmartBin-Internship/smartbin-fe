@@ -8,7 +8,7 @@ import { MapPage } from "../pages/owner/map/MapPage";
 import { BinDetailsPage } from "../pages/owner/bins/BinsDetailsPage";
 import { SettingsPage } from "../pages/owner/settings/SettingsPage";
 import { AlertsPage } from "../pages/owner/alerts/AlertsPage";
-import { StaffPage } from "../pages/owner/staff/StaffPage";
+import { CollectorsPage} from "../pages/owner/collectors/CollectorsPage";
 import { MaintenancePage } from "../pages/owner/maintenance/MaintenancePage";
 
 
@@ -52,8 +52,8 @@ export const ownerRoutes: RouteObject[] = [
         element: <AlertsPage/>
       },
       {
-        path: 'staff',
-        element: <StaffPage/>
+        path: 'collectors',
+        element: <CollectorsPage/>
       },
       {
         path: 'maintenance',

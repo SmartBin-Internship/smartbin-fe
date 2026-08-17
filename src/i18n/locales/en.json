@@ -6,7 +6,7 @@
     "alerts": "Alerts",
     "settings": "Settings",
     "logout": "Logout",
-    "staff": "Staff",
+    "collector": "Collectors",
     "maintenance": "Maintenance Requests",
     "ownerPortal": "Owner Portal"
   },
@@ -127,6 +127,7 @@
     "actionRequired": "ACTION REQUIRED",
     "fillLevel": "FILL LEVEL",
     "viewDetails": "View Details",
+    "reportIssue": "Report Issue",
     "noBinsFound": "No bins found",
     "withStatus": " with status “{{status}}”",
     "matching": " matching “{{query}}”",
@@ -147,12 +148,7 @@
     "currentFillLevel": "Current Fill Level",
     "capacity": "CAPACITY",
     "battery": "Battery",
-    "batteryLabel": {
-      "low": "LOW",
-      "fair": "FAIR",
-      "good": "GOOD",
-      "na": "N/A"
-    },
+    "batteryLabel": { "low": "LOW", "fair": "FAIR", "good": "GOOD", "na": "N/A" },
     "fromLastReading": "From last sensor reading",
     "noBatteryTelemetry": "No battery telemetry yet",
     "thresholds": "Thresholds",
@@ -181,13 +177,16 @@
   },
   "maintenance": {
     "title": "Maintenance Requests",
-    "subtitle": "Track and manage repair tickets across Cambodia",
+    "subtitle": "Report issues and track repairs for your smart bins",
     "reportIssue": "Report Issue",
-    "openTickets": "Open Tickets",
-    "activeRepairs": "Active Repairs",
-    "resolved24h": "Resolved (24h)",
-    "avgResponse": "Avg Response",
-    "recentLogs": "Recent Maintenance Logs",
+    "openTickets": "Pending",
+    "activeRepairs": "In Progress",
+    "resolved24h": "Completed",
+    "avgResponse": "Total Requests",
+    "recentLogs": "Your Requests",
+    "loadError": "Could not load maintenance requests.",
+    "noRequests": "No requests found.",
+    "noBins": "You have no bins to report on.",
     "table": {
       "id": "ID",
       "binLocation": "Bin / Location",
@@ -195,41 +194,62 @@
       "date": "Date",
       "status": "Status",
       "lastUpdate": "Last Update",
-      "action": "Action"
+      "action": "Action",
+      "description": "Description"
     },
     "status": {
-      "open": "Open",
+      "pending": "Pending",
       "inProgress": "In Progress",
-      "resolved": "Resolved"
+      "completed": "Completed"
     },
     "issues": {
-      "sensorMalfunction": "Sensor Malfunction",
-      "binFull": "Bin Full",
-      "hardwareFailure": "Hardware Failure",
-      "networkError": "Network Error",
-      "mechanicalIssue": "Mechanical Issue"
+      "battery": "Battery",
+      "sensor": "Sensor",
+      "hardware": "Hardware",
+      "other": "Other"
+    },
+    "form": {
+      "title": "Report a Maintenance Issue",
+      "subtitle": "Submit a request for admin review",
+      "bin": "Bin",
+      "selectBin": "Select a bin",
+      "issueType": "Issue type",
+      "description": "Description (optional)",
+      "descriptionPlaceholder": "Describe the problem...",
+      "submit": "Submit Request",
+      "submitting": "Submitting...",
+      "binRequired": "Please select a bin.",
+      "submitError": "Failed to submit request.",
+      "success": "Request submitted successfully."
+    },
+    "detail": {
+      "title": "Request Details",
+      "close": "Close"
     }
   },
-  "staff": {
-    "title": "Staff Management",
-    "subtitle": "View and manage your logistics team members",
-    "createNewStaff": "Create New Staff",
-    "totalStaff": "Total Staff",
-    "activeCollectors": "Active Collectors",
-    "pendingAlerts": "Pending Alerts",
-    "avgResponse": "Avg Response",
-    "teamDirectory": "Team Directory",
-    "filter": "Filter",
-    "table": {
-      "name": "Name",
-      "role": "Role",
-      "status": "Status",
-      "assignedArea": "Assigned Area",
-      "lastActive": "Last Active"
+  "collectors": {
+    "title": "My Collectors",
+    "subtitle": "View collectors assigned to your bins and collection history",
+    "emptyTitle": "No collections recorded yet",
+    "emptyDesc": "Admin will assign collectors when your bins need service.",
+    "historyTitle": "Collection History",
+    "permissionDenied": "Permission denied. Please contact admin to enable owner access.",
+    "loadFailed": "Failed to load collection history.",
+    "unassigned": "Unassigned",
+    "stats": {
+      "total": "Total Collections",
+      "distinct": "Distinct Collectors",
+      "missing": "Missing Collector Data",
+      "last": "Last Collection"
     },
-    "status": {
-      "active": "Active",
-      "inactive": "Inactive"
+    "table": {
+      "binName": "Bin Name",
+      "collector": "Collector",
+      "phone": "Phone",
+      "binLocation": "Bin Location",
+      "fillBefore": "Fill %",
+      "paid": "Paid Amount",
+      "collectedAt": "Collected At"
     }
   }
 }

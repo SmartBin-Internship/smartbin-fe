@@ -7,7 +7,7 @@
     "settings": "设置",
     "logout": "退出登录",
     "ownerPortal": "业主门户",
-    "staff": "员工",
+    "collector": "收集员",
     "maintenance": "维修请求"
   },
   "common": {
@@ -127,6 +127,7 @@
     "actionRequired": "需要处理",
     "fillLevel": "填充水位",
     "viewDetails": "查看详情",
+    "reportIssue": "报告问题",
     "noBinsFound": "未找到垃圾桶",
     "withStatus": " 状态为 “{{status}}”",
     "matching": " 匹配 “{{query}}”",
@@ -147,12 +148,7 @@
     "currentFillLevel": "当前填充水位",
     "capacity": "容量",
     "battery": "电量",
-    "batteryLabel": {
-      "low": "低",
-      "fair": "中",
-      "good": "良好",
-      "na": "无"
-    },
+    "batteryLabel": { "low": "低", "fair": "中", "good": "良好", "na": "无" },
     "fromLastReading": "来自最新传感器读数",
     "noBatteryTelemetry": "尚无电量遥测数据",
     "thresholds": "阈值设置",
@@ -188,6 +184,9 @@
     "resolved24h": "已解决（24小时）",
     "avgResponse": "平均响应时间",
     "recentLogs": "最近维修记录",
+    "loadError": "无法加载维修请求。",
+    "noRequests": "未找到请求。",
+    "noBins": "您没有可报告的垃圾桶。",
     "table": {
       "id": "工单编号",
       "binLocation": "垃圾桶 / 位置",
@@ -195,41 +194,62 @@
       "date": "日期",
       "status": "状态",
       "lastUpdate": "最后更新",
-      "action": "操作"
+      "action": "操作",
+      "description": "描述"
     },
     "status": {
-      "open": "待处理",
+      "pending": "待处理",
       "inProgress": "进行中",
-      "resolved": "已解决"
+      "completed": "已完成"
     },
     "issues": {
-      "sensorMalfunction": "传感器故障",
-      "binFull": "垃圾桶已满",
-      "hardwareFailure": "硬件故障",
-      "networkError": "网络错误",
-      "mechanicalIssue": "机械问题"
+      "battery": "电池",
+      "sensor": "传感器",
+      "hardware": "硬件",
+      "other": "其他"
+    },
+    "form": {
+      "title": "报告维修问题",
+      "subtitle": "提交请求供管理员审核",
+      "bin": "垃圾桶",
+      "selectBin": "选择垃圾桶",
+      "issueType": "问题类型",
+      "description": "描述（可选）",
+      "descriptionPlaceholder": "描述问题...",
+      "submit": "提交请求",
+      "submitting": "提交中...",
+      "binRequired": "请选择一个垃圾桶。",
+      "submitError": "提交请求失败。",
+      "success": "请求已成功提交。"
+    },
+    "detail": {
+      "title": "请求详情",
+      "close": "关闭"
     }
   },
-  "staff": {
-    "title": "员工管理",
-    "subtitle": "查看和管理您的物流团队成员",
-    "createNewStaff": "创建新员工",
-    "totalStaff": "员工总数",
-    "activeCollectors": "活跃收集员",
-    "pendingAlerts": "待处理警报",
-    "avgResponse": "平均响应时间",
-    "teamDirectory": "团队目录",
-    "filter": "筛选",
-    "table": {
-      "name": "姓名",
-      "role": "角色",
-      "status": "状态",
-      "assignedArea": "负责区域",
-      "lastActive": "最后活跃时间"
+  "collectors": {
+    "title": "我的收集员",
+    "subtitle": "查看分配给您垃圾桶的收集员及收集历史",
+    "emptyTitle": "暂无收集记录",
+    "emptyDesc": "管理员将在您的垃圾桶需要服务时分配收集员。",
+    "historyTitle": "收集历史",
+    "permissionDenied": "权限被拒绝。请联系管理员启用所有者访问权限。",
+    "loadFailed": "加载收集历史失败。",
+    "unassigned": "未分配",
+    "stats": {
+      "total": "总收集次数",
+      "distinct": "不同收集员",
+      "missing": "缺失收集员数据",
+      "last": "上次收集时间"
     },
-    "status": {
-      "active": "活跃",
-      "inactive": "非活跃"
+    "table": {
+      "binName": "垃圾桶名称",
+      "collector": "收集员",
+      "phone": "电话",
+      "binLocation": "垃圾桶位置",
+      "fillBefore": "收集前填充度",
+      "paid": "支付金额",
+      "collectedAt": "收集时间"
     }
   }
 }
