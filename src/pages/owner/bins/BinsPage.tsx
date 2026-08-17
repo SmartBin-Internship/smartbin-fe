@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { motion } from 'framer-motion';
 import {
   LayoutGrid,
   List,
@@ -56,21 +57,15 @@ export const BinsPage: React.FC = () => {
   const [bins, setBins] = useState<BinCard[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-
   const dataLoaded = useRef(false);
 
   const loadBins = useCallback(async () => {
     try {
       setLoading(true);
       setError('');
-      const data = await binService.getCards();
-      setBins(data);
+      setBins(await binService.getCards());
     } catch (err: unknown) {
-      if (err instanceof Error) {
-        setError(err.message);
-      } else {
-        setError(t('bins.loadError'));
-      }
+      setError(err instanceof Error ? err.message : t('bins.loadError'));
       setBins([]);
     } finally {
       setLoading(false);
@@ -121,8 +116,12 @@ export const BinsPage: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6 text-left">
-      {/* Header Controls */}
+    <motion.div
+      className="space-y-6 text-left"
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.28, ease: 'easeOut' }}
+    >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="m-0 text-lg font-bold text-slate-900 dark:text-slate-100 sm:text-xl">
@@ -140,7 +139,7 @@ export const BinsPage: React.FC = () => {
         <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-[#1E293B]">
           <button
             onClick={() => setView('grid')}
-            className={`flex cursor-pointer items-center gap-1.5 rounded-lg border-none px-3 py-1.5 text-xs font-semibold ${
+            className={`flex cursor-pointer items-center gap-1.5 rounded-lg border-none px-3 py-1.5 text-xs font-semibold transition ${
               view === 'grid'
                 ? 'bg-emerald-700 text-white'
                 : 'bg-transparent text-slate-600 dark:text-slate-300'
@@ -150,7 +149,7 @@ export const BinsPage: React.FC = () => {
           </button>
           <button
             onClick={() => setView('table')}
-            className={`flex cursor-pointer items-center gap-1.5 rounded-lg border-none px-3 py-1.5 text-xs font-semibold ${
+            className={`flex cursor-pointer items-center gap-1.5 rounded-lg border-none px-3 py-1.5 text-xs font-semibold transition ${
               view === 'table'
                 ? 'bg-emerald-700 text-white'
                 : 'bg-transparent text-slate-600 dark:text-slate-300'
@@ -163,21 +162,19 @@ export const BinsPage: React.FC = () => {
 
       {/* Filter Tabs */}
       <div className="flex flex-wrap gap-2">
-        {(['all', 'available', 'warning', 'full', 'offline'] as const).map(
-          (key) => (
-            <button
-              key={key}
-              onClick={() => setFilter(key)}
-              className={`cursor-pointer rounded-full border-none px-3.5 py-1.5 text-xs font-semibold transition ${
-                filter === key
-                  ? 'bg-emerald-700 text-white'
-                  : 'border border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-[#1E293B] dark:text-slate-300'
-              }`}
-            >
-              {filterLabel(key)} ({counts[key]})
-            </button>
-          ),
-        )}
+        {(['all', 'available', 'warning', 'full', 'offline'] as const).map((key) => (
+          <button
+            key={key}
+            onClick={() => setFilter(key)}
+            className={`cursor-pointer rounded-full border-none px-3.5 py-1.5 text-xs font-semibold transition active:scale-[0.97] ${
+              filter === key
+                ? 'bg-emerald-700 text-white'
+                : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-[#1E293B] dark:text-slate-300'
+            }`}
+          >
+            {filterLabel(key)} ({counts[key]})
+          </button>
+        ))}
       </div>
 
       {filtered.length === 0 && (
@@ -196,93 +193,73 @@ export const BinsPage: React.FC = () => {
       {/* Grid View */}
       {view === 'grid' && filtered.length > 0 && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {filtered.map((bin) => {
+          {filtered.map((bin, i) => {
             const cfg = statusConfig[bin.status];
             return (
-              <div
+              <motion.div
                 key={bin.id}
-                className={`flex flex-col justify-between rounded-2xl border ${cfg.border} bg-white p-4 shadow-sm transition hover:shadow-md dark:bg-[#1E293B]`}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.03 }}
+                whileHover={{ y: -4, scale: 1.015 }}
+                className={`flex flex-col justify-between rounded-2xl border ${cfg.border} bg-white p-4 shadow-sm dark:bg-[#1E293B]`}
               >
                 <div>
-                  {/* Top Bar: Action Required Tag & Status */}
                   <div className="mb-2 flex items-center justify-between gap-2">
                     {bin.actionRequired ? (
                       <span className="inline-flex items-center gap-1 rounded-md bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-600 dark:bg-rose-900/30 dark:text-rose-400">
-                        <AlertTriangle className="h-3 w-3" />{' '}
-                        {t('bins.actionRequired')}
+                        <AlertTriangle className="h-3 w-3" /> {t('bins.actionRequired')}
                       </span>
                     ) : (
                       <span />
                     )}
-                    <span
-                      className={`shrink-0 rounded-md px-2 py-0.5 text-[9px] font-bold ${cfg.bg} ${cfg.text}`}
-                    >
+                    <span className={`shrink-0 rounded-md px-2 py-0.5 text-[9px] font-bold ${cfg.bg} ${cfg.text}`}>
                       {t(cfg.labelKey)}
                     </span>
                   </div>
-
-                  {/* Bin Info */}
                   <div className="mt-1">
-                    <p className="m-0 truncate text-sm font-bold text-slate-800 dark:text-slate-100">
-                      {bin.name}
-                    </p>
+                    <p className="m-0 truncate text-sm font-bold text-slate-800 dark:text-slate-100">{bin.name}</p>
                     <p className="m-0 mt-1 flex items-center gap-1 text-[11px] text-slate-500">
                       <MapPin className="h-3 w-3 shrink-0 text-slate-400" />
                       <span className="truncate">{bin.location}</span>
                     </p>
                   </div>
-
-                  {/* Fill Level */}
                   <div className="mt-4">
                     <div className="flex justify-between text-[10px] font-bold text-slate-500">
                       <span>{t('bins.fillLevel')}</span>
-                      <span>
-                        {bin.fill !== null ? `${bin.fill}%` : t('common.na')}
-                      </span>
+                      <span>{bin.fill !== null ? `${bin.fill}%` : t('common.na')}</span>
                     </div>
                     <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700">
                       {bin.fill !== null && (
-                        <div
-                          className={`h-full rounded-full ${cfg.bar}`}
-                          style={{ width: `${bin.fill}%` }}
-                        />
+                        <div className={`h-full rounded-full transition-all duration-500 ${cfg.bar}`} style={{ width: `${bin.fill}%` }} />
                       )}
                     </div>
                   </div>
-
-                  {/* Meta Stats */}
                   <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 text-[11px] text-slate-500 dark:border-slate-700/60">
                     <span className="flex items-center gap-1">
                       <Battery className="h-3.5 w-3.5 text-slate-400" />
-                      {bin.battery !== null
-                        ? `${bin.battery}%`
-                        : t('common.na')}
+                      {bin.battery !== null ? `${bin.battery}%` : t('common.na')}
                     </span>
                     <span className="flex items-center gap-1">
-                      <Clock className="h-3.5 w-3.5 text-slate-400" />{' '}
-                      {bin.lastUpdated}
+                      <Clock className="h-3.5 w-3.5 text-slate-400" /> {bin.lastUpdated}
                     </span>
                   </div>
                 </div>
-
-                {/* Action Area */}
                 <div className="mt-4 flex flex-col gap-2">
                   <button
                     onClick={() => navigate(`/owner/bins/${bin.id}`)}
-                    className="w-full cursor-pointer rounded-xl border-none bg-emerald-700 py-2 text-xs font-semibold text-white shadow-sm hover:bg-emerald-800 dark:bg-emerald-600"
+                    className="w-full cursor-pointer rounded-xl border-none bg-emerald-700 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-800 active:scale-[0.98] dark:bg-emerald-600"
                   >
                     {t('bins.viewDetails')}
                   </button>
                   <button
-                    onClick={() =>
-                      navigate(`/owner/maintenance?binId=${bin.id}`)
-                    }
-                    className="w-full cursor-pointer rounded-xl border border-slate-200 bg-transparent py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                    onClick={() => navigate(`/owner/maintenance?binId=${bin.id}`)}
+                    className="w-full cursor-pointer rounded-xl border border-slate-200 bg-transparent py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
                   >
                     {t('bins.reportIssue', { defaultValue: 'Report Issue' })}
                   </button>
                 </div>
-              </div>
+              </motion.div>
             );
           })}
         </div>
@@ -322,16 +299,9 @@ export const BinsPage: React.FC = () => {
                 {filtered.map((bin) => {
                   const cfg = statusConfig[bin.status];
                   return (
-                    <tr
-                      key={bin.id}
-                      className="hover:bg-slate-50 dark:hover:bg-slate-800/40"
-                    >
-                      <td className="px-4 py-3 font-semibold text-slate-800 dark:text-slate-100">
-                        {bin.name}
-                      </td>
-                      <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
-                        {bin.location}
-                      </td>
+                    <tr key={bin.id} className="transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                      <td className="px-4 py-3 font-semibold text-slate-800 dark:text-slate-100">{bin.name}</td>
+                      <td className="px-4 py-3 text-slate-600 dark:text-slate-300">{bin.location}</td>
                       <td className="px-4 py-3">
                         <span
                           className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${cfg.bg} ${cfg.text}`}
@@ -345,16 +315,8 @@ export const BinsPage: React.FC = () => {
                       <td className="px-4 py-3 font-semibold">
                         {bin.fill !== null ? `${bin.fill}%` : t('common.na')}
                       </td>
-                      <td
-                        className={`px-4 py-3 font-semibold ${
-                          bin.battery !== null && bin.battery < 30
-                            ? 'text-rose-600'
-                            : ''
-                        }`}
-                      >
-                        {bin.battery !== null
-                          ? `${bin.battery}%`
-                          : t('common.na')}
+                      <td className={`px-4 py-3 font-semibold ${bin.battery !== null && bin.battery < 30 ? 'text-rose-600' : ''}`}>
+                        {bin.battery !== null ? `${bin.battery}%` : t('common.na')}
                       </td>
                       <td className="px-4 py-3 text-slate-500">
                         {bin.lastUpdated}
@@ -362,8 +324,8 @@ export const BinsPage: React.FC = () => {
                       <td className="flex items-center gap-2 px-4 py-3">
                         <button
                           onClick={() => navigate(`/owner/bins/${bin.id}`)}
-                          className="cursor-pointer rounded-lg border-none bg-transparent p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700"
-                          title="View Details"
+                          aria-label={t('bins.viewDetails')}
+                          className="cursor-pointer rounded-lg border-none bg-transparent p-1.5 text-slate-500 transition hover:bg-slate-100 dark:hover:bg-slate-700"
                         >
                           <Eye className="h-4 w-4" />
                         </button>
@@ -376,6 +338,6 @@ export const BinsPage: React.FC = () => {
           </div>
         </div>
       )}
-    </div>
+    </motion.div>
   );
 };

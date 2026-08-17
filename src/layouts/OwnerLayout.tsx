@@ -1,37 +1,35 @@
 import React, { useState } from 'react';
 import { Outlet } from 'react-router-dom';
-import { useTheme } from '../contexts/themeContext'; 
+import { MotionConfig } from 'framer-motion';
 import { OwnerSidebar } from '../components/layout/OwnerSidebar';
 import { OwnerNavbar } from '../components/layout/OwnerNavbar';
+import { useTheme } from '../contexts/themeContext';
 
 export const OwnerLayout: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  
   const { theme, toggleTheme } = useTheme();
-  const isDark = theme === 'dark';
+  const darkMode = theme === 'dark';
 
   return (
-    <div className={`flex h-screen w-full font-sans text-left overflow-hidden transition-colors ${
-      isDark ? 'bg-[#0F172A]' : 'bg-slate-100'
-    }`}>
-      <OwnerSidebar 
-        sidebarOpen={sidebarOpen} 
-        setSidebarOpen={setSidebarOpen} 
-      />
-
-      <div className="flex flex-1 flex-col overflow-hidden">
-        <OwnerNavbar 
-          darkMode={isDark}       
-          toggleDarkMode={toggleTheme} 
+    <MotionConfig reducedMotion="user">
+      <div className="flex h-screen w-full overflow-hidden bg-slate-100 font-sans text-left dark:bg-[#0F172A]">
+        <OwnerSidebar
+          sidebarOpen={sidebarOpen}
           setSidebarOpen={setSidebarOpen}
         />
 
-        <main className={`flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 transition-colors ${
-          isDark ? 'bg-[#0F172A]' : 'bg-slate-100'
-        }`}>
-          <Outlet />
-        </main>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <OwnerNavbar
+            darkMode={darkMode}
+            toggleDarkMode={toggleTheme}
+            setSidebarOpen={setSidebarOpen}
+          />
+
+          <main className="flex-1 overflow-y-auto bg-slate-100 p-4 transition-colors sm:p-6 lg:p-8 dark:bg-[#0F172A]">
+            <Outlet />
+          </main>
+        </div>
       </div>
-    </div>
+    </MotionConfig>
   );
 };
