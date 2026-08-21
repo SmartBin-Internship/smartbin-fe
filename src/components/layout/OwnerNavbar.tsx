@@ -18,7 +18,9 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useUser } from '../../contexts/UserContext';
 import { binService } from '../../services/bin.service';
+import { alertService } from '../../services/alert.service';
 import type { BinCard } from '../../types/bin';
+import type { Alert } from '../../types/alert';
 import { LanguageSwitcher } from '../common/LanguageSwitcher';
 
 interface OwnerNavbarProps {
@@ -74,6 +76,38 @@ const navSearchItems = [
   },
 ] as const;
 
+const getAlertLabel = (type: string) => {
+  switch (type) {
+    case 'bin_full':
+      return 'Full';
+    case 'bin_warning':
+      return 'Warning';
+    case 'bin_offline':
+      return 'Offline';
+    case 'battery_low':
+      return 'Battery Low';
+    case 'sensor_fault':
+      return 'Sensor Fault';
+    case 'damage_reported':
+      return 'Damage';
+    default:
+      return 'Alert';
+  }
+};
+
+const getAlertBadgeClass = (type: string) => {
+  switch (type) {
+    case 'bin_full':
+      return 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300';
+    case 'bin_warning':
+      return 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300';
+    case 'bin_offline':
+      return 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300';
+    default:
+      return 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300';
+  }
+};
+
 export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
   darkMode,
   toggleDarkMode,
@@ -87,12 +121,18 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
   const [bins, setBins] = useState<BinCard[]>([]);
   const [open, setOpen] = useState(false);
   const [recent, setRecent] = useState<string[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [recentAlerts, setRecentAlerts] = useState<Alert[]>([]);
+  const [notifOpen, setNotifOpen] = useState(false);
+
   const wrapRef = useRef<HTMLDivElement>(null);
+  const notifRef = useRef<HTMLDivElement>(null);
 
   const recentKey = user?.id
     ? `smartbin_recent_searches_${user.id}`
     : 'smartbin_recent_searches_guest';
 
+  // Load recent searches
   useEffect(() => {
     try {
       const saved = localStorage.getItem(recentKey);
@@ -102,14 +142,46 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
     }
   }, [recentKey]);
 
+  // Load bins for search
   useEffect(() => {
     binService.getCards().then(setBins).catch(() => setBins([]));
   }, []);
 
+  // Fetch unresolved alerts (preserve last data on error)
+  useEffect(() => {
+    const fetchUnread = async () => {
+      try {
+        const data = await alertService.getAll();
+        const unresolved = data.filter((a) => !a.isResolved);
+
+        setUnreadCount(unresolved.length);
+        setRecentAlerts(unresolved.slice(0, 5));
+      } catch (err) {
+        // Keep previous data instead of clearing to zero
+        console.warn('Failed to load alerts for navbar', err);
+      }
+    };
+
+    fetchUnread();
+    const interval = setInterval(fetchUnread, 60_000);
+
+    const onAlertsUpdated = () => fetchUnread();
+    window.addEventListener('alerts-updated', onAlertsUpdated);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('alerts-updated', onAlertsUpdated);
+    };
+  }, []);
+
+  // Close dropdowns when clicking outside
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
       if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
         setOpen(false);
+      }
+      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
+        setNotifOpen(false);
       }
     };
     document.addEventListener('mousedown', onClick);
@@ -328,8 +400,7 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
                 <User className="h-4 w-4" />
               </div>
             )}
-            
-            {/* User Name & Role Container */}
+
             <div className="hidden text-left md:block max-w-[120px] lg:max-w-[160px]">
               <p className="m-0 truncate text-xs font-bold leading-tight text-slate-900 dark:text-slate-100">
                 {user?.name || 'User'}
@@ -340,11 +411,75 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
             </div>
           </div>
 
-          {/* Notification Button */}
-          <button className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-none bg-transparent text-slate-500 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white transition">
-            <Bell className="h-4 w-4" />
-            <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white dark:ring-[#111827]" />
-          </button>
+          {/* Notification Button + Dropdown */}
+          <div className="relative" ref={notifRef}>
+            <button
+              onClick={() => setNotifOpen((prev) => !prev)}
+              className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-none bg-transparent text-slate-500 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white transition"
+              title="Alerts"
+            >
+              <Bell className="h-4 w-4" />
+
+              {unreadCount > 0 && (
+                <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white ring-2 ring-white dark:ring-[#111827]">
+                  {unreadCount > 9 ? '9+' : unreadCount}
+                </span>
+              )}
+            </button>
+
+            {/* Dropdown */}
+            {notifOpen && (
+              <div className="absolute right-0 top-full z-50 mt-2 w-80 max-h-96 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-[#1E293B]">
+                <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-slate-700">
+                  <p className="m-0 text-sm font-bold text-slate-800 dark:text-slate-100">
+                    Notifications
+                  </p>
+                  <button
+                    onClick={() => {
+                      setNotifOpen(false);
+                      navigate('/owner/alerts');
+                    }}
+                    className="cursor-pointer border-none bg-transparent text-xs font-semibold text-emerald-600 hover:underline"
+                  >
+                    View all
+                  </button>
+                </div>
+
+                {recentAlerts.length === 0 ? (
+                  <p className="m-0 px-4 py-6 text-center text-xs text-slate-500">
+                    No new notifications
+                  </p>
+                ) : (
+                  <div className="py-1">
+                    {recentAlerts.map((alert) => (
+                      <button
+                        key={alert.id}
+                        onClick={() => {
+                          setNotifOpen(false);
+                          navigate('/owner/alerts');
+                        }}
+                        className="flex w-full cursor-pointer flex-col gap-0.5 border-none bg-transparent px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span
+                            className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${getAlertBadgeClass(alert.type)}`}
+                          >
+                            {getAlertLabel(alert.type)}
+                          </span>
+                          <span className="text-[10px] text-slate-400">
+                            {new Date(alert.triggeredAt).toLocaleTimeString()}
+                          </span>
+                        </div>
+                        <p className="m-0 text-xs font-medium text-slate-800 dark:text-slate-100">
+                          {alert.message}
+                        </p>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </header>
