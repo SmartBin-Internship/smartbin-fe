@@ -172,6 +172,9 @@
     "noAlerts": "No alerts found for this filter.",
     "new": "NEW",
     "markAsRead": "Mark as Read",
+    "confirmResolve": "Are you sure you want to resolve this alert?",
+    "resolve": "Resolve",
+    "binsLoadError": "Failed to load bins. Report Issue is unavailable.",
     "viewBin": "View Bin",
     "notice": "View Bin only works when binId is a real UUID from the bins API. Legacy IDs like BIN-PP-7729 are blocked on purpose."
   },
