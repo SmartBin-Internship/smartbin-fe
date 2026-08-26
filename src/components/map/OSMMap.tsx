@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect } from "react";
 import {
   MapContainer,
   TileLayer,
@@ -6,20 +6,20 @@ import {
   Popup,
   ZoomControl,
   useMap,
-} from 'react-leaflet';
-import L from 'leaflet';
-import type { BinCard } from '../../types/bin';
-import 'leaflet/dist/leaflet.css';
+} from "react-leaflet";
+import L from "leaflet";
+import type { BinCard } from "../../types/bin";
+import "leaflet/dist/leaflet.css";
 
 const createIcon = (color: string, pulse = false) =>
   L.divIcon({
-    className: '',
+    className: "",
     html: `
       <div style="position:relative;width:22px;height:22px;">
         ${
           pulse
             ? `<span style="position:absolute;inset:0;border-radius:50%;background:${color};opacity:0.45;animation:bin-pulse 1.4s ease-out infinite;"></span>`
-            : ''
+            : ""
         }
         <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:${color};width:16px;height:16px;border-radius:50%;border:2.5px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.4);"></div>
       </div>
@@ -30,10 +30,10 @@ const createIcon = (color: string, pulse = false) =>
   });
 
 const icons = {
-  available: createIcon('#10b981'),
-  warning: createIcon('#f59e0b'),
-  full: createIcon('#ef4444', true),
-  offline: createIcon('#64748b'),
+  available: createIcon("#10b981"),
+  warning: createIcon("#f59e0b"),
+  full: createIcon("#ef4444", true),
+  offline: createIcon("#64748b"),
 };
 
 /** Re-center / fit map when bins load asynchronously */
@@ -95,7 +95,6 @@ export const OSMMap: React.FC<OSMMapProps> = ({ bins = [] }) => {
         />
         <ZoomControl position="bottomright" />
 
-  
         <FitBounds bins={withCoords} />
 
         {withCoords.map((bin) => (
@@ -107,10 +106,12 @@ export const OSMMap: React.FC<OSMMapProps> = ({ bins = [] }) => {
             <Popup>
               <div className="min-w-[150px] text-sm">
                 <p className="m-0 font-bold text-slate-800">{bin.name}</p>
-                <p className="m-0 mt-0.5 text-xs text-slate-500">{bin.location}</p>
+                <p className="m-0 mt-0.5 text-xs text-slate-500">
+                  {bin.location}
+                </p>
                 <p className="m-0 mt-1 text-xs font-semibold capitalize">
                   {bin.status}
-                  {bin.fill !== null ? ` • ${bin.fill}%` : ''}
+                  {bin.fill !== null ? ` • ${bin.fill}%` : ""}
                 </p>
               </div>
             </Popup>

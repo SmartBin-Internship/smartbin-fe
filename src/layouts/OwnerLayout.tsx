@@ -1,14 +1,14 @@
-import React, { useState } from 'react';
-import { Outlet } from 'react-router-dom';
-import { MotionConfig } from 'framer-motion';
-import { OwnerSidebar } from '../components/layout/OwnerSidebar';
-import { OwnerNavbar } from '../components/layout/OwnerNavbar';
-import { useTheme } from '../contexts/themeContext';
+import React, { useState } from "react";
+import { Outlet } from "react-router-dom";
+import { MotionConfig } from "framer-motion";
+import { OwnerSidebar } from "../components/layout/OwnerSidebar";
+import { OwnerNavbar } from "../components/layout/OwnerNavbar";
+import { useTheme } from "../contexts/themeContext";
 
 export const OwnerLayout: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { theme, toggleTheme } = useTheme();
-  const darkMode = theme === 'dark';
+  const darkMode = theme === "dark";
 
   return (
     <MotionConfig reducedMotion="user">

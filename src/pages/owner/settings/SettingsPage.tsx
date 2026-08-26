@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from "react";
 import {
   Camera,
   Save,
@@ -11,46 +11,46 @@ import {
   EyeOff,
   CheckCircle2,
   AlertCircle,
-} from 'lucide-react';
-import { useTranslation } from 'react-i18next';
-import { motion } from 'framer-motion';
-import { useUser } from '../../../contexts/UserContext';
-import { authService } from '../../../services/auth.service';
-import { userService } from '../../../services/user.service';
+} from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { motion } from "framer-motion";
+import { useUser } from "../../../contexts/UserContext";
+import { authService } from "../../../services/auth.service";
+import { userService } from "../../../services/user.service";
 
 export const SettingsPage: React.FC = () => {
   const { t } = useTranslation();
   const { user, updateUser } = useUser();
 
   const [form, setForm] = useState({
-    fullName: '',
-    email: '',
-    phone: '',
-    role: 'Owner',
-    avatar: '',
+    fullName: "",
+    email: "",
+    phone: "",
+    role: "Owner",
+    avatar: "",
   });
 
   const [showAvatarUrlInput, setShowAvatarUrlInput] = useState(false);
-  const [avatarUrlDraft, setAvatarUrlDraft] = useState('');
+  const [avatarUrlDraft, setAvatarUrlDraft] = useState("");
 
   const [notifications, setNotifications] = useState(() => {
-    const saved = localStorage.getItem('notificationPrefs');
+    const saved = localStorage.getItem("notificationPrefs");
     return saved
       ? JSON.parse(saved)
       : { binFull: true, deviceOffline: true, lowBattery: true };
   });
 
   const [autoRefresh, setAutoRefresh] = useState(() => {
-    const saved = localStorage.getItem('autoRefresh');
-    return saved !== null ? saved === 'true' : true;
+    const saved = localStorage.getItem("autoRefresh");
+    return saved !== null ? saved === "true" : true;
   });
 
-  const [refreshInterval, setRefreshInterval] = useState('5');
+  const [refreshInterval, setRefreshInterval] = useState("5");
 
   const [password, setPassword] = useState({
-    current: '',
-    newPass: '',
-    confirm: '',
+    current: "",
+    newPass: "",
+    confirm: "",
   });
 
   const [showPassword, setShowPassword] = useState({
@@ -66,7 +66,7 @@ export const SettingsPage: React.FC = () => {
   const toggleNotification = (key: keyof typeof notifications) => {
     setNotifications((prev: typeof notifications) => {
       const next = { ...prev, [key]: !prev[key] };
-      localStorage.setItem('notificationPrefs', JSON.stringify(next));
+      localStorage.setItem("notificationPrefs", JSON.stringify(next));
       return next;
     });
   };
@@ -74,23 +74,23 @@ export const SettingsPage: React.FC = () => {
   const toggleAutoRefresh = () => {
     setAutoRefresh((prev) => {
       const next = !prev;
-      localStorage.setItem('autoRefresh', String(next));
+      localStorage.setItem("autoRefresh", String(next));
       return next;
     });
   };
 
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{
-    type: 'success' | 'error';
+    type: "success" | "error";
     text: string;
   } | null>(null);
 
   const baselineForm = {
-    fullName: user?.name || '',
-    email: user?.email || '',
-    phone: user?.phone || '',
-    role: user?.role || 'Owner',
-    avatar: user?.avatar_url || '',
+    fullName: user?.name || "",
+    email: user?.email || "",
+    phone: user?.phone || "",
+    role: user?.role || "Owner",
+    avatar: user?.avatar_url || "",
   };
 
   const isDirty =
@@ -101,17 +101,17 @@ export const SettingsPage: React.FC = () => {
   useEffect(() => {
     if (user) {
       setForm({
-        fullName: user.name || '',
-        email: user.email || '',
-        phone: user.phone || '',
-        role: user.role || 'Owner',
-        avatar: user.avatar_url || '',
+        fullName: user.name || "",
+        email: user.email || "",
+        phone: user.phone || "",
+        role: user.role || "Owner",
+        avatar: user.avatar_url || "",
       });
     }
   }, [user]);
 
   const handleOpenAvatarUrlInput = () => {
-    setAvatarUrlDraft(form.avatar || '');
+    setAvatarUrlDraft(form.avatar || "");
     setShowAvatarUrlInput(true);
   };
 
@@ -126,7 +126,7 @@ export const SettingsPage: React.FC = () => {
   const resetForm = () => {
     setForm(baselineForm);
     setShowAvatarUrlInput(false);
-    setAvatarUrlDraft('');
+    setAvatarUrlDraft("");
     setMessage(null);
   };
 
@@ -145,11 +145,11 @@ export const SettingsPage: React.FC = () => {
 
       const updatedUser = await userService.updateProfile(payload);
       updateUser(updatedUser);
-      setMessage({ type: 'success', text: t('settings.profileSuccess') });
+      setMessage({ type: "success", text: t("settings.profileSuccess") });
     } catch (err: any) {
       setMessage({
-        type: 'error',
-        text: err.message || t('settings.profileError'),
+        type: "error",
+        text: err.message || t("settings.profileError"),
       });
     } finally {
       setSaving(false);
@@ -160,28 +160,28 @@ export const SettingsPage: React.FC = () => {
     setMessage(null);
 
     if (password.newPass !== password.confirm) {
-      setMessage({ type: 'error', text: t('settings.passwordsDoNotMatch') });
+      setMessage({ type: "error", text: t("settings.passwordsDoNotMatch") });
       return;
     }
 
     if (password.newPass.length < 8) {
-      setMessage({ type: 'error', text: t('settings.passwordMinLength') });
+      setMessage({ type: "error", text: t("settings.passwordMinLength") });
       return;
     }
 
     setSaving(true);
     try {
       await userService.changePassword(password.current, password.newPass);
-      setMessage({ type: 'success', text: t('settings.passwordChanged') });
+      setMessage({ type: "success", text: t("settings.passwordChanged") });
 
       setTimeout(() => {
         authService.logout();
-        window.location.href = '/#/login';
+        window.location.href = "/#/login";
       }, 1500);
     } catch (err: any) {
       setMessage({
-        type: 'error',
-        text: err.message || t('settings.profileError'),
+        type: "error",
+        text: err.message || t("settings.profileError"),
       });
     } finally {
       setSaving(false);
@@ -189,26 +189,26 @@ export const SettingsPage: React.FC = () => {
   };
 
   const inputClass =
-    'w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition';
+    "w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition";
 
   const disabledInputClass =
-    'w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/40 px-3.5 py-2.5 text-sm text-slate-500 dark:text-slate-400 cursor-not-allowed select-none';
+    "w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/40 px-3.5 py-2.5 text-sm text-slate-500 dark:text-slate-400 cursor-not-allowed select-none";
 
   const notificationItems = [
     {
-      key: 'binFull' as const,
-      label: t('settings.binFullAlerts'),
-      desc: t('settings.binFullDesc'),
+      key: "binFull" as const,
+      label: t("settings.binFullAlerts"),
+      desc: t("settings.binFullDesc"),
     },
     {
-      key: 'deviceOffline' as const,
-      label: t('settings.deviceOfflineAlerts'),
-      desc: t('settings.deviceOfflineDesc'),
+      key: "deviceOffline" as const,
+      label: t("settings.deviceOfflineAlerts"),
+      desc: t("settings.deviceOfflineDesc"),
     },
     {
-      key: 'lowBattery' as const,
-      label: t('settings.lowBatteryWarning'),
-      desc: t('settings.lowBatteryDesc'),
+      key: "lowBattery" as const,
+      label: t("settings.lowBatteryWarning"),
+      desc: t("settings.lowBatteryDesc"),
     },
   ];
 
@@ -217,14 +217,14 @@ export const SettingsPage: React.FC = () => {
       className="space-y-6 text-left"
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.28, ease: 'easeOut' }}
+      transition={{ duration: 0.28, ease: "easeOut" }}
     >
       <div>
         <h1 className="m-0 text-xl font-bold text-slate-900 dark:text-slate-100 sm:text-2xl">
-          {t('settings.title')}
+          {t("settings.title")}
         </h1>
         <p className="m-0 mt-1 text-xs text-slate-500 dark:text-slate-400">
-          {t('settings.subtitle')}
+          {t("settings.subtitle")}
         </p>
       </div>
 
@@ -233,12 +233,12 @@ export const SettingsPage: React.FC = () => {
           initial={{ opacity: 0, y: -6 }}
           animate={{ opacity: 1, y: 0 }}
           className={`flex items-center gap-2 rounded-xl border p-3.5 text-xs font-semibold shadow-xs ${
-            message.type === 'success'
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300'
-              : 'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300'
+            message.type === "success"
+              ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+              : "border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300"
           }`}
         >
-          {message.type === 'success' ? (
+          {message.type === "success" ? (
             <CheckCircle2 className="h-4 w-4 shrink-0" />
           ) : (
             <AlertCircle className="h-4 w-4 shrink-0" />
@@ -257,10 +257,10 @@ export const SettingsPage: React.FC = () => {
         <div className="mb-6 flex items-center justify-between border-b border-slate-100 pb-4 dark:border-slate-800">
           <div>
             <h2 className="m-0 text-sm font-bold text-slate-800 dark:text-slate-100">
-              {t('settings.profileTitle')}
+              {t("settings.profileTitle")}
             </h2>
             <p className="m-0 mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-              {t('settings.profileSubtitle')}
+              {t("settings.profileSubtitle")}
             </p>
           </div>
         </div>
@@ -276,10 +276,10 @@ export const SettingsPage: React.FC = () => {
                     alt="Avatar"
                     className="h-full w-full object-cover"
                     onError={(e) => {
-                      (e.target as HTMLImageElement).style.display = 'none';
+                      (e.target as HTMLImageElement).style.display = "none";
                     }}
                     onLoad={(e) => {
-                      (e.target as HTMLImageElement).style.display = 'block';
+                      (e.target as HTMLImageElement).style.display = "block";
                     }}
                   />
                 ) : (
@@ -290,7 +290,7 @@ export const SettingsPage: React.FC = () => {
                 type="button"
                 onClick={handleOpenAvatarUrlInput}
                 className="absolute bottom-0 right-0 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-2 border-white bg-emerald-600 text-white shadow-md transition hover:scale-105 hover:bg-emerald-700 dark:border-[#1E293B]"
-                title={t('settings.clickCameraUrl')}
+                title={t("settings.clickCameraUrl")}
               >
                 <Camera className="h-4 w-4" />
               </button>
@@ -306,8 +306,8 @@ export const SettingsPage: React.FC = () => {
                     value={avatarUrlDraft}
                     onChange={(e) => setAvatarUrlDraft(e.target.value)}
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter') handleConfirmAvatarUrl();
-                      if (e.key === 'Escape') setShowAvatarUrlInput(false);
+                      if (e.key === "Enter") handleConfirmAvatarUrl();
+                      if (e.key === "Escape") setShowAvatarUrlInput(false);
                     }}
                     placeholder="https://..."
                     className="w-full bg-transparent text-xs text-slate-700 outline-none placeholder:text-slate-400 dark:text-slate-200"
@@ -319,20 +319,20 @@ export const SettingsPage: React.FC = () => {
                     onClick={handleConfirmAvatarUrl}
                     className="flex-1 cursor-pointer rounded-lg border-none bg-emerald-600 px-2 py-1.5 text-[11px] font-semibold text-white transition hover:bg-emerald-700 active:scale-[0.98]"
                   >
-                    {t('settings.useThisUrl')}
+                    {t("settings.useThisUrl")}
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowAvatarUrlInput(false)}
                     className="flex-1 cursor-pointer rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-300"
                   >
-                    {t('common.cancel')}
+                    {t("common.cancel")}
                   </button>
                 </div>
               </div>
             ) : (
               <p className="m-0 text-center text-[11px] text-slate-400">
-                {t('settings.clickCameraUrl')}
+                {t("settings.clickCameraUrl")}
               </p>
             )}
           </div>
@@ -340,7 +340,7 @@ export const SettingsPage: React.FC = () => {
           <div className="grid flex-1 grid-cols-1 gap-5 sm:grid-cols-2">
             <div>
               <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                {t('settings.fullName')}
+                {t("settings.fullName")}
               </label>
               <input
                 type="text"
@@ -351,19 +351,29 @@ export const SettingsPage: React.FC = () => {
             </div>
             <div>
               <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                {t('settings.role')}
+                {t("settings.role")}
               </label>
-              <input type="text" value={form.role} disabled className={disabledInputClass} />
+              <input
+                type="text"
+                value={form.role}
+                disabled
+                className={disabledInputClass}
+              />
             </div>
             <div>
               <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                {t('settings.emailAddress')}
+                {t("settings.emailAddress")}
               </label>
-              <input type="email" value={form.email} disabled className={disabledInputClass} />
+              <input
+                type="email"
+                value={form.email}
+                disabled
+                className={disabledInputClass}
+              />
             </div>
             <div>
               <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                {t('settings.phoneNumber')}
+                {t("settings.phoneNumber")}
               </label>
               <input
                 type="tel"
@@ -382,7 +392,7 @@ export const SettingsPage: React.FC = () => {
             disabled={saving || !isDirty}
             className="cursor-pointer rounded-xl border border-slate-200 bg-transparent px-5 py-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-800"
           >
-            {t('common.cancel')}
+            {t("common.cancel")}
           </button>
           <button
             type="button"
@@ -391,7 +401,7 @@ export const SettingsPage: React.FC = () => {
             className="flex cursor-pointer items-center gap-1.5 rounded-xl border-none bg-emerald-600 px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Save className="h-3.5 w-3.5" />
-            {saving ? t('settings.saving') : t('settings.saveChanges')}
+            {saving ? t("settings.saving") : t("settings.saveChanges")}
           </button>
         </div>
       </motion.div>
@@ -408,10 +418,10 @@ export const SettingsPage: React.FC = () => {
             <div className="mb-5 border-b border-slate-100 pb-3 dark:border-slate-800">
               <h2 className="m-0 flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-slate-100">
                 <Bell className="h-4 w-4 text-emerald-600" />
-                {t('settings.notificationsTitle')}
+                {t("settings.notificationsTitle")}
               </h2>
               <p className="m-0 mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                {t('settings.notificationsSubtitle')}
+                {t("settings.notificationsSubtitle")}
               </p>
             </div>
 
@@ -434,13 +444,13 @@ export const SettingsPage: React.FC = () => {
                     onClick={() => toggleNotification(item.key)}
                     className={`relative h-6 w-11 shrink-0 cursor-pointer rounded-full border-none transition-colors ${
                       notifications[item.key]
-                        ? 'bg-emerald-600'
-                        : 'bg-slate-300 dark:bg-slate-600'
+                        ? "bg-emerald-600"
+                        : "bg-slate-300 dark:bg-slate-600"
                     }`}
                   >
                     <span
                       className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform duration-200 ${
-                        notifications[item.key] ? 'translate-x-5' : ''
+                        notifications[item.key] ? "translate-x-5" : ""
                       }`}
                     />
                   </button>
@@ -460,10 +470,10 @@ export const SettingsPage: React.FC = () => {
             <div className="mb-5 border-b border-slate-100 pb-3 dark:border-slate-800">
               <h2 className="m-0 flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-slate-100">
                 <RefreshCw className="h-4 w-4 text-emerald-600" />
-                {t('settings.dashboardPrefTitle')}
+                {t("settings.dashboardPrefTitle")}
               </h2>
               <p className="m-0 mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                {t('settings.dashboardPrefSubtitle')}
+                {t("settings.dashboardPrefSubtitle")}
               </p>
             </div>
 
@@ -471,22 +481,24 @@ export const SettingsPage: React.FC = () => {
               <div className="flex items-center justify-between gap-4 rounded-xl border border-slate-100 bg-slate-50/50 p-3 transition hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-800/30">
                 <div>
                   <p className="m-0 text-xs font-semibold text-slate-800 dark:text-slate-100">
-                    {t('settings.autoRefreshData')}
+                    {t("settings.autoRefreshData")}
                   </p>
                   <p className="m-0 text-[11px] text-slate-500 dark:text-slate-400">
-                    {t('settings.autoRefreshDesc')}
+                    {t("settings.autoRefreshDesc")}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={toggleAutoRefresh}
                   className={`relative h-6 w-11 shrink-0 cursor-pointer rounded-full border-none transition-colors ${
-                    autoRefresh ? 'bg-emerald-600' : 'bg-slate-300 dark:bg-slate-600'
+                    autoRefresh
+                      ? "bg-emerald-600"
+                      : "bg-slate-300 dark:bg-slate-600"
                   }`}
                 >
                   <span
                     className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform duration-200 ${
-                      autoRefresh ? 'translate-x-5' : ''
+                      autoRefresh ? "translate-x-5" : ""
                     }`}
                   />
                 </button>
@@ -496,13 +508,13 @@ export const SettingsPage: React.FC = () => {
                 <div className="flex items-center justify-between gap-4 rounded-xl border border-slate-100 bg-slate-50/50 p-3 dark:border-slate-800 dark:bg-slate-800/30">
                   <div>
                     <p className="m-0 text-xs font-semibold text-slate-800 dark:text-slate-100">
-                      {t('settings.refreshFrequency', {
-                        defaultValue: 'Refresh frequency',
+                      {t("settings.refreshFrequency", {
+                        defaultValue: "Refresh frequency",
                       })}
                     </p>
                     <p className="m-0 text-[11px] text-slate-500 dark:text-slate-400">
-                      {t('settings.refreshFrequencyDesc', {
-                        defaultValue: 'How often live data updates',
+                      {t("settings.refreshFrequencyDesc", {
+                        defaultValue: "How often live data updates",
                       })}
                     </p>
                   </div>
@@ -512,13 +524,13 @@ export const SettingsPage: React.FC = () => {
                     className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 outline-none transition focus:border-emerald-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                   >
                     <option value="1">
-                      {t('settings.interval1', { defaultValue: '1 minute' })}
+                      {t("settings.interval1", { defaultValue: "1 minute" })}
                     </option>
                     <option value="5">
-                      {t('settings.interval5', { defaultValue: '5 minutes' })}
+                      {t("settings.interval5", { defaultValue: "5 minutes" })}
                     </option>
                     <option value="15">
-                      {t('settings.interval15', { defaultValue: '15 minutes' })}
+                      {t("settings.interval15", { defaultValue: "15 minutes" })}
                     </option>
                   </select>
                 </div>
@@ -538,26 +550,26 @@ export const SettingsPage: React.FC = () => {
         <div className="mb-5 border-b border-slate-100 pb-3 dark:border-slate-800">
           <h2 className="m-0 flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-slate-100">
             <Lock className="h-4 w-4 text-emerald-600" />
-            {t('settings.securityTitle')}
+            {t("settings.securityTitle")}
           </h2>
           <p className="m-0 mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-            {t('settings.securitySubtitle')}
+            {t("settings.securitySubtitle")}
           </p>
         </div>
 
         <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-          {(['current', 'newPass', 'confirm'] as const).map((field) => (
+          {(["current", "newPass", "confirm"] as const).map((field) => (
             <div key={field}>
               <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                {field === 'current'
-                  ? t('settings.currentPassword')
-                  : field === 'newPass'
-                    ? t('settings.newPassword')
-                    : t('settings.confirmPassword')}
+                {field === "current"
+                  ? t("settings.currentPassword")
+                  : field === "newPass"
+                    ? t("settings.newPassword")
+                    : t("settings.confirmPassword")}
               </label>
               <div className="relative">
                 <input
-                  type={showPassword[field] ? 'text' : 'password'}
+                  type={showPassword[field] ? "text" : "password"}
                   value={password[field]}
                   onChange={(e) =>
                     setPassword({ ...password, [field]: e.target.value })
@@ -588,7 +600,7 @@ export const SettingsPage: React.FC = () => {
             disabled={saving}
             className="cursor-pointer rounded-xl border-none bg-emerald-600 px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {saving ? t('settings.updating') : t('settings.updatePassword')}
+            {saving ? t("settings.updating") : t("settings.updatePassword")}
           </button>
         </div>
       </motion.div>

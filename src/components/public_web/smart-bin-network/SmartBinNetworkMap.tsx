@@ -66,10 +66,7 @@ function MapAutoPan({
   useEffect(() => {
     const positions = bins
       .map((bin) => bin.position)
-      .filter(
-        (position): position is [number, number] =>
-          Boolean(position),
-      );
+      .filter((position): position is [number, number] => Boolean(position));
 
     if (selectedBin?.position) {
       map.flyTo(selectedBin.position, 13, {
@@ -111,8 +108,7 @@ export function SmartBinNetworkMap({
   onMarkerClick,
   selectedBin,
 }: SmartBinNetworkMapProps) {
-  const center: [number, number] =
-    selectedBin?.position ?? [12.5657, 104.991];
+  const center: [number, number] = selectedBin?.position ?? [12.5657, 104.991];
 
   return (
     <div className="relative rounded-4xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-950">
@@ -132,21 +128,14 @@ export function SmartBinNetworkMap({
           {/* Keep zoom controls away from the status legend. */}
           <ZoomControl position="bottomleft" />
 
-          <MapAutoPan
-            bins={bins}
-            selectedBin={selectedBin}
-          />
+          <MapAutoPan bins={bins} selectedBin={selectedBin} />
 
           {bins.map((bin) => {
             const markerLabel =
               `Smart bin ${bin.id}, ` +
               `${statusLabel[bin.status]} status, ` +
               `located at ${bin.location}` +
-              `${
-                bin.id === selectedBinId
-                  ? ", selected"
-                  : ""
-              }`;
+              `${bin.id === selectedBinId ? ", selected" : ""}`;
 
             const icon = createIcon(
               bin.id === selectedBinId
@@ -165,9 +154,7 @@ export function SmartBinNetworkMap({
                   click: () => onMarkerClick(bin.id),
 
                   keypress: (event) => {
-                    if (
-                      event.originalEvent?.key === "Enter"
-                    ) {
+                    if (event.originalEvent?.key === "Enter") {
                       onMarkerClick(bin.id);
                     }
                   },

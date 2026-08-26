@@ -1,4 +1,4 @@
-export type BinStatusType = 'available' | 'warning' | 'full' | 'offline';
+export type BinStatusType = "available" | "warning" | "full" | "offline";
 
 export interface BinStatus {
   id?: string;
@@ -6,7 +6,7 @@ export interface BinStatus {
   fillLevelPct: number;
   batteryPct: number | null;
   status: BinStatusType;
-  recordedAt: string | null; 
+  recordedAt: string | null;
   lastCollectedAt?: string | null;
 }
 

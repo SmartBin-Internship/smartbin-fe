@@ -1,12 +1,20 @@
-import React from 'react';
+import React from "react";
 import {
-  LayoutDashboard, Trash2, MapPin, Bell, Settings, LogOut, X, Users, Wrench,
-} from 'lucide-react';
-import { NavLink, useNavigate } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
-import { motion, AnimatePresence } from 'framer-motion';
-import { authService } from '../../services/auth.service';
-import logoImg from '../../assets/saat.jpg';
+  LayoutDashboard,
+  Trash2,
+  MapPin,
+  Bell,
+  Settings,
+  LogOut,
+  X,
+  Users,
+  Wrench,
+} from "lucide-react";
+import { NavLink, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { motion, AnimatePresence } from "framer-motion";
+import { authService } from "../../services/auth.service";
+import logoImg from "../../assets/saat.jpg";
 
 interface OwnerSidebarProps {
   sidebarOpen: boolean;
@@ -14,13 +22,13 @@ interface OwnerSidebarProps {
 }
 
 const navItems = [
-  { key: 'dashboard', icon: LayoutDashboard, path: '/owner/dashboard' },
-  { key: 'myBins', icon: Trash2, path: '/owner/bins' },
-  { key: 'map', icon: MapPin, path: '/owner/map' },
-  { key: 'alerts', icon: Bell, path: '/owner/alerts' },
-  { key: 'collector', icon: Users, path: '/owner/collectors' },
-  { key: 'maintenance', icon: Wrench, path: '/owner/maintenance' },
-  { key: 'settings', icon: Settings, path: '/owner/settings' },
+  { key: "dashboard", icon: LayoutDashboard, path: "/owner/dashboard" },
+  { key: "myBins", icon: Trash2, path: "/owner/bins" },
+  { key: "map", icon: MapPin, path: "/owner/map" },
+  { key: "alerts", icon: Bell, path: "/owner/alerts" },
+  { key: "collector", icon: Users, path: "/owner/collectors" },
+  { key: "maintenance", icon: Wrench, path: "/owner/maintenance" },
+  { key: "settings", icon: Settings, path: "/owner/settings" },
 ] as const;
 
 export const OwnerSidebar: React.FC<OwnerSidebarProps> = ({
@@ -32,7 +40,7 @@ export const OwnerSidebar: React.FC<OwnerSidebarProps> = ({
 
   const handleLogout = () => {
     authService.logout();
-    navigate('/login', { replace: true });
+    navigate("/login", { replace: true });
   };
 
   return (
@@ -52,17 +60,23 @@ export const OwnerSidebar: React.FC<OwnerSidebarProps> = ({
 
       <aside
         className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col justify-between border-r border-slate-200 bg-white p-5 transition-transform duration-300 ease-out dark:border-slate-700 dark:bg-[#111827] lg:static lg:translate-x-0 ${
-          sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+          sidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
         <div>
           <div className="mb-8 flex items-center justify-between px-2 pt-1">
             <div className="flex items-center gap-3.5">
-              <img src={logoImg} alt="SAAT" className="h-11 w-11 rounded-lg object-contain" />
+              <img
+                src={logoImg}
+                alt="SAAT"
+                className="h-11 w-11 rounded-lg object-contain"
+              />
               <div>
-                <h1 className="m-0 text-xl font-bold text-emerald-700 dark:text-emerald-500">SmartBin</h1>
+                <h1 className="m-0 text-xl font-bold text-emerald-700 dark:text-emerald-500">
+                  SmartBin
+                </h1>
                 <p className="m-0 text-sm font-medium text-slate-500 dark:text-slate-400">
-                  {t('nav.ownerPortal')}
+                  {t("nav.ownerPortal")}
                 </p>
               </div>
             </div>
@@ -85,8 +99,8 @@ export const OwnerSidebar: React.FC<OwnerSidebarProps> = ({
                   className={({ isActive }) =>
                     `flex items-center gap-3.5 rounded-xl px-4 py-3 text-left text-sm font-semibold transition duration-150 ${
                       isActive
-                        ? 'bg-emerald-700 text-white shadow-md shadow-emerald-700/20 dark:bg-emerald-600'
-                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-700/70 dark:hover:text-white'
+                        ? "bg-emerald-700 text-white shadow-md shadow-emerald-700/20 dark:bg-emerald-600"
+                        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-700/70 dark:hover:text-white"
                     }`
                   }
                 >
@@ -103,7 +117,7 @@ export const OwnerSidebar: React.FC<OwnerSidebarProps> = ({
           className="flex cursor-pointer items-center gap-3.5 rounded-xl border-none bg-transparent px-4 py-3 text-sm font-semibold text-rose-600 transition hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-900/20"
         >
           <LogOut className="h-5 w-5" />
-          {t('nav.logout')}
+          {t("nav.logout")}
         </button>
       </aside>
     </>

@@ -173,7 +173,7 @@
     "new": "最新",
     "markAsRead": "标记为已读",
     "viewBin": "查看垃圾桶",
-        "confirmResolve": "您确定要解决此警报吗？",
+    "confirmResolve": "您确定要解决此警报吗？",
     "resolve": "解决",
     "binsLoadError": "加载垃圾桶失败。无法报告问题。",
     "notice": "仅当 binId 为来自垃圾桶 API 的真实 UUID 时，查看垃圾桶功能才可用。"

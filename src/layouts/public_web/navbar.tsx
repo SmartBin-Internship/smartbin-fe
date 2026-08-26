@@ -28,17 +28,18 @@ export default function Navbar() {
 
   return (
     <>
-      <header className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${
-        isScrolled
-          ? isDark
-            ? "border-b border-slate-700/70 bg-slate-950/95 shadow-lg shadow-slate-950/30 backdrop-blur-lg"
-            : "border-b border-gray-200 bg-white/95 shadow-medium backdrop-blur-lg"
-          : isDark
-            ? "border-b border-slate-700/70 bg-slate-950/90 shadow-md shadow-slate-950/20 backdrop-blur"
-            : "border-b border-white/10 bg-white/80 shadow-md backdrop-blur"
-      }`}>
+      <header
+        className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${
+          isScrolled
+            ? isDark
+              ? "border-b border-slate-700/70 bg-slate-950/95 shadow-lg shadow-slate-950/30 backdrop-blur-lg"
+              : "border-b border-gray-200 bg-white/95 shadow-medium backdrop-blur-lg"
+            : isDark
+              ? "border-b border-slate-700/70 bg-slate-950/90 shadow-md shadow-slate-950/20 backdrop-blur"
+              : "border-b border-white/10 bg-white/80 shadow-md backdrop-blur"
+        }`}
+      >
         <div className="container-custom flex h-20 items-center justify-between">
-
           {/* Logo */}
           <div className="flex items-center gap-3 group">
             <div className="relative h-11 w-11 overflow-hidden rounded-full ring-1 ring-slate-200/70 shadow-sm">
@@ -49,9 +50,7 @@ export default function Navbar() {
               />
               <div className="absolute -inset-1 rounded-full bg-primary-500/20 opacity-0 blur group-hover:opacity-100 transition-opacity duration-300" />
             </div>
-            <h1 className="text-2xl font-bold text-gradient">
-              SmartBin
-            </h1>
+            <h1 className="text-2xl font-bold text-gradient">SmartBin</h1>
           </div>
 
           {/* Desktop Navigation */}
@@ -85,7 +84,7 @@ export default function Navbar() {
               </NavLink>
             ))}
           </nav>
-        {/* Right Buttons */}
+          {/* Right Buttons */}
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -99,7 +98,6 @@ export default function Navbar() {
             >
               {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
             </button>
-
 
             {/* Mobile Menu Button */}
             <button

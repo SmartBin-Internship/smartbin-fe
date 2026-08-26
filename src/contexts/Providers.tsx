@@ -1,13 +1,11 @@
-import type { ReactNode } from 'react';
-import { UserProvider } from './UserContext';
-import { ThemeProvider } from './themeContext';
+import type { ReactNode } from "react";
+import { UserProvider } from "./UserContext";
+import { ThemeProvider } from "./themeContext";
 
 export function Providers({ children }: { children: ReactNode }) {
   return (
     <UserProvider>
-      <ThemeProvider>
-        {children}
-      </ThemeProvider>
+      <ThemeProvider>{children}</ThemeProvider>
     </UserProvider>
   );
 }

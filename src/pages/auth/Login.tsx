@@ -1,30 +1,30 @@
-import React, { useState, useEffect } from 'react';
-import { Mail, Lock, Eye, EyeOff } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
-import { authService } from '../../services/auth.service';
-import { useUser } from '../../contexts/UserContext';
-import { clearAuthTokens } from '../../utils/auth';
-import { LanguageSwitcher } from '../../components/common/LanguageSwitcher';
+import React, { useState, useEffect } from "react";
+import { Mail, Lock, Eye, EyeOff } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { authService } from "../../services/auth.service";
+import { useUser } from "../../contexts/UserContext";
+import { clearAuthTokens } from "../../utils/auth";
+import { LanguageSwitcher } from "../../components/common/LanguageSwitcher";
 
-import logoImg from '../../assets/saat.jpg';
-import heroImg from '../../assets/smartbin.png';
+import logoImg from "../../assets/saat.jpg";
+import heroImg from "../../assets/smartbin.png";
 
 export const Login: React.FC = () => {
   const { t } = useTranslation();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
 
   const navigate = useNavigate();
   const { refreshProfile } = useUser();
 
   useEffect(() => {
-    const savedEmail = localStorage.getItem('rememberedEmail');
-    const savedRememberMe = localStorage.getItem('rememberMe') === 'true';
+    const savedEmail = localStorage.getItem("rememberedEmail");
+    const savedRememberMe = localStorage.getItem("rememberMe") === "true";
     if (savedRememberMe && savedEmail) {
       setEmail(savedEmail);
       setRememberMe(true);
@@ -33,22 +33,22 @@ export const Login: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
+    setError("");
     setLoading(true);
     try {
       await authService.login({ email, password, rememberMe });
       if (rememberMe) {
-        localStorage.setItem('rememberedEmail', email);
-        localStorage.setItem('rememberMe', 'true');
+        localStorage.setItem("rememberedEmail", email);
+        localStorage.setItem("rememberMe", "true");
       } else {
-        localStorage.removeItem('rememberedEmail');
-        localStorage.removeItem('rememberMe');
+        localStorage.removeItem("rememberedEmail");
+        localStorage.removeItem("rememberMe");
       }
       await refreshProfile();
-      navigate('/owner/dashboard');
+      navigate("/owner/dashboard");
     } catch (err: any) {
       clearAuthTokens();
-      setError(err.message || t('login.failed'));
+      setError(err.message || t("login.failed"));
     } finally {
       setLoading(false);
     }
@@ -58,16 +58,26 @@ export const Login: React.FC = () => {
     <div className="flex min-h-screen items-center justify-center bg-slate-100 p-4 sm:p-6">
       <div className="flex w-full max-w-5xl overflow-hidden rounded-3xl bg-white shadow-xl">
         <div className="relative hidden w-[45%] overflow-hidden bg-emerald-800 lg:block">
-          <img src={heroImg} alt="Smart Bin" className="absolute inset-0 h-full w-full object-cover object-center opacity-60" />
+          <img
+            src={heroImg}
+            alt="Smart Bin"
+            className="absolute inset-0 h-full w-full object-cover object-center opacity-60"
+          />
           <div className="absolute inset-0 bg-emerald-900/70" />
           <div className="relative z-10 flex h-full flex-col justify-between p-10 text-white">
             <div>
               <h1 className="m-0 text-4xl font-bold leading-tight">
-                {t('login.joinUs')}<br />{t('login.today')}
+                {t("login.joinUs")}
+                <br />
+                {t("login.today")}
               </h1>
-              <p className="m-0 mt-4 max-w-xs text-base text-emerald-100">{t('login.tagline')}</p>
+              <p className="m-0 mt-4 max-w-xs text-base text-emerald-100">
+                {t("login.tagline")}
+              </p>
             </div>
-            <p className="m-0 text-sm text-emerald-200/80">© 2026 SmartBin • SAAT R&D CENTER</p>
+            <p className="m-0 text-sm text-emerald-200/80">
+              © 2026 SmartBin • SAAT R&D CENTER
+            </p>
           </div>
         </div>
 
@@ -77,10 +87,18 @@ export const Login: React.FC = () => {
           </div>
           <div className="mx-auto w-full max-w-md">
             <div className="mb-8 flex justify-center">
-              <img src={logoImg} alt="SAAT" className="h-16 w-16 object-contain" />
+              <img
+                src={logoImg}
+                alt="SAAT"
+                className="h-16 w-16 object-contain"
+              />
             </div>
-            <h2 className="m-0 text-center text-3xl font-bold text-slate-900">{t('login.welcomeBack')}</h2>
-            <p className="m-0 mt-2 text-center text-sm text-slate-500">{t('login.signInSubtitle')}</p>
+            <h2 className="m-0 text-center text-3xl font-bold text-slate-900">
+              {t("login.welcomeBack")}
+            </h2>
+            <p className="m-0 mt-2 text-center text-sm text-slate-500">
+              {t("login.signInSubtitle")}
+            </p>
 
             {error && (
               <div className="mt-6 rounded-xl border border-red-200 bg-red-50 p-3 text-center text-sm text-red-700">
@@ -90,7 +108,9 @@ export const Login: React.FC = () => {
 
             <form onSubmit={handleSubmit} className="mt-8 space-y-5">
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-slate-700">{t('login.email')}</label>
+                <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                  {t("login.email")}
+                </label>
                 <div className="relative">
                   <Mail className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <input
@@ -108,16 +128,21 @@ export const Login: React.FC = () => {
 
               <div>
                 <div className="mb-1.5 flex items-center justify-between">
-                  <label className="text-sm font-medium text-slate-700">{t('login.password')}</label>
-                  <a href="#" className="text-sm font-medium text-emerald-700 hover:underline">
-                    {t('login.forgotPassword')}
+                  <label className="text-sm font-medium text-slate-700">
+                    {t("login.password")}
+                  </label>
+                  <a
+                    href="#"
+                    className="text-sm font-medium text-emerald-700 hover:underline"
+                  >
+                    {t("login.forgotPassword")}
                   </a>
                 </div>
                 <div className="relative">
                   <Lock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <input
-                    type={showPassword ? 'text' : 'password'}
-                    placeholder={t('login.passwordPlaceholder')}
+                    type={showPassword ? "text" : "password"}
+                    placeholder={t("login.passwordPlaceholder")}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     disabled={loading}
@@ -145,8 +170,11 @@ export const Login: React.FC = () => {
                   disabled={loading}
                   className="h-4 w-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-600"
                 />
-                <label htmlFor="remember" className="ml-2.5 cursor-pointer text-sm text-slate-600">
-                  {t('login.rememberMe')}
+                <label
+                  htmlFor="remember"
+                  className="ml-2.5 cursor-pointer text-sm text-slate-600"
+                >
+                  {t("login.rememberMe")}
                 </label>
               </div>
 
@@ -155,7 +183,7 @@ export const Login: React.FC = () => {
                 disabled={loading}
                 className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border-none bg-emerald-800 py-3.5 text-sm font-semibold text-white transition hover:bg-emerald-900 disabled:opacity-70"
               >
-                {loading ? t('login.signingIn') : t('login.signIn')}
+                {loading ? t("login.signingIn") : t("login.signIn")}
               </button>
             </form>
           </div>

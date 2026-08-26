@@ -1,10 +1,10 @@
-import i18n from 'i18next';
-import { initReactI18next } from 'react-i18next';
-import en from './locales/en.json';
-import km from './locales/km.json';
-import zh from './locales/zh.json';
+import i18n from "i18next";
+import { initReactI18next } from "react-i18next";
+import en from "./locales/en.json";
+import km from "./locales/km.json";
+import zh from "./locales/zh.json";
 
-const saved = localStorage.getItem('smartbin_lang') || 'en';
+const saved = localStorage.getItem("smartbin_lang") || "en";
 
 void i18n.use(initReactI18next).init({
   resources: {
@@ -13,7 +13,7 @@ void i18n.use(initReactI18next).init({
     zh: { translation: zh },
   },
   lng: saved,
-  fallbackLng: 'en',
+  fallbackLng: "en",
   interpolation: { escapeValue: false },
 });
 

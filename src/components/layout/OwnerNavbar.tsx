@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from "react";
 import {
   Search,
   User,
@@ -13,15 +13,15 @@ import {
   Settings,
   Wrench,
   Users,
-} from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
-import { useUser } from '../../contexts/UserContext';
-import { binService } from '../../services/bin.service';
-import { alertService } from '../../services/alert.service';
-import type { BinCard } from '../../types/bin';
-import type { Alert } from '../../types/alert';
-import { LanguageSwitcher } from '../common/LanguageSwitcher';
+} from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { useUser } from "../../contexts/UserContext";
+import { binService } from "../../services/bin.service";
+import { alertService } from "../../services/alert.service";
+import type { BinCard } from "../../types/bin";
+import type { Alert } from "../../types/alert";
+import { LanguageSwitcher } from "../common/LanguageSwitcher";
 
 interface OwnerNavbarProps {
   darkMode: boolean;
@@ -33,78 +33,78 @@ const MAX_RECENT = 4;
 
 const navSearchItems = [
   {
-    key: 'dashboard',
-    path: '/owner/dashboard',
+    key: "dashboard",
+    path: "/owner/dashboard",
     icon: LayoutDashboard,
-    keywords: ['dashboard', 'overview', 'home', 'ផ្ទាំង', '仪表板'],
+    keywords: ["dashboard", "overview", "home", "ផ្ទាំង", "仪表板"],
   },
   {
-    key: 'myBins',
-    path: '/owner/bins',
+    key: "myBins",
+    path: "/owner/bins",
     icon: Trash2,
-    keywords: ['bins', 'my bins', 'bin list', 'ធុង', '垃圾桶'],
+    keywords: ["bins", "my bins", "bin list", "ធុង", "垃圾桶"],
   },
   {
-    key: 'map',
-    path: '/owner/map',
+    key: "map",
+    path: "/owner/map",
     icon: MapPin,
-    keywords: ['map', 'location', 'gps', 'ផែនទី', '地图'],
+    keywords: ["map", "location", "gps", "ផែនទី", "地图"],
   },
   {
-    key: 'alerts',
-    path: '/owner/alerts',
+    key: "alerts",
+    path: "/owner/alerts",
     icon: BellRing,
-    keywords: ['alerts', 'notifications', 'warning', 'ជូនដំណឹង', '警报'],
+    keywords: ["alerts", "notifications", "warning", "ជូនដំណឹង", "警报"],
   },
   {
-    key: 'collector',
-    path: '/owner/collectors',
+    key: "collector",
+    path: "/owner/collectors",
     icon: Users,
-    keywords: ['collector', 'collectors', 'collection', 'អ្នកប្រមូល', '收集者'],
+    keywords: ["collector", "collectors", "collection", "អ្នកប្រមូល", "收集者"],
   },
   {
-    key: 'maintenance',
-    path: '/owner/maintenance',
+    key: "maintenance",
+    path: "/owner/maintenance",
     icon: Wrench,
-    keywords: ['maintenance', 'repair', 'fix', 'ជួសជុល', '维修'],
+    keywords: ["maintenance", "repair", "fix", "ជួសជុល", "维修"],
   },
   {
-    key: 'settings',
-    path: '/owner/settings',
+    key: "settings",
+    path: "/owner/settings",
     icon: Settings,
-    keywords: ['settings', 'profile', 'account', 'password', 'កំណត់', '设置'],
+    keywords: ["settings", "profile", "account", "password", "កំណត់", "设置"],
   },
 ] as const;
 
 const getAlertLabel = (type: string) => {
   switch (type) {
-    case 'bin_full':
-      return 'Full';
-    case 'bin_warning':
-      return 'Warning';
-    case 'bin_offline':
-      return 'Offline';
-    case 'battery_low':
-      return 'Battery Low';
-    case 'sensor_fault':
-      return 'Sensor Fault';
-    case 'damage_reported':
-      return 'Damage';
+    case "bin_full":
+      return "Full";
+    case "bin_warning":
+      return "Warning";
+    case "bin_offline":
+      return "Offline";
+    case "battery_low":
+      return "Battery Low";
+    case "sensor_fault":
+      return "Sensor Fault";
+    case "damage_reported":
+      return "Damage";
     default:
-      return 'Alert';
+      return "Alert";
   }
 };
 
 const getAlertBadgeClass = (type: string) => {
   switch (type) {
-    case 'bin_full':
-      return 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300';
-    case 'bin_warning':
-      return 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300';
-    case 'bin_offline':
-      return 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300';
+    case "bin_full":
+      return "bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300";
+    case "bin_warning":
+      return "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300";
+    case "bin_offline":
+      return "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300";
     default:
-      return 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300';
+      return "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300";
   }
 };
 
@@ -117,7 +117,7 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
   const { user } = useUser();
   const { t } = useTranslation();
 
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState("");
   const [bins, setBins] = useState<BinCard[]>([]);
   const [open, setOpen] = useState(false);
   const [recent, setRecent] = useState<string[]>([]);
@@ -130,7 +130,7 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
 
   const recentKey = user?.id
     ? `smartbin_recent_searches_${user.id}`
-    : 'smartbin_recent_searches_guest';
+    : "smartbin_recent_searches_guest";
 
   // Load recent searches
   useEffect(() => {
@@ -144,7 +144,10 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
 
   // Load bins for search
   useEffect(() => {
-    binService.getCards().then(setBins).catch(() => setBins([]));
+    binService
+      .getCards()
+      .then(setBins)
+      .catch(() => setBins([]));
   }, []);
 
   // Fetch unresolved alerts (preserve last data on error)
@@ -158,7 +161,7 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
         setRecentAlerts(unresolved.slice(0, 5));
       } catch (err) {
         // Keep previous data instead of clearing to zero
-        console.warn('Failed to load alerts for navbar', err);
+        console.warn("Failed to load alerts for navbar", err);
       }
     };
 
@@ -166,11 +169,11 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
     const interval = setInterval(fetchUnread, 60_000);
 
     const onAlertsUpdated = () => fetchUnread();
-    window.addEventListener('alerts-updated', onAlertsUpdated);
+    window.addEventListener("alerts-updated", onAlertsUpdated);
 
     return () => {
       clearInterval(interval);
-      window.removeEventListener('alerts-updated', onAlertsUpdated);
+      window.removeEventListener("alerts-updated", onAlertsUpdated);
     };
   }, []);
 
@@ -184,8 +187,8 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
         setNotifOpen(false);
       }
     };
-    document.addEventListener('mousedown', onClick);
-    return () => document.removeEventListener('mousedown', onClick);
+    document.addEventListener("mousedown", onClick);
+    return () => document.removeEventListener("mousedown", onClick);
   }, []);
 
   const saveRecent = (term: string) => {
@@ -230,7 +233,7 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
     if (labelForRecent) saveRecent(labelForRecent);
     else if (query.trim()) saveRecent(query);
 
-    setQuery('');
+    setQuery("");
     setOpen(false);
     navigate(path);
   };
@@ -271,7 +274,10 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
       {/* Right controls */}
       <div className="flex items-center gap-2 sm:gap-4">
         {/* Search */}
-        <div ref={wrapRef} className="relative hidden w-44 sm:block md:w-64 lg:w-72">
+        <div
+          ref={wrapRef}
+          className="relative hidden w-44 sm:block md:w-64 lg:w-72"
+        >
           <form onSubmit={onSubmit}>
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
@@ -282,7 +288,7 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
                 setOpen(true);
               }}
               onFocus={() => setOpen(true)}
-              placeholder={t('common.search')}
+              placeholder={t("common.search")}
               className="w-full rounded-full border border-slate-200 bg-slate-100 py-1.5 pl-9 pr-4 text-xs text-slate-700 outline-none focus:ring-1 focus:ring-emerald-600 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
             />
           </form>
@@ -292,7 +298,7 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
               {q.length === 0 && recent.length > 0 && (
                 <div className="p-1.5">
                   <p className="m-0 px-2 py-1 text-[10px] font-bold uppercase text-slate-400">
-                    {t('common.recent')}
+                    {t("common.recent")}
                   </p>
                   {recent.map((term) => (
                     <button
@@ -315,14 +321,14 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
                 <>
                   {!hasResults && (
                     <p className="m-0 px-3 py-3 text-xs text-slate-500">
-                      {t('common.noResults', { query })}
+                      {t("common.noResults", { query })}
                     </p>
                   )}
 
                   {matchedNav.length > 0 && (
                     <div className="p-1.5">
                       <p className="m-0 px-2 py-1 text-[10px] font-bold uppercase text-slate-400">
-                        {t('common.pages')}
+                        {t("common.pages")}
                       </p>
                       {matchedNav.map((item) => {
                         const Icon = item.icon;
@@ -345,7 +351,7 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
                   {matchedBins.length > 0 && (
                     <div className="border-t border-slate-100 p-1.5 dark:border-slate-700">
                       <p className="m-0 px-2 py-1 text-[10px] font-bold uppercase text-slate-400">
-                        {t('common.bins')}
+                        {t("common.bins")}
                       </p>
                       {matchedBins.slice(0, 6).map((bin) => (
                         <button
@@ -377,15 +383,19 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
         <button
           onClick={toggleDarkMode}
           className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-none bg-transparent text-slate-500 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white transition"
-          title={darkMode ? 'Light Mode' : 'Dark Mode'}
+          title={darkMode ? "Light Mode" : "Dark Mode"}
         >
-          {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          {darkMode ? (
+            <Sun className="h-4 w-4" />
+          ) : (
+            <Moon className="h-4 w-4" />
+          )}
         </button>
 
         {/* User Profile & Notification Section */}
         <div className="flex items-center gap-2 border-l border-slate-200 pl-3 dark:border-slate-700 sm:gap-3 sm:pl-4">
           <div
-            onClick={() => navigate('/owner/settings')}
+            onClick={() => navigate("/owner/settings")}
             className="flex cursor-pointer items-center gap-2.5 rounded-xl p-1.5 transition hover:bg-slate-100 dark:hover:bg-slate-800/80"
             title="Go to Settings"
           >
@@ -403,10 +413,10 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
 
             <div className="hidden text-left md:block max-w-[120px] lg:max-w-[160px]">
               <p className="m-0 truncate text-xs font-bold leading-tight text-slate-900 dark:text-slate-100">
-                {user?.name || 'User'}
+                {user?.name || "User"}
               </p>
               <p className="m-0 truncate text-[11px] font-medium leading-tight capitalize text-slate-500 dark:text-slate-400 mt-0.5">
-                {user?.role || 'Role'}
+                {user?.role || "Role"}
               </p>
             </div>
           </div>
@@ -422,7 +432,7 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
 
               {unreadCount > 0 && (
                 <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white ring-2 ring-white dark:ring-[#111827]">
-                  {unreadCount > 9 ? '9+' : unreadCount}
+                  {unreadCount > 9 ? "9+" : unreadCount}
                 </span>
               )}
             </button>
@@ -437,7 +447,7 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
                   <button
                     onClick={() => {
                       setNotifOpen(false);
-                      navigate('/owner/alerts');
+                      navigate("/owner/alerts");
                     }}
                     className="cursor-pointer border-none bg-transparent text-xs font-semibold text-emerald-600 hover:underline"
                   >
@@ -456,7 +466,7 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
                         key={alert.id}
                         onClick={() => {
                           setNotifOpen(false);
-                          navigate('/owner/alerts');
+                          navigate("/owner/alerts");
                         }}
                         className="flex w-full cursor-pointer flex-col gap-0.5 border-none bg-transparent px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800"
                       >

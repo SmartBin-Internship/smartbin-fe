@@ -1,25 +1,23 @@
 import { useEffect, useMemo, useState } from "react";
-import {
-  Search,
-  MapPin,
-  Battery,
-  Clock,
-  AlertTriangle,
-  X,
-} from "lucide-react";
+import { Search, MapPin, Battery, Clock, AlertTriangle, X } from "lucide-react";
 import { mockBins, type BinStatus } from "../../../mock/bins";
 import { SmartBinNetworkMap } from "../../../components/public_web/smart-bin-network/SmartBinNetworkMap";
 
-const statusConfig: Record<BinStatus, { label: string; badge: string; text: string; dot: string }> = {
+const statusConfig: Record<
+  BinStatus,
+  { label: string; badge: string; text: string; dot: string }
+> = {
   available: {
     label: "Available",
-    badge: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300",
+    badge:
+      "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300",
     text: "text-emerald-600 dark:text-emerald-300",
     dot: "bg-emerald-500",
   },
   warning: {
     label: "Warning",
-    badge: "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300",
+    badge:
+      "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300",
     text: "text-amber-600 dark:text-amber-300",
     dot: "bg-amber-500",
   },
@@ -37,11 +35,18 @@ const statusConfig: Record<BinStatus, { label: string; badge: string; text: stri
   },
 };
 
-const filterOptions = ["all", "available", "warning", "full", "offline"] as const;
+const filterOptions = [
+  "all",
+  "available",
+  "warning",
+  "full",
+  "offline",
+] as const;
 
 export function LiveMap() {
   const [query, setQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<typeof filterOptions[number]>("all");
+  const [statusFilter, setStatusFilter] =
+    useState<(typeof filterOptions)[number]>("all");
   const [selectedBinId, setSelectedBinId] = useState<string | null>(null);
 
   const queryMatchedBins = useMemo(() => {
@@ -59,16 +64,24 @@ export function LiveMap() {
   const counts = useMemo(
     () => ({
       all: queryMatchedBins.length,
-      available: queryMatchedBins.filter((bin) => bin.status === "available").length,
-      warning: queryMatchedBins.filter((bin) => bin.status === "warning").length,
+      available: queryMatchedBins.filter((bin) => bin.status === "available")
+        .length,
+      warning: queryMatchedBins.filter((bin) => bin.status === "warning")
+        .length,
       full: queryMatchedBins.filter((bin) => bin.status === "full").length,
-      offline: queryMatchedBins.filter((bin) => bin.status === "offline").length,
+      offline: queryMatchedBins.filter((bin) => bin.status === "offline")
+        .length,
     }),
-    [queryMatchedBins]
+    [queryMatchedBins],
   );
 
   const filteredBins = useMemo(() => {
-    const statusPriority = { full: 0, warning: 1, offline: 2, available: 3 } as const;
+    const statusPriority = {
+      full: 0,
+      warning: 1,
+      offline: 2,
+      available: 3,
+    } as const;
 
     return queryMatchedBins
       .filter((bin) => statusFilter === "all" || bin.status === statusFilter)
@@ -77,11 +90,14 @@ export function LiveMap() {
 
   const selectedBin = useMemo(
     () => filteredBins.find((bin) => bin.id === selectedBinId) ?? null,
-    [filteredBins, selectedBinId]
+    [filteredBins, selectedBinId],
   );
 
   useEffect(() => {
-    if (selectedBinId && !filteredBins.some((bin) => bin.id === selectedBinId)) {
+    if (
+      selectedBinId &&
+      !filteredBins.some((bin) => bin.id === selectedBinId)
+    ) {
       setSelectedBinId(null);
     }
   }, [filteredBins, selectedBinId]);
@@ -129,12 +145,16 @@ export function LiveMap() {
               }`}
             >
               {option !== "all" && (
-                <span className={`h-1.5 w-1.5 rounded-full ${statusConfig[option].dot}`} />
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${statusConfig[option].dot}`}
+                />
               )}
               {option === "all" ? "All" : statusConfig[option].label}
               <span
                 className={`text-xs ${
-                  statusFilter === option ? "text-teal-100" : "text-slate-400 dark:text-slate-500"
+                  statusFilter === option
+                    ? "text-teal-100"
+                    : "text-slate-400 dark:text-slate-500"
                 }`}
               >
                 {counts[option]}
@@ -167,7 +187,9 @@ export function LiveMap() {
                   <p className="mt-1 text-lg font-semibold text-slate-950 dark:text-slate-100">
                     {selectedBin.id}
                   </p>
-                  <p className="text-sm text-slate-600 dark:text-slate-400">{selectedBin.location}</p>
+                  <p className="text-sm text-slate-600 dark:text-slate-400">
+                    {selectedBin.location}
+                  </p>
                 </div>
                 <button
                   type="button"
@@ -184,17 +206,27 @@ export function LiveMap() {
                   <p className="text-lg font-bold text-slate-950 dark:text-slate-100">
                     {selectedBin.fill !== null ? `${selectedBin.fill}%` : "—"}
                   </p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">Fill</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Fill
+                  </p>
                 </div>
                 <div className="rounded-xl bg-white p-3 dark:bg-slate-900">
-                  <p className="text-lg font-bold text-slate-950 dark:text-slate-100">{selectedBin.battery}%</p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">Battery</p>
+                  <p className="text-lg font-bold text-slate-950 dark:text-slate-100">
+                    {selectedBin.battery}%
+                  </p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Battery
+                  </p>
                 </div>
                 <div className="rounded-xl bg-white p-3 dark:bg-slate-900">
-                  <p className={`text-sm font-semibold ${statusConfig[selectedBin.status].text}`}>
+                  <p
+                    className={`text-sm font-semibold ${statusConfig[selectedBin.status].text}`}
+                  >
                     {statusConfig[selectedBin.status].label}
                   </p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">Status</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Status
+                  </p>
                 </div>
               </div>
 
@@ -215,7 +247,8 @@ export function LiveMap() {
           <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-950">
             <div className="flex items-center justify-between">
               <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                {filteredBins.length} {filteredBins.length === 1 ? "bin" : "bins"}
+                {filteredBins.length}{" "}
+                {filteredBins.length === 1 ? "bin" : "bins"}
               </p>
               {statusFilter !== "all" && (
                 <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600 dark:bg-slate-900 dark:text-slate-300">
@@ -227,7 +260,8 @@ export function LiveMap() {
             <div className="mt-3 max-h-[560px] space-y-2 overflow-y-auto pr-1">
               {filteredBins.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-5 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
-                  No bins match this search. Try a different location or status filter.
+                  No bins match this search. Try a different location or status
+                  filter.
                 </div>
               ) : (
                 filteredBins.map((bin) => (
@@ -244,10 +278,16 @@ export function LiveMap() {
                   >
                     <div className="flex items-center justify-between gap-3">
                       <div>
-                        <p className="text-sm font-semibold text-slate-950 dark:text-slate-100">{bin.id}</p>
-                        <p className="text-xs text-slate-500 dark:text-slate-400">{bin.location}</p>
+                        <p className="text-sm font-semibold text-slate-950 dark:text-slate-100">
+                          {bin.id}
+                        </p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                          {bin.location}
+                        </p>
                       </div>
-                      <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${statusConfig[bin.status].badge}`}>
+                      <span
+                        className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${statusConfig[bin.status].badge}`}
+                      >
                         {statusConfig[bin.status].label}
                       </span>
                     </div>

@@ -31,16 +31,25 @@ export function ProductDetail() {
 
           <section className="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-950">
             <div className="space-y-3">
-              <h2 className="text-xl font-semibold text-slate-950 dark:text-slate-100">Product description</h2>
-              <p className="text-sm leading-7 text-slate-600 dark:text-slate-300">{product.description}</p>
+              <h2 className="text-xl font-semibold text-slate-950 dark:text-slate-100">
+                Product description
+              </h2>
+              <p className="text-sm leading-7 text-slate-600 dark:text-slate-300">
+                {product.description}
+              </p>
             </div>
 
             <div className="grid gap-6 sm:grid-cols-2">
               <div className="space-y-3">
-                <h3 className="text-base font-semibold text-slate-950 dark:text-slate-100">Features</h3>
+                <h3 className="text-base font-semibold text-slate-950 dark:text-slate-100">
+                  Features
+                </h3>
                 <ul className="grid gap-2 text-sm text-slate-600 dark:text-slate-300">
                   {product.features.map((feature) => (
-                    <li key={feature} className="rounded-xl bg-slate-50 p-3 dark:bg-slate-900">
+                    <li
+                      key={feature}
+                      className="rounded-xl bg-slate-50 p-3 dark:bg-slate-900"
+                    >
                       {feature}
                     </li>
                   ))}
@@ -48,10 +57,15 @@ export function ProductDetail() {
               </div>
 
               <div className="space-y-3">
-                <h3 className="text-base font-semibold text-slate-950 dark:text-slate-100">Benefits</h3>
+                <h3 className="text-base font-semibold text-slate-950 dark:text-slate-100">
+                  Benefits
+                </h3>
                 <ul className="space-y-2 text-sm text-slate-600 dark:text-slate-300">
                   {product.benefits.map((benefit) => (
-                    <li key={benefit} className="flex items-start gap-2.5 rounded-xl bg-slate-50 p-3 dark:bg-slate-900">
+                    <li
+                      key={benefit}
+                      className="flex items-start gap-2.5 rounded-xl bg-slate-50 p-3 dark:bg-slate-900"
+                    >
                       <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-primary-600" />
                       {benefit}
                     </li>
@@ -62,10 +76,15 @@ export function ProductDetail() {
           </section>
 
           <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-950">
-            <h3 className="text-base font-semibold text-slate-950 dark:text-slate-100">Applications</h3>
+            <h3 className="text-base font-semibold text-slate-950 dark:text-slate-100">
+              Applications
+            </h3>
             <ul className="grid gap-2 text-sm text-slate-600 dark:text-slate-300 sm:grid-cols-2">
               {product.applications.map((application) => (
-                <li key={application} className="rounded-xl bg-slate-50 p-3 dark:bg-slate-900">
+                <li
+                  key={application}
+                  className="rounded-xl bg-slate-50 p-3 dark:bg-slate-900"
+                >
                   {application}
                 </li>
               ))}

@@ -38,13 +38,18 @@ const baseProducts: Product[] = [
       "Decrease collection frequency through smart route planning.",
       "Enable remote maintenance alerts to keep uptime high.",
     ],
-    features: ["Fill-level monitoring", "Solar-powered operation", "Remote diagnostics", "Mobile alert delivery"],
+    features: [
+      "Fill-level monitoring",
+      "Solar-powered operation",
+      "Remote diagnostics",
+      "Mobile alert delivery",
+    ],
     specifications: {
-      "Connectivity": "4G / LoRaWAN / NB-IoT",
-      "Power": "Solar + battery backup",
-      "Dimensions": "120 x 75 x 210 cm",
-      "Weight": "145 kg",
-      "Material": "Reinforced polymer shell",
+      Connectivity: "4G / LoRaWAN / NB-IoT",
+      Power: "Solar + battery backup",
+      Dimensions: "120 x 75 x 210 cm",
+      Weight: "145 kg",
+      Material: "Reinforced polymer shell",
     },
     applications: [
       "Smart city public waste collection",
@@ -68,11 +73,16 @@ const baseProducts: Product[] = [
       "Lower fuel costs with better collection planning.",
       "Monitor performance from a single dashboard.",
     ],
-    features: ["Route optimization", "Demand forecasting", "Performance dashboards", "API integrations"],
+    features: [
+      "Route optimization",
+      "Demand forecasting",
+      "Performance dashboards",
+      "API integrations",
+    ],
     specifications: {
-      "Platform": "SaaS cloud dashboard",
-      "Integrations": "GIS, ERP, fleet telematics",
-      "Users": "Unlimited seats",
+      Platform: "SaaS cloud dashboard",
+      Integrations: "GIS, ERP, fleet telematics",
+      Users: "Unlimited seats",
       "Data retention": "24 months",
     },
     applications: [
@@ -97,12 +107,17 @@ const baseProducts: Product[] = [
       "Track exceptions and service quality faster.",
       "Create operational consistency across teams.",
     ],
-    features: ["Crew scheduling", "Live task updates", "Exception handling", "Audit trail"],
+    features: [
+      "Crew scheduling",
+      "Live task updates",
+      "Exception handling",
+      "Audit trail",
+    ],
     specifications: {
-      "Deployment": "Web + mobile app",
+      Deployment: "Web + mobile app",
       "Offline mode": "Yes",
-      "Alerts": "SMS, email, push",
-      "Security": "Role-based access",
+      Alerts: "SMS, email, push",
+      Security: "Role-based access",
     },
     applications: [
       "Daily route execution",
@@ -126,10 +141,15 @@ const baseProducts: Product[] = [
       "Gain continuous insights into bin health.",
       "Support safety and environmental reporting.",
     ],
-    features: ["Battery efficient", "Weather resistant", "Easy deployment", "Secure transmission"],
+    features: [
+      "Battery efficient",
+      "Weather resistant",
+      "Easy deployment",
+      "Secure transmission",
+    ],
     specifications: {
       "Battery life": "Up to 2 years",
-      "Connectivity": "LoRaWAN / NB-IoT",
+      Connectivity: "LoRaWAN / NB-IoT",
       "Temperature range": "-20°C to 55°C",
       "Ingress protection": "IP67",
     },
@@ -141,7 +161,13 @@ const baseProducts: Product[] = [
   },
 ];
 
-export const productCategories = ["All", "Smart Bins", "Waste Analytics", "Collections", "Sensors"] as const;
+export const productCategories = [
+  "All",
+  "Smart Bins",
+  "Waste Analytics",
+  "Collections",
+  "Sensors",
+] as const;
 
 export const products = baseProducts;
 

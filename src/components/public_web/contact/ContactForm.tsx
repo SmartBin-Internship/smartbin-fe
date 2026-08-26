@@ -2,21 +2,13 @@ import { useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import { Send } from "lucide-react";
 
-const API_BASE_URL = (
-  import.meta.env.VITE_API_URL || "http://localhost:3000"
-)
+const API_BASE_URL = (import.meta.env.VITE_API_URL || "http://localhost:3000")
   .trim()
   .replace(/\/+$/, "");
 
-const HAS_CONTACT_ENDPOINT =
-  import.meta.env.VITE_HAS_CONTACT === "true";
+const HAS_CONTACT_ENDPOINT = import.meta.env.VITE_HAS_CONTACT === "true";
 
-type FormStatus =
-  | "idle"
-  | "loading"
-  | "handoff"
-  | "success"
-  | "error";
+type FormStatus = "idle" | "loading" | "handoff" | "success" | "error";
 
 type ContactFormData = {
   name: string;
@@ -37,19 +29,15 @@ const INITIAL_FORM_DATA: ContactFormData = {
 };
 
 export default function ContactForm() {
-  const [formData, setFormData] =
-    useState<ContactFormData>(INITIAL_FORM_DATA);
+  const [formData, setFormData] = useState<ContactFormData>(INITIAL_FORM_DATA);
 
-  const [status, setStatus] =
-    useState<FormStatus>("idle");
+  const [status, setStatus] = useState<FormStatus>("idle");
 
   const [message, setMessage] = useState("");
 
   const isSubmitting = status === "loading";
 
-  const handleSubmit = async (
-    event: FormEvent<HTMLFormElement>,
-  ) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     if (isSubmitting) {
@@ -92,17 +80,14 @@ export default function ContactForm() {
      * user can copy it manually if the mail application fails.
      */
     if (!HAS_CONTACT_ENDPOINT) {
-      const emailSubject = encodeURIComponent(
-        submissionData.subject,
-      );
+      const emailSubject = encodeURIComponent(submissionData.subject);
 
       const emailBodyText =
         `Name: ${submissionData.name}\n` +
         `Email: ${submissionData.email}\n\n` +
         submissionData.message;
 
-      const emailBody =
-        encodeURIComponent(emailBodyText);
+      const emailBody = encodeURIComponent(emailBodyText);
 
       const mailtoUrl =
         `mailto:info@smartbin.com.kh` +
@@ -111,9 +96,7 @@ export default function ContactForm() {
 
       const MAX_MAILTO_URL_LENGTH = 1800;
 
-      if (
-        mailtoUrl.length > MAX_MAILTO_URL_LENGTH
-      ) {
+      if (mailtoUrl.length > MAX_MAILTO_URL_LENGTH) {
         setStatus("error");
 
         setMessage(
@@ -140,42 +123,30 @@ export default function ContactForm() {
     setStatus("loading");
 
     try {
-      const response = await fetch(
-        `${API_BASE_URL}/contact`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-
-          // Send the trimmed values, not the raw form values.
-          body: JSON.stringify(submissionData),
+      const response = await fetch(`${API_BASE_URL}/contact`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
         },
-      );
+
+        // Send the trimmed values, not the raw form values.
+        body: JSON.stringify(submissionData),
+      });
 
       let result: ContactResponse | null = null;
 
       if (response.status !== 204) {
-        const contentType =
-          response.headers.get(
-            "content-type",
-          ) || "";
+        const contentType = response.headers.get("content-type") || "";
 
-        if (
-          contentType.includes(
-            "application/json",
-          )
-        ) {
+        if (contentType.includes("application/json")) {
           try {
-            result =
-              (await response.json()) as ContactResponse;
+            result = (await response.json()) as ContactResponse;
           } catch {
             result = null;
           }
         } else {
           try {
-            const responseText =
-              await response.text();
+            const responseText = await response.text();
 
             result = responseText
               ? {
@@ -202,10 +173,7 @@ export default function ContactForm() {
       }
 
       if (!response.ok) {
-        throw new Error(
-          result?.message ||
-            "Unable to send your message.",
-        );
+        throw new Error(result?.message || "Unable to send your message.");
       }
 
       setStatus("success");
@@ -221,17 +189,13 @@ export default function ContactForm() {
       setStatus("error");
 
       setMessage(
-        error instanceof Error
-          ? error.message
-          : "Unable to send your message.",
+        error instanceof Error ? error.message : "Unable to send your message.",
       );
     }
   };
 
   const handleChange = (
-    event: ChangeEvent<
-      HTMLInputElement | HTMLTextAreaElement
-    >,
+    event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
   ) => {
     const { name, value } = event.target;
 
@@ -240,10 +204,7 @@ export default function ContactForm() {
       [name]: value,
     }));
 
-    if (
-      status !== "idle" &&
-      status !== "loading"
-    ) {
+    if (status !== "idle" && status !== "loading") {
       setStatus("idle");
       setMessage("");
     }
@@ -258,6 +219,12 @@ export default function ContactForm() {
       <h2 className="mt-3 text-2xl font-bold tracking-tight text-slate-950 dark:text-white">
         We'd love to hear from you
       </h2>
+      <p className="mt-3 text-sm leading-6 text-slate-600 dark:text-slate-300">
+        Tell us what you need and we'll connect you with the right person.
+        Fields marked with{" "}
+        <span className="font-semibold text-slate-900 dark:text-white">*</span>{" "}
+        are required.
+      </p>
 
       <form
         id="contact-form"
@@ -267,7 +234,7 @@ export default function ContactForm() {
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block">
             <span className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-300">
-              Name
+              Name <span aria-hidden="true">*</span>
             </span>
 
             <input
@@ -285,7 +252,7 @@ export default function ContactForm() {
 
           <label className="block">
             <span className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-300">
-              Email
+              Email <span aria-hidden="true">*</span>
             </span>
 
             <input
@@ -304,7 +271,7 @@ export default function ContactForm() {
 
         <label className="block">
           <span className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-300">
-            Subject
+            Subject <span aria-hidden="true">*</span>
           </span>
 
           <input
@@ -321,14 +288,14 @@ export default function ContactForm() {
 
         <label className="block">
           <span className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-300">
-            Message
+            Message <span aria-hidden="true">*</span>
           </span>
 
           <textarea
             name="message"
             value={formData.message}
             onChange={handleChange}
-            placeholder="Your message..."
+            placeholder="Tell us how we can help..."
             rows={5}
             required
             disabled={isSubmitting}
@@ -346,41 +313,30 @@ export default function ContactForm() {
           </div>
         )}
 
-        {status !== "idle" &&
-          status !== "loading" &&
-          message && (
-            <div
-              role={
-                status === "error"
-                  ? "alert"
-                  : "status"
-              }
-              aria-live="polite"
-              className={`rounded-xl border px-4 py-3 text-sm ${
-                status === "success"
-                  ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
-                  : status === "handoff"
-                    ? "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-300"
-                    : "border-red-200 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950 dark:text-red-300"
-              }`}
-            >
-              {message}
-            </div>
-          )}
+        {status !== "idle" && status !== "loading" && message && (
+          <div
+            role={status === "error" ? "alert" : "status"}
+            aria-live="polite"
+            className={`rounded-xl border px-4 py-3 text-sm ${
+              status === "success"
+                ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+                : status === "handoff"
+                  ? "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-300"
+                  : "border-red-200 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950 dark:text-red-300"
+            }`}
+          >
+            {message}
+          </div>
+        )}
 
         <button
           type="submit"
           disabled={isSubmitting}
           className="inline-flex items-center gap-2 rounded-full bg-blue-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-70"
         >
-          {isSubmitting
-            ? "Sending..."
-            : "Send Message"}
+          {isSubmitting ? "Sending..." : "Send Message"}
 
-          <Send
-            size={16}
-            aria-hidden="true"
-          />
+          <Send size={16} aria-hidden="true" />
         </button>
       </form>
     </div>

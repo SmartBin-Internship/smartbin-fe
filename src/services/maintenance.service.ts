@@ -1,8 +1,8 @@
-import { apiClient } from '../lib/api';
+import { apiClient } from "../lib/api";
 import type {
   CreateMaintenancePayload,
   MaintenanceRequest,
-} from '../types/maintenance';
+} from "../types/maintenance";
 
 interface ApiListResponse {
   success: boolean;
@@ -18,9 +18,9 @@ interface ApiOneResponse {
 
 export const maintenanceService = {
   getAll: async (): Promise<MaintenanceRequest[]> => {
-    const res = await apiClient.get<ApiListResponse>('/maintenance-requests');
+    const res = await apiClient.get<ApiListResponse>("/maintenance-requests");
     if (!res.data.success) {
-      throw new Error(res.data.message || 'Failed to load requests');
+      throw new Error(res.data.message || "Failed to load requests");
     }
     return res.data.data ?? [];
   },
@@ -29,11 +29,11 @@ export const maintenanceService = {
     payload: CreateMaintenancePayload,
   ): Promise<MaintenanceRequest> => {
     const res = await apiClient.post<ApiOneResponse>(
-      '/maintenance-requests',
+      "/maintenance-requests",
       payload,
     );
     if (!res.data.success || !res.data.data) {
-      throw new Error(res.data.message || 'Failed to create request');
+      throw new Error(res.data.message || "Failed to create request");
     }
     return res.data.data;
   },

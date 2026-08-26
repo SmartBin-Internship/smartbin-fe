@@ -31,7 +31,8 @@ export default function Banner() {
     const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     setPrefersReducedMotion(mediaQuery.matches);
 
-    const handleMotionChange = () => setPrefersReducedMotion(mediaQuery.matches);
+    const handleMotionChange = () =>
+      setPrefersReducedMotion(mediaQuery.matches);
     mediaQuery.addEventListener("change", handleMotionChange);
 
     return () => mediaQuery.removeEventListener("change", handleMotionChange);
@@ -77,9 +78,9 @@ export default function Banner() {
                   Cleaner, smarter flows.
                 </h1>
                 <p className="mt-5 max-w-lg text-base leading-7 text-slate-200 sm:text-lg">
-                  Smart Bin connects every collection point with live monitoring,
-                  predictive insights, and efficient service planning for modern
-                  cities.
+                  Smart Bin connects every collection point with live
+                  monitoring, predictive insights, and efficient service
+                  planning for modern cities.
                 </p>
                 <div className="mt-8 flex flex-wrap gap-3">
                   <RouterLink

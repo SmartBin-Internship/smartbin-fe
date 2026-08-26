@@ -6,11 +6,18 @@ type ProductListProps = {
   productSearch?: string;
 };
 
-export default function ProductList({ products, productSearch }: ProductListProps) {
+export default function ProductList({
+  products,
+  productSearch,
+}: ProductListProps) {
   return (
     <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
       {products.map((product) => (
-        <ProductCard key={product.id} product={product} search={productSearch} />
+        <ProductCard
+          key={product.id}
+          product={product}
+          search={productSearch}
+        />
       ))}
     </div>
   );

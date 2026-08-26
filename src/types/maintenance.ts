@@ -1,5 +1,5 @@
-export type MaintenanceIssueType = 'battery' | 'sensor' | 'hardware' | 'other';
-export type MaintenanceStatus = 'pending' | 'in_progress' | 'completed';
+export type MaintenanceIssueType = "battery" | "sensor" | "hardware" | "other";
+export type MaintenanceStatus = "pending" | "in_progress" | "completed";
 
 export interface MaintenanceBin {
   id: string;

@@ -3,17 +3,15 @@ import { Navigate } from "react-router-dom";
 import { OwnerLayout } from "../layouts/OwnerLayout";
 import { ProtectedRoute } from "./ProtectedRoute";
 import { DashboardPage } from "../pages/owner/dashboard/DashboardPage";
-import { BinsPage } from '../pages/owner/bins/BinsPage';
+import { BinsPage } from "../pages/owner/bins/BinsPage";
 import { MapPage } from "../pages/owner/map/MapPage";
 import { BinDetailsPage } from "../pages/owner/bins/BinsDetailsPage";
 import { SettingsPage } from "../pages/owner/settings/SettingsPage";
 import { AlertsPage } from "../pages/owner/alerts/AlertsPage";
-import { CollectorsPage} from "../pages/owner/collectors/CollectorsPage";
+import { CollectorsPage } from "../pages/owner/collectors/CollectorsPage";
 import { MaintenancePage } from "../pages/owner/maintenance/MaintenancePage";
 
-
 export const ownerRoutes: RouteObject[] = [
-
   {
     path: "/owner",
     element: (
@@ -25,7 +23,7 @@ export const ownerRoutes: RouteObject[] = [
       //Redirect to /owner
       {
         index: true,
-        element: <Navigate to ="dashboard" replace />
+        element: <Navigate to="dashboard" replace />,
       },
       {
         path: "dashboard",
@@ -36,34 +34,34 @@ export const ownerRoutes: RouteObject[] = [
         element: <BinsPage />,
       },
       {
-        path: 'map',
+        path: "map",
         element: <MapPage />,
       },
       {
-        path: 'bins/:id',
-        element: <BinDetailsPage/>
+        path: "bins/:id",
+        element: <BinDetailsPage />,
       },
       {
-        path: 'settings',
-        element: <SettingsPage/>
+        path: "settings",
+        element: <SettingsPage />,
       },
       {
-        path: 'alerts',
-        element: <AlertsPage/>
+        path: "alerts",
+        element: <AlertsPage />,
       },
       {
-        path: 'collectors',
-        element: <CollectorsPage/>
+        path: "collectors",
+        element: <CollectorsPage />,
       },
       {
-        path: 'maintenance',
-        element: <MaintenancePage/>
-      }
+        path: "maintenance",
+        element: <MaintenancePage />,
+      },
     ],
   },
   //Catch-All for unknown owner path then It goes to login direct
   {
-    path: '/owner/*',
-    element: <Navigate to ="/login" replace />,
+    path: "/owner/*",
+    element: <Navigate to="/login" replace />,
   },
 ];

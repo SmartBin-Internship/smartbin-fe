@@ -2,7 +2,13 @@ import { Globe, Mail, Phone, MapPin } from "lucide-react";
 import { Link } from "react-router-dom";
 import saatLogo from "../../assets/images/saat-logo.jpg";
 import { useTheme } from "../../contexts/themeContext";
-function FacebookIcon({ className = "", size = 18 }: { className?: string; size?: number }) {
+function FacebookIcon({
+  className = "",
+  size = 18,
+}: {
+  className?: string;
+  size?: number;
+}) {
   return (
     <svg
       aria-hidden="true"
@@ -17,7 +23,13 @@ function FacebookIcon({ className = "", size = 18 }: { className?: string; size?
   );
 }
 
-function TwitterIcon({ className = "", size = 18 }: { className?: string; size?: number }) {
+function TwitterIcon({
+  className = "",
+  size = 18,
+}: {
+  className?: string;
+  size?: number;
+}) {
   return (
     <svg
       aria-hidden="true"
@@ -37,12 +49,12 @@ export default function Footer() {
   const isDark = theme === "dark";
 
   return (
-    <footer className={`${isDark ? "bg-slate-950 border-t border-slate-800" : "bg-white border-t border-gray-200"} mt-20`}>
+    <footer
+      className={`${isDark ? "bg-slate-950 border-t border-slate-800" : "bg-white border-t border-gray-200"} mt-20`}
+    >
       <div className="container-custom py-16">
-
         {/* Top Section */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
-
           {/* Brand */}
           <div className="lg:col-span-1">
             <div className="flex items-center gap-3 group mb-4">
@@ -54,12 +66,16 @@ export default function Footer() {
                 />
                 <div className="absolute -inset-1 rounded-full bg-primary-500/20 opacity-0 blur group-hover:opacity-100 transition-opacity duration-300" />
               </div>
-              <h2 className={`text-2xl font-bold text-gradient ${isDark ? "text-slate-100" : "text-slate-900"}`}>
+              <h2
+                className={`text-2xl font-bold text-gradient ${isDark ? "text-slate-100" : "text-slate-900"}`}
+              >
                 SmartBin
               </h2>
             </div>
 
-            <p className={`text-sm leading-6 ${isDark ? "text-slate-400" : "text-gray-600"}`}>
+            <p
+              className={`text-sm leading-6 ${isDark ? "text-slate-400" : "text-gray-600"}`}
+            >
               Advancing urban stewardship through intelligent technology.
               Bridging the gap between ecology and efficiency in Cambodia.
             </p>
@@ -90,27 +106,38 @@ export default function Footer() {
               </a>
             </div>
           </div>
-        {/* Solutions */}
+          {/* Solutions */}
           <div>
-            <h3 className={`font-semibold mb-4 text-sm uppercase tracking-wider ${isDark ? "text-slate-100" : "text-gray-900"}`}>
+            <h3
+              className={`font-semibold mb-4 text-sm uppercase tracking-wider ${isDark ? "text-slate-100" : "text-gray-900"}`}
+            >
               Solutions
             </h3>
 
             <ul className="space-y-3">
               <li>
-                <Link to="/" className={`text-sm transition-colors ${isDark ? "text-slate-400 hover:text-primary-400" : "text-gray-600 hover:text-primary-600"}`}>
+                <Link
+                  to="/"
+                  className={`text-sm transition-colors ${isDark ? "text-slate-400 hover:text-primary-400" : "text-gray-600 hover:text-primary-600"}`}
+                >
                   Home
                 </Link>
               </li>
 
               <li>
-                <Link to="/products" className={`text-sm transition-colors ${isDark ? "text-slate-400 hover:text-primary-400" : "text-gray-600 hover:text-primary-600"}`}>
+                <Link
+                  to="/products"
+                  className={`text-sm transition-colors ${isDark ? "text-slate-400 hover:text-primary-400" : "text-gray-600 hover:text-primary-600"}`}
+                >
                   Products
                 </Link>
               </li>
 
               <li>
-                <Link to="/live-map" className={`text-sm transition-colors ${isDark ? "text-slate-400 hover:text-primary-400" : "text-gray-600 hover:text-primary-600"}`}>
+                <Link
+                  to="/live-map"
+                  className={`text-sm transition-colors ${isDark ? "text-slate-400 hover:text-primary-400" : "text-gray-600 hover:text-primary-600"}`}
+                >
                   Live Map
                 </Link>
               </li>
@@ -119,43 +146,58 @@ export default function Footer() {
 
           {/* Company */}
           <div>
-            <h3 className={`font-semibold mb-4 text-sm uppercase tracking-wider ${isDark ? "text-slate-100" : "text-gray-900"}`}>
+            <h3
+              className={`font-semibold mb-4 text-sm uppercase tracking-wider ${isDark ? "text-slate-100" : "text-gray-900"}`}
+            >
               Company
             </h3>
 
             <ul className="space-y-3">
               <li>
-                <Link to="/about" className={`text-sm transition-colors ${isDark ? "text-slate-400 hover:text-primary-400" : "text-gray-600 hover:text-primary-600"}`}>
+                <Link
+                  to="/about"
+                  className={`text-sm transition-colors ${isDark ? "text-slate-400 hover:text-primary-400" : "text-gray-600 hover:text-primary-600"}`}
+                >
                   About
                 </Link>
               </li>
 
               <li>
-                <Link to="/contact" className={`text-sm transition-colors ${isDark ? "text-slate-400 hover:text-primary-400" : "text-gray-600 hover:text-primary-600"}`}>
+                <Link
+                  to="/contact"
+                  className={`text-sm transition-colors ${isDark ? "text-slate-400 hover:text-primary-400" : "text-gray-600 hover:text-primary-600"}`}
+                >
                   Contact
                 </Link>
               </li>
-
             </ul>
           </div>
 
           {/* Contact */}
           <div>
-            <h3 className={`font-semibold mb-4 text-sm uppercase tracking-wider ${isDark ? "text-slate-100" : "text-gray-900"}`}>
+            <h3
+              className={`font-semibold mb-4 text-sm uppercase tracking-wider ${isDark ? "text-slate-100" : "text-gray-900"}`}
+            >
               Stay Updated
             </h3>
 
             <div className="space-y-4">
               <div className="space-y-2">
-                <div className={`flex items-center gap-2 text-sm ${isDark ? "text-slate-400" : "text-gray-600"}`}>
+                <div
+                  className={`flex items-center gap-2 text-sm ${isDark ? "text-slate-400" : "text-gray-600"}`}
+                >
                   <Mail size={14} className="text-primary-500" />
                   <span>info@smartbin.com.kh</span>
                 </div>
-                <div className={`flex items-center gap-2 text-sm ${isDark ? "text-slate-400" : "text-gray-600"}`}>
+                <div
+                  className={`flex items-center gap-2 text-sm ${isDark ? "text-slate-400" : "text-gray-600"}`}
+                >
                   <Phone size={14} className="text-primary-500" />
                   <span>+855 12 345 678</span>
                 </div>
-                <div className={`flex items-center gap-2 text-sm ${isDark ? "text-slate-400" : "text-gray-600"}`}>
+                <div
+                  className={`flex items-center gap-2 text-sm ${isDark ? "text-slate-400" : "text-gray-600"}`}
+                >
                   <MapPin size={14} className="text-primary-500" />
                   <span>Phnom Penh, Cambodia</span>
                 </div>
@@ -165,10 +207,12 @@ export default function Footer() {
         </div>
 
         {/* Bottom */}
-        <div className={`mt-12 pt-6 border-t flex flex-col md:flex-row justify-between items-center text-sm ${isDark ? "border-slate-800 text-slate-500" : "border-gray-200 text-gray-500"}`}>
+        <div
+          className={`mt-12 pt-6 border-t flex flex-col md:flex-row justify-between items-center text-sm ${isDark ? "border-slate-800 text-slate-500" : "border-gray-200 text-gray-500"}`}
+        >
           <p className="flex items-center gap-1">
-            © {new Date().getFullYear()} SmartBin Technologies.
-            All rights reserved.
+            © {new Date().getFullYear()} SmartBin Technologies. All rights
+            reserved.
           </p>
 
           <div className="flex items-center gap-2 mt-3 md:mt-0">

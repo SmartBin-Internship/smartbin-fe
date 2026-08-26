@@ -4,13 +4,8 @@ import {
   AboutHero,
   AboutWhatIs,
   AboutHowItWorks,
-  AboutProblems,
-  AboutFocus,
   AboutSummary,
-  AboutObjectives,
   AboutBenefits,
-  AboutSupport,
-  AboutOrganization,
   AboutCTA,
 } from "../../../components/public_web/about";
 
@@ -25,13 +20,8 @@ export function About() {
       <AboutHero bannerImage={bannerImage} />
       <AboutWhatIs smartbinImage={smartbinImage} />
       <AboutHowItWorks />
-      <AboutProblems />
-      <AboutFocus />
       <AboutSummary visionText={visionText} missionText={missionText} />
-      <AboutObjectives />
       <AboutBenefits />
-      <AboutSupport />
-      <AboutOrganization />
       <AboutCTA />
     </>
   );

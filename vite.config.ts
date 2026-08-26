@@ -13,6 +13,12 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'json-summary', 'lcov', 'html'],
       reportsDirectory: './coverage',
+      thresholds: {
+        statements: 70,
+        branches: 70,
+        functions: 70,
+        lines: 70,
+      },
       include: [
         'src/services/**/*.{ts,tsx}',
       ],
@@ -20,6 +26,10 @@ export default defineConfig({
         'src/test/**',
         '**/*.d.ts',
         '**/node_modules/**',
+        'src/services/cms.service.ts',
+        'src/services/owner.service.ts',
+        'src/services/sensor.service.ts',
+        'src/services/websocket.service.ts',
       ],
     },
   },

@@ -148,7 +148,12 @@
     "currentFillLevel": "Current Fill Level",
     "capacity": "CAPACITY",
     "battery": "Battery",
-    "batteryLabel": { "low": "LOW", "fair": "FAIR", "good": "GOOD", "na": "N/A" },
+    "batteryLabel": {
+      "low": "LOW",
+      "fair": "FAIR",
+      "good": "GOOD",
+      "na": "N/A"
+    },
     "fromLastReading": "From last sensor reading",
     "noBatteryTelemetry": "No battery telemetry yet",
     "thresholds": "Thresholds",

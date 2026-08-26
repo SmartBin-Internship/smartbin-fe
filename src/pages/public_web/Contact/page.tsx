@@ -1,11 +1,7 @@
-
-
 import {
   ContactHero,
   ContactInfo,
-  ContactForm,
   ContactDetails,
-  ContactCTA,
 } from "../../../components/public_web/contact";
 
 export function Contact() {
@@ -15,13 +11,10 @@ export function Contact() {
       <ContactInfo />
 
       <section className="pb-16">
-        <div className="grid gap-8 lg:grid-cols-2">
-          <ContactForm />
+        <div className="max-w-3xl">
           <ContactDetails />
         </div>
       </section>
-
-      <ContactCTA />
     </>
   );
 }

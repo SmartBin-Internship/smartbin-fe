@@ -1,11 +1,11 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
-import { ChevronDown } from 'lucide-react';
+import React, { useState, useRef, useEffect } from "react";
+import { useTranslation } from "react-i18next";
+import { ChevronDown } from "lucide-react";
 
 const languages = [
-  { code: 'en', label: 'English', short: 'EN', flag: '🇬🇧' },
-  { code: 'km', label: 'ខ្មែរ', short: 'KH', flag: '🇰🇭' },
-  { code: 'zh', label: '中文', short: '中文', flag: '🇨🇳' },
+  { code: "en", label: "English", short: "EN", flag: "🇬🇧" },
+  { code: "km", label: "ខ្មែរ", short: "KH", flag: "🇰🇭" },
+  { code: "zh", label: "中文", short: "中文", flag: "🇨🇳" },
 ] as const;
 
 export const LanguageSwitcher: React.FC = () => {
@@ -26,8 +26,8 @@ export const LanguageSwitcher: React.FC = () => {
   // Initialize and listen for language changes
   useEffect(() => {
     // Set initial document language
-    const savedLang = localStorage.getItem('smartbin_lang');
-    const currentLang = i18n.language || savedLang || 'en';
+    const savedLang = localStorage.getItem("smartbin_lang");
+    const currentLang = i18n.language || savedLang || "en";
     setDocumentLanguage(currentLang);
 
     // Listen for language changes from i18n
@@ -35,10 +35,10 @@ export const LanguageSwitcher: React.FC = () => {
       setDocumentLanguage(langCode);
     };
 
-    i18n.on('languageChanged', handleLanguageChanged);
+    i18n.on("languageChanged", handleLanguageChanged);
 
     return () => {
-      i18n.off('languageChanged', handleLanguageChanged);
+      i18n.off("languageChanged", handleLanguageChanged);
     };
   }, [i18n]);
 
@@ -48,13 +48,13 @@ export const LanguageSwitcher: React.FC = () => {
         setOpen(false);
       }
     };
-    document.addEventListener('mousedown', onClick);
-    return () => document.removeEventListener('mousedown', onClick);
+    document.addEventListener("mousedown", onClick);
+    return () => document.removeEventListener("mousedown", onClick);
   }, []);
 
   const changeLang = (code: string) => {
     i18n.changeLanguage(code);
-    localStorage.setItem('smartbin_lang', code);
+    localStorage.setItem("smartbin_lang", code);
     setDocumentLanguage(code);
     setOpen(false);
   };
@@ -80,8 +80,8 @@ export const LanguageSwitcher: React.FC = () => {
               onClick={() => changeLang(lang.code)}
               className={`flex w-full cursor-pointer items-center gap-2 border-none px-3 py-2 text-left text-xs hover:bg-slate-100 dark:hover:bg-slate-700 ${
                 i18n.language === lang.code
-                  ? 'bg-slate-50 font-semibold text-emerald-700 dark:bg-slate-800 dark:text-emerald-400'
-                  : 'bg-transparent text-slate-700 dark:text-slate-200'
+                  ? "bg-slate-50 font-semibold text-emerald-700 dark:bg-slate-800 dark:text-emerald-400"
+                  : "bg-transparent text-slate-700 dark:text-slate-200"
               }`}
             >
               <span>{lang.flag}</span>

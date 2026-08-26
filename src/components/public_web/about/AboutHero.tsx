@@ -15,10 +15,12 @@ export default function AboutHero({ bannerImage }: AboutHeroProps) {
             <Sparkles size={16} /> Smart city innovation
           </div>
           <h1 className="mt-5 text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">
-            Building smarter and cleaner cities with connected waste intelligence
+            Building smarter and cleaner cities with connected waste
+            intelligence
           </h1>
           <p className="mt-5 max-w-xl text-base leading-8 text-slate-600 sm:text-lg dark:text-slate-300">
-            SmartBin brings sensors, live data, and actionable insights together so teams can monitor waste more effectively and respond faster.
+            SmartBin brings sensors, live data, and actionable insights together
+            so teams can monitor waste more effectively and respond faster.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
@@ -44,8 +46,12 @@ export default function AboutHero({ bannerImage }: AboutHeroProps) {
                 key={item.label}
                 className="rounded-2xl border border-slate-200 bg-white/70 p-4 backdrop-blur dark:border-white/10 dark:bg-white/10"
               >
-                <p className="text-2xl font-semibold text-slate-900 dark:text-white">{item.value}</p>
-                <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{item.label}</p>
+                <p className="text-2xl font-semibold text-slate-900 dark:text-white">
+                  {item.value}
+                </p>
+                <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                  {item.label}
+                </p>
               </div>
             ))}
           </div>

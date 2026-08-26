@@ -38,7 +38,11 @@ export default function ProductControls({
             stroke="currentColor"
             strokeWidth={2}
           >
-            <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35M17 10a7 7 0 11-14 0 7 7 0 0114 0z" />
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M21 21l-4.35-4.35M17 10a7 7 0 11-14 0 7 7 0 0114 0z"
+            />
           </svg>
           <input
             type="search"
@@ -58,7 +62,11 @@ export default function ProductControls({
             className="w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900 outline-none transition focus:border-blue-500  focus:ring-2 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
           >
             {categories.map((categoryOption) => (
-              <option key={categoryOption} value={categoryOption} className="dark:bg-slate-950 dark:text-slate-100">
+              <option
+                key={categoryOption}
+                value={categoryOption}
+                className="dark:bg-slate-950 dark:text-slate-100"
+              >
                 {categoryOption}
               </option>
             ))}
@@ -68,7 +76,9 @@ export default function ProductControls({
         {/* Sort — single toggle button */}
         <button
           type="button"
-          onClick={() => onSortOrderChange(sortOrder === "newest" ? "oldest" : "newest")}
+          onClick={() =>
+            onSortOrderChange(sortOrder === "newest" ? "oldest" : "newest")
+          }
           className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
         >
           <svg
@@ -80,7 +90,11 @@ export default function ProductControls({
             stroke="currentColor"
             strokeWidth={2}
           >
-            <path strokeLinecap="round" strokeLinejoin="round" d="M3 7h13M3 12h9M3 17h5M17 4v16m0 0l-4-4m4 4l4-4" />
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M3 7h13M3 12h9M3 17h5M17 4v16m0 0l-4-4m4 4l4-4"
+            />
           </svg>
           {SORT_OPTIONS.find((option) => option.value === sortOrder)?.label}
         </button>

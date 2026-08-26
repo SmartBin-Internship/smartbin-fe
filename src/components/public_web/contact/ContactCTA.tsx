@@ -1,15 +1,6 @@
 import { Link } from "react-router-dom";
 
 export default function ContactCTA() {
-  const handleScrollToContact = () => {
-    const contactForm = document.getElementById("contact-form");
-
-    contactForm?.scrollIntoView({
-      behavior: "smooth",
-      block: "start",
-    });
-  };
-
   return (
     <section className="pb-4">
       <div className="rounded-4xl bg-linear-to-br from-blue-600 via-cyan-600 to-sky-700 px-6 py-12 text-center text-white shadow-2xl shadow-blue-600/20 sm:px-10">
@@ -30,13 +21,12 @@ export default function ContactCTA() {
             View Our Products
           </Link>
 
-          <button
-            type="button"
-            onClick={handleScrollToContact}
+          <Link
+            to="/contact/message"
             className="inline-flex items-center rounded-full border border-white/30 bg-blue-500/80 px-7 py-3 text-sm font-semibold text-white transition hover:bg-blue-400"
           >
             Send a Message
-          </button>
+          </Link>
         </div>
       </div>
     </section>

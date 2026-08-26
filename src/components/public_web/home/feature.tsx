@@ -45,18 +45,26 @@ export function Feature() {
   const isDark = theme === "dark";
 
   return (
-    <div className={`mt-10 rounded-[2rem] py-12 ${isDark ? "border-slate-700/80 bg-slate-950 shadow-none" : "border-slate-200/80 bg-white shadow-sm"}`}>
+    <div
+      className={`mt-10 rounded-[2rem] py-12 ${isDark ? "border-slate-700/80 bg-slate-950 shadow-none" : "border-slate-200/80 bg-white shadow-sm"}`}
+    >
       <div className="mx-auto max-w-7xl px-6 lg:px-8">
         <div className="sm:text-center">
-          <h2 className={`text-4xl font-bold tracking-tight ${isDark ? "text-primary-400" : "text-primary-600"}`}>
+          <h2
+            className={`text-4xl font-bold tracking-tight ${isDark ? "text-primary-400" : "text-primary-600"}`}
+          >
             Our Features
           </h2>
-          <p className={`mt-2 text-3xl font-bold tracking-tight sm:text-4xl ${isDark ? "text-slate-100" : "text-gray-900"}`}>
+          <p
+            className={`mt-2 text-3xl font-bold tracking-tight sm:text-4xl ${isDark ? "text-slate-100" : "text-gray-900"}`}
+          >
             SmartBin: Revolutionizing Waste Management
           </p>
-          <p className={`mx-auto mt-6 max-w-2xl text-lg leading-8 ${isDark ? "text-slate-400" : "text-gray-600"}`}>
-            Discover the innovative features of SmartBin that are
-            transforming waste management practices.
+          <p
+            className={`mx-auto mt-6 max-w-2xl text-lg leading-8 ${isDark ? "text-slate-400" : "text-gray-600"}`}
+          >
+            Discover the innovative features of SmartBin that are transforming
+            waste management practices.
           </p>
         </div>
 
@@ -66,13 +74,21 @@ export function Feature() {
               key={title}
               className={`feature-card rounded-2xl p-6 shadow-sm transition hover:shadow-md ${isDark ? "border-slate-700 bg-slate-900" : "border-slate-200 bg-slate-50"}`}
             >
-              <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${isDark ? "bg-primary-900/20 text-primary-300" : "bg-primary-50 text-primary-600"}`}>
+              <div
+                className={`flex h-11 w-11 items-center justify-center rounded-xl ${isDark ? "bg-primary-900/20 text-primary-300" : "bg-primary-50 text-primary-600"}`}
+              >
                 <Icon size={22} />
               </div>
-              <h3 className={`mt-4 text-xl font-semibold ${isDark ? "text-slate-100" : "text-gray-900"}`}>
+              <h3
+                className={`mt-4 text-xl font-semibold ${isDark ? "text-slate-100" : "text-gray-900"}`}
+              >
                 {title}
               </h3>
-              <p className={`${isDark ? "mt-2 text-slate-400" : "mt-2 text-gray-600"}`}>{description}</p>
+              <p
+                className={`${isDark ? "mt-2 text-slate-400" : "mt-2 text-gray-600"}`}
+              >
+                {description}
+              </p>
             </div>
           ))}
         </div>

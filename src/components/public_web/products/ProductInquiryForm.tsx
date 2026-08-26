@@ -1,9 +1,7 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { Send } from "lucide-react";
 
-const API_BASE_URL = (
-  import.meta.env.VITE_API_URL || "http://localhost:3000"
-)
+const API_BASE_URL = (import.meta.env.VITE_API_URL || "http://localhost:3000")
   .trim()
   .replace(/\/+$|^\s+|\s+$/g, "");
 
@@ -29,7 +27,9 @@ const INITIAL_FORM_DATA: InquiryFormData = {
   subject: "",
 };
 
-export default function ProductInquiryForm({ productName }: ProductInquiryFormProps) {
+export default function ProductInquiryForm({
+  productName,
+}: ProductInquiryFormProps) {
   const [formData, setFormData] = useState<InquiryFormData>({
     ...INITIAL_FORM_DATA,
     subject: `Product inquiry: ${productName}`,
@@ -68,7 +68,9 @@ export default function ProductInquiryForm({ productName }: ProductInquiryFormPr
 
     if (!normalizedName || !normalizedEmail || !normalizedMessage) {
       setStatus("error");
-      setMessage("Please fill in your name, email, and message before submitting.");
+      setMessage(
+        "Please fill in your name, email, and message before submitting.",
+      );
       return;
     }
 
@@ -149,9 +151,12 @@ export default function ProductInquiryForm({ productName }: ProductInquiryFormPr
 
   return (
     <div className="rounded-4xl border border-slate-200 bg-slate-50 p-6 dark:border-slate-700 dark:bg-slate-900">
-      <h3 className="text-xl font-semibold text-slate-950 dark:text-slate-100">Product inquiry</h3>
+      <h3 className="text-xl font-semibold text-slate-950 dark:text-slate-100">
+        Product inquiry
+      </h3>
       <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-        Ask about {productName} and our support team will reach out with details.
+        Ask about {productName} and our support team will reach out with
+        details.
       </p>
 
       <form onSubmit={handleSubmit} className="mt-6 space-y-4">
@@ -217,8 +222,8 @@ export default function ProductInquiryForm({ productName }: ProductInquiryFormPr
               status === "success"
                 ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
                 : status === "handoff"
-                ? "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-300"
-                : "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-300"
+                  ? "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-300"
+                  : "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-300"
             }`}
           >
             {message}
