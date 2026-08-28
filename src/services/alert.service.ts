@@ -1,30 +1,76 @@
 import apiClient from "../lib/api";
 import type { Alert } from "../types/alert";
 
+const unwrapList = (resData: any): Alert[] => {
+  if (Array.isArray(resData)) return resData;
+  if (Array.isArray(resData?.data)) return resData.data;
+  if (Array.isArray(resData?.data?.data)) return resData.data.data;
+  return [];
+};
+
+const unwrapMeta = (
+  resData: any,
+): { page: number; totalPages: number } | null => {
+  const meta = resData?.meta ?? resData?.data?.meta ?? null;
+  if (!meta) return null;
+  return {
+    page: Number(meta.page ?? 1),
+    totalPages: Number(meta.totalPages ?? 1),
+  };
+};
+
+const unwrapOne = (resData: any): Alert => {
+  if (resData?.data?.data) return resData.data.data;
+  if (resData?.data) return resData.data;
+  return resData;
+};
+
+const dedupeById = (alerts: Alert[]): Alert[] => {
+  const seen = new Set<string>();
+  const result: Alert[] = [];
+  for (const a of alerts) {
+    if (seen.has(a.id)) continue;
+    seen.add(a.id);
+    result.push(a);
+  }
+  return result;
+};
+
 export const alertService = {
-  /**
-   * Get all alerts for the current owner
-   */
   async getAll(): Promise<Alert[]> {
-    const res = await apiClient.get("/alerts");
-    return Array.isArray(res.data) ? res.data : (res.data?.data ?? []);
+    const LIMIT = 100;
+
+    const first = await apiClient.get("/alerts", {
+      params: { page: 1, limit: LIMIT },
+    });
+
+    const firstPage = unwrapList(first.data);
+    const meta = unwrapMeta(first.data);
+
+    if (!meta || meta.totalPages <= 1) {
+      return dedupeById(firstPage);
+    }
+
+    const all: Alert[] = [...firstPage];
+
+    for (let page = 2; page <= meta.totalPages; page++) {
+      const res = await apiClient.get("/alerts", {
+        params: { page, limit: LIMIT },
+      });
+      all.push(...unwrapList(res.data));
+    }
+
+    // Avoid duplicates if collection shifts between page requests
+    return dedupeById(all);
   },
 
-  /**
-   * Get only unresolved alerts
-   */
   async getUnresolved(): Promise<Alert[]> {
     const res = await apiClient.get("/alerts/unresolved");
-    // fallback if endpoint not ready yet
-    const data = Array.isArray(res.data) ? res.data : (res.data?.data ?? []);
-    return data.filter((a: Alert) => !a.isResolved);
+    return unwrapList(res.data).filter((a) => !a.isResolved);
   },
 
-  /**
-   * Mark an alert as resolved
-   */
   async resolve(alertId: string): Promise<Alert> {
-    const res = await apiClient.patch(`/alerts/${alertId}/resolve`);
-    return res.data?.data ?? res.data;
+    const res = await apiClient.patch(`/alerts/${alertId}/resolve`, {});
+    return unwrapOne(res.data);
   },
 };

@@ -15,14 +15,6 @@ import {
 import { alertService } from "../../../services/alert.service";
 import type { Alert } from "../../../types/alert";
 
-// Map backend enum values to consistent UI display types
-const mapBackendType = (type: Alert["type"]): UiType => {
-  if (type === "bin_full") return "critical";
-  if (type === "bin_warning") return "warning";
-  if (type === "bin_offline") return "offline";
-  return "info";
-};
-
 type UiType = keyof typeof typeConfig;
 
 const typeConfig = {
@@ -58,13 +50,26 @@ const typeConfig = {
   },
 } as const;
 
-// Validate UUID format for safe navigation
+/** Offline type first, then severity, then type fallback */
+const mapBackendType = (alert: Alert): UiType => {
+  if (alert.type === "bin_offline") return "offline";
+
+  if (alert.severity === "critical") return "critical";
+  if (alert.severity === "high") return "warning";
+  if (alert.severity === "medium" || alert.severity === "low") return "info";
+
+  if (alert.type === "bin_full" || alert.type === "sensor_fault")
+    return "critical";
+  if (alert.type === "bin_warning" || alert.type === "battery_low")
+    return "warning";
+  return "info";
+};
+
 const isUuid = (value: string) =>
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
     value,
   );
 
-// Localize date formatting based on user's selected language
 const formatTime = (iso: string, language: string) => {
   try {
     return new Date(iso).toLocaleString(language, {
@@ -96,7 +101,6 @@ export const AlertsPage: React.FC = () => {
     "all" | "unread" | "critical" | "offline"
   >("all");
 
-  // Wrap fetch in useCallback to satisfy exhaustive-deps lint rule
   const fetchAlerts = useCallback(async () => {
     try {
       setLoading(true);
@@ -118,22 +122,20 @@ export const AlertsPage: React.FC = () => {
     fetchAlerts();
   }, [fetchAlerts]);
 
-  // Filter using mapped UI types for consistency with stats counters
   const filtered = alerts.filter((a) => {
-    const uiType = mapBackendType(a.type);
+    const uiType = mapBackendType(a);
     if (filter === "unread") return !a.isResolved;
     if (filter === "critical") return uiType === "critical";
     if (filter === "offline") return uiType === "offline";
     return true;
   });
 
-  // Calculate stats using mapped UI types
   const unresolvedCount = alerts.filter((a) => !a.isResolved).length;
   const offlineCount = alerts.filter(
-    (a) => mapBackendType(a.type) === "offline",
+    (a) => mapBackendType(a) === "offline",
   ).length;
   const criticalCount = alerts.filter(
-    (a) => mapBackendType(a.type) === "critical",
+    (a) => mapBackendType(a) === "critical",
   ).length;
 
   const filterLabel = (f: typeof filter) => {
@@ -167,7 +169,6 @@ export const AlertsPage: React.FC = () => {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.28, ease: "easeOut" }}
     >
-      {/* Header */}
       <div>
         <h1 className="m-0 text-lg font-bold text-slate-900 dark:text-slate-100 sm:text-xl">
           {t("alerts.title")}
@@ -177,7 +178,6 @@ export const AlertsPage: React.FC = () => {
         </p>
       </div>
 
-      {/* Stats Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
           {
@@ -237,7 +237,6 @@ export const AlertsPage: React.FC = () => {
         })}
       </div>
 
-      {/* Filters */}
       <div className="flex flex-wrap gap-2">
         {(["all", "unread", "critical", "offline"] as const).map((f) => (
           <button
@@ -254,21 +253,18 @@ export const AlertsPage: React.FC = () => {
         ))}
       </div>
 
-      {/* Loading State */}
       {loading && (
-        <div className="py-12 text-center text-sm text-slate-500 flex items-center justify-center gap-2">
+        <div className="flex items-center justify-center gap-2 py-12 text-center text-sm text-slate-500">
           <Loader2 className="h-4 w-4 animate-spin" /> {t("common.loading")}
         </div>
       )}
 
-      {/* Error State */}
       {error && (
         <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700 dark:border-rose-800 dark:bg-rose-900/20 dark:text-rose-300">
           {error}
         </div>
       )}
 
-      {/* Alert List */}
       {!loading && !error && (
         <div className="space-y-3">
           {filtered.length === 0 && (
@@ -276,8 +272,9 @@ export const AlertsPage: React.FC = () => {
               {t("alerts.noAlerts")}
             </div>
           )}
+
           {filtered.map((alert, i) => {
-            const uiType = mapBackendType(alert.type);
+            const uiType = mapBackendType(alert);
             const cfg = typeConfig[uiType];
             const AlertIcon = cfg.icon;
             const canOpenBin = isUuid(alert.binId);
@@ -304,7 +301,6 @@ export const AlertsPage: React.FC = () => {
                       >
                         {t(cfg.labelKey)}
                       </span>
-                      {/* Pass language to formatter for localization */}
                       <span className="text-[11px] font-medium text-slate-400">
                         {formatTime(alert.triggeredAt, i18n.language)}
                       </span>
@@ -323,6 +319,7 @@ export const AlertsPage: React.FC = () => {
                     </p>
                   </div>
                 </div>
+
                 <div className="flex shrink-0 items-center gap-2 border-t border-slate-100 pt-3 dark:border-slate-700 sm:border-t-0 sm:pt-0">
                   {!alert.isResolved && (
                     <button
@@ -354,6 +351,7 @@ export const AlertsPage: React.FC = () => {
           })}
         </div>
       )}
+
       <p className="m-0 text-[11px] text-slate-400">{t("alerts.notice")}</p>
     </motion.div>
   );

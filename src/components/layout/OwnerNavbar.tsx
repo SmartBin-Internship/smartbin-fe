@@ -90,6 +90,9 @@ const getAlertLabel = (type: string) => {
       return "Sensor Fault";
     case "damage_reported":
       return "Damage";
+    case "maintenance_updated":
+    case "maintenance_requested":
+      return "Maintenance";
     default:
       return "Alert";
   }
@@ -103,6 +106,13 @@ const getAlertBadgeClass = (type: string) => {
       return "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300";
     case "bin_offline":
       return "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300";
+    case "battery_low":
+    case "sensor_fault":
+      return "bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300";
+    case "damage_reported":
+    case "maintenance_updated":
+    case "maintenance_requested":
+      return "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300";
     default:
       return "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300";
   }
@@ -132,7 +142,6 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
     ? `smartbin_recent_searches_${user.id}`
     : "smartbin_recent_searches_guest";
 
-  // Load recent searches
   useEffect(() => {
     try {
       const saved = localStorage.getItem(recentKey);
@@ -142,7 +151,6 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
     }
   }, [recentKey]);
 
-  // Load bins for search
   useEffect(() => {
     binService
       .getCards()
@@ -150,18 +158,41 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
       .catch(() => setBins([]));
   }, []);
 
-  // Fetch unresolved alerts (preserve last data on error)
   useEffect(() => {
-    const fetchUnread = async () => {
-      try {
-        const data = await alertService.getAll();
-        const unresolved = data.filter((a) => !a.isResolved);
+    let cancelled = false;
+    let inFlight = false;
+    let pending = false;
 
-        setUnreadCount(unresolved.length);
-        setRecentAlerts(unresolved.slice(0, 5));
+    const fetchUnread = async () => {
+      if (inFlight) {
+        pending = true;
+        return;
+      }
+
+      inFlight = true;
+      try {
+        do {
+          pending = false;
+
+          const unresolved = await Promise.race([
+            alertService.getUnresolved(),
+            new Promise<never>((_, reject) =>
+              setTimeout(() => reject(new Error("alerts poll timeout")), 15000),
+            ),
+          ]);
+
+          if (cancelled) return;
+          setUnreadCount(unresolved.length);
+          setRecentAlerts(unresolved.slice(0, 5));
+        } while (pending && !cancelled);
       } catch (err) {
-        // Keep previous data instead of clearing to zero
         console.warn("Failed to load alerts for navbar", err);
+      } finally {
+        inFlight = false;
+        if (pending && !cancelled) {
+          pending = false;
+          void fetchUnread();
+        }
       }
     };
 
@@ -172,12 +203,12 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
     window.addEventListener("alerts-updated", onAlertsUpdated);
 
     return () => {
+      cancelled = true;
       clearInterval(interval);
       window.removeEventListener("alerts-updated", onAlertsUpdated);
     };
   }, []);
 
-  // Close dropdowns when clicking outside
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
       if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
@@ -258,7 +289,6 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
 
   return (
     <header className="flex h-16 items-center justify-between border-b border-slate-200 bg-white px-4 transition-colors dark:border-slate-700 dark:bg-[#111827] sm:px-8">
-      {/* Left section */}
       <div className="flex items-center gap-3">
         <button
           onClick={() => setSidebarOpen(true)}
@@ -271,9 +301,7 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
         </h2>
       </div>
 
-      {/* Right controls */}
       <div className="flex items-center gap-2 sm:gap-4">
-        {/* Search */}
         <div
           ref={wrapRef}
           className="relative hidden w-44 sm:block md:w-64 lg:w-72"
@@ -376,10 +404,8 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
           )}
         </div>
 
-        {/* Language Switcher */}
         <LanguageSwitcher />
 
-        {/* Theme Toggle */}
         <button
           onClick={toggleDarkMode}
           className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-none bg-transparent text-slate-500 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white transition"
@@ -392,7 +418,6 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
           )}
         </button>
 
-        {/* User Profile & Notification Section */}
         <div className="flex items-center gap-2 border-l border-slate-200 pl-3 dark:border-slate-700 sm:gap-3 sm:pl-4">
           <div
             onClick={() => navigate("/owner/settings")}
@@ -421,7 +446,6 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
             </div>
           </div>
 
-          {/* Notification Button + Dropdown */}
           <div className="relative" ref={notifRef}>
             <button
               onClick={() => setNotifOpen((prev) => !prev)}
@@ -429,7 +453,6 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
               title="Alerts"
             >
               <Bell className="h-4 w-4" />
-
               {unreadCount > 0 && (
                 <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white ring-2 ring-white dark:ring-[#111827]">
                   {unreadCount > 9 ? "9+" : unreadCount}
@@ -437,7 +460,6 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
               )}
             </button>
 
-            {/* Dropdown */}
             {notifOpen && (
               <div className="absolute right-0 top-full z-50 mt-2 w-80 max-h-96 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-[#1E293B]">
                 <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-slate-700">
