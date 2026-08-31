@@ -53,7 +53,8 @@
     "noBins": "尚未分配垃圾桶。",
     "loadError": "无法加载垃圾桶。",
     "fillLevel": "填充水位",
-    "loadingBins": "正在加载垃圾桶..."
+    "loadingBins": "正在加载垃圾桶...",
+    "dashboard.moreAttention": "+{{count}} 更多"
   },
   "login": {
     "joinUs": "加入我们",

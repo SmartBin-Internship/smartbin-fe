@@ -53,7 +53,8 @@
     "noBins": "No bins assigned yet.",
     "loadError": "Could not load bins.",
     "fillLevel": "FILL LEVEL",
-    "loadingBins": "Loading bins..."
+    "loadingBins": "Loading bins...",
+    "dashboard.moreAttention": "+{{count}} more"
   },
   "login": {
     "joinUs": "Join Us",

@@ -12,6 +12,7 @@ import {
   Battery,
   Loader2,
   Clock,
+  MapPin,
 } from "lucide-react";
 import { OSMMap } from "../../../components/map/OSMMap";
 import { binService } from "../../../services/bin.service";
@@ -23,26 +24,29 @@ const statusConfig = {
     badge:
       "bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400",
     bar: "bg-emerald-500",
-    border: "border-emerald-200 dark:border-emerald-800",
+    border: "border-emerald-200/80 dark:border-emerald-800/60",
     textColor: "text-emerald-600 dark:text-emerald-400",
     iconBg: "bg-emerald-100 dark:bg-emerald-900/30",
+    softBg: "bg-emerald-50/50 dark:bg-emerald-950/20",
   },
   warning: {
     labelKey: "common.warning",
     badge:
       "bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-400",
     bar: "bg-amber-500",
-    border: "border-amber-200 dark:border-amber-800",
+    border: "border-amber-200/80 dark:border-amber-800/60",
     textColor: "text-amber-600 dark:text-amber-400",
     iconBg: "bg-amber-100 dark:bg-amber-900/30",
+    softBg: "bg-amber-50/50 dark:bg-amber-950/20",
   },
   full: {
     labelKey: "common.full",
     badge: "bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-400",
     bar: "bg-rose-500",
-    border: "border-rose-200 dark:border-rose-800",
+    border: "border-rose-200/80 dark:border-rose-800/60",
     textColor: "text-rose-600 dark:text-rose-400",
     iconBg: "bg-rose-100 dark:bg-rose-900/30",
+    softBg: "bg-rose-50/50 dark:bg-rose-950/20",
   },
   offline: {
     labelKey: "common.offline",
@@ -51,14 +55,11 @@ const statusConfig = {
     border: "border-slate-200 dark:border-slate-700",
     textColor: "text-slate-500 dark:text-slate-400",
     iconBg: "bg-slate-100 dark:bg-slate-800",
+    softBg: "bg-slate-50 dark:bg-slate-800/40",
   },
 } as const;
 
-const cardHover = {
-  whileHover: { y: -4, scale: 1.02 },
-  whileTap: { scale: 0.98 },
-  transition: { type: "spring" as const, stiffness: 320, damping: 22 },
-};
+const MAX_ATTENTION = 3;
 
 export const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
@@ -92,9 +93,11 @@ export const DashboardPage: React.FC = () => {
     offline: bins.filter((b) => b.status === "offline").length,
   };
 
-  const needsAttention = bins
-    .filter((b) => ["full", "warning", "offline"].includes(b.status))
-    .slice(0, 5);
+  const needsAttentionAll = bins.filter((b) =>
+    ["full", "warning", "offline"].includes(b.status),
+  );
+  const needsAttention = needsAttentionAll.slice(0, MAX_ATTENTION);
+  const attentionExtra = Math.max(0, needsAttentionAll.length - MAX_ATTENTION);
 
   const individualBins = bins.slice(0, 4);
 
@@ -106,25 +109,25 @@ export const DashboardPage: React.FC = () => {
       transition={{ duration: 0.28, ease: "easeOut" }}
     >
       {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="m-0 text-lg font-bold text-slate-900 dark:text-slate-100 sm:text-xl">
+          <h1 className="m-0 text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-2xl">
             {t("dashboard.title")}
           </h1>
-          <p className="m-0 mt-1 text-xs text-slate-500 dark:text-slate-400">
+          <p className="m-0 mt-1.5 text-sm text-slate-500 dark:text-slate-400">
             {t("dashboard.subtitle")}
           </p>
         </div>
         <button
           onClick={() => navigate("/owner/bins")}
-          className="flex cursor-pointer items-center gap-1.5 self-start rounded-xl border-none bg-emerald-700 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-800 motion-safe:active:scale-[0.98] dark:bg-emerald-600"
+          className="flex cursor-pointer items-center gap-1.5 self-start rounded-xl border-none bg-emerald-700 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-800 active:scale-[0.98] dark:bg-emerald-600"
         >
           {t("dashboard.viewMyBins")} <ArrowUpRight className="h-3.5 w-3.5" />
         </button>
       </div>
 
       {error && (
-        <div className="flex items-center justify-between rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-800 dark:bg-rose-900/20 dark:text-rose-300">
+        <div className="flex items-center justify-between rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-800 dark:bg-rose-900/20 dark:text-rose-300">
           <span>{error}</span>
           <button
             onClick={() => void load()}
@@ -136,14 +139,15 @@ export const DashboardPage: React.FC = () => {
       )}
 
       {/* Stats */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 lg:gap-4">
         {[
           {
             label: t("common.totalBins"),
             value: stats.total,
             icon: Trash2,
-            textColor: "text-slate-600 dark:text-slate-400",
+            textColor: "text-slate-600 dark:text-slate-300",
             iconBg: "bg-slate-100 dark:bg-slate-800",
+            ring: "hover:border-slate-300 dark:hover:border-slate-600",
           },
           {
             label: t("common.available"),
@@ -151,6 +155,7 @@ export const DashboardPage: React.FC = () => {
             icon: CheckCircle2,
             textColor: statusConfig.available.textColor,
             iconBg: statusConfig.available.iconBg,
+            ring: "hover:border-emerald-300 dark:hover:border-emerald-700",
           },
           {
             label: t("common.warning"),
@@ -158,6 +163,7 @@ export const DashboardPage: React.FC = () => {
             icon: AlertTriangle,
             textColor: statusConfig.warning.textColor,
             iconBg: statusConfig.warning.iconBg,
+            ring: "hover:border-amber-300 dark:hover:border-amber-700",
           },
           {
             label: t("common.full"),
@@ -165,6 +171,7 @@ export const DashboardPage: React.FC = () => {
             icon: AlertCircle,
             textColor: statusConfig.full.textColor,
             iconBg: statusConfig.full.iconBg,
+            ring: "hover:border-rose-300 dark:hover:border-rose-700",
           },
           {
             label: t("common.offline"),
@@ -172,6 +179,7 @@ export const DashboardPage: React.FC = () => {
             icon: WifiOff,
             textColor: statusConfig.offline.textColor,
             iconBg: statusConfig.offline.iconBg,
+            ring: "hover:border-slate-300 dark:hover:border-slate-600",
           },
         ].map((s, i) => {
           const Icon = s.icon;
@@ -180,96 +188,127 @@ export const DashboardPage: React.FC = () => {
               key={s.label}
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              {...cardHover}
-              transition={{
-                ...cardHover.transition,
-                delay: i * 0.05,
-                duration: 0.25,
-              }}
-              className="flex cursor-default items-center justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-[#1E293B]"
+              transition={{ delay: i * 0.04, duration: 0.25 }}
+              className={`flex items-center justify-between rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm transition ${s.ring} dark:border-slate-700 dark:bg-[#1E293B]`}
             >
-              <div>
+              <div className="min-w-0">
                 <p
-                  className={`text-xs font-semibold uppercase tracking-wider ${s.textColor}`}
+                  className={`m-0 text-[10px] font-bold uppercase tracking-wider ${s.textColor}`}
                 >
                   {s.label}
                 </p>
-                <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">
+                <p className="m-0 mt-1 text-2xl font-bold tabular-nums text-slate-900 dark:text-slate-50">
                   {loading ? "—" : s.value}
                 </p>
               </div>
-              <div className={`rounded-lg p-2 ${s.iconBg}`}>
-                <Icon className={`h-5 w-5 ${s.textColor}`} />
+              <div className={`shrink-0 rounded-xl p-2.5 ${s.iconBg}`}>
+                <Icon className={`h-4 w-4 ${s.textColor}`} />
               </div>
             </motion.div>
           );
         })}
       </div>
 
-      {/* Map & Needs Attention */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="h-[300px] overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 sm:h-[380px] lg:col-span-2">
+      {/* Map + Needs Attention */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3 lg:items-stretch">
+        {/* Map */}
+        <div className="relative h-[320px] overflow-hidden rounded-2xl border border-slate-200 shadow-sm dark:border-slate-700 sm:h-[400px] lg:col-span-2 lg:h-auto lg:min-h-[420px]">
           <OSMMap bins={bins} />
+          <div className="pointer-events-none absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-semibold text-slate-600 shadow-sm backdrop-blur dark:bg-slate-900/90 dark:text-slate-300">
+            <MapPin className="h-3 w-3 text-emerald-600" />
+            {loading ? "…" : `${stats.total} ${t("common.bins")}`}
+          </div>
         </div>
-        <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-[#1E293B]">
-          <div>
-            <h3 className="m-0 flex items-center gap-1.5 text-sm font-bold text-rose-600 dark:text-rose-400">
-              <span className="h-2 w-2 rounded-full bg-rose-600" />{" "}
+
+        {/* Needs Attention — scrollable content, reduced-motion safe */}
+        <div className="flex h-[320px] flex-col rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-[#1E293B] sm:h-[400px] lg:h-auto lg:min-h-[420px]">
+          <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-slate-700">
+            <h3 className="m-0 flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-slate-100">
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-60 motion-safe:animate-ping" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-rose-500" />
+              </span>
               {t("dashboard.needsAttention")}
             </h3>
-            <div className="mt-4 space-y-3">
-              {loading && (
-                <div className="flex items-center gap-2 text-xs text-slate-500">
-                  <Loader2 className="h-4 w-4 animate-spin" />{" "}
-                  {t("common.loading")}
+            {needsAttentionAll.length > 0 && (
+              <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-600 dark:bg-rose-900/30 dark:text-rose-300">
+                {needsAttentionAll.length}
+              </span>
+            )}
+          </div>
+
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 py-3">
+            {loading && (
+              <div className="flex flex-1 items-center justify-center gap-2 text-xs text-slate-500">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                {t("common.loading")}
+              </div>
+            )}
+
+            {!loading && needsAttention.length === 0 && (
+              <div className="flex flex-1 flex-col items-center justify-center gap-2 px-4 text-center">
+                <div className="rounded-full bg-emerald-50 p-3 dark:bg-emerald-900/20">
+                  <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
                 </div>
-              )}
-              {!loading && needsAttention.length === 0 && (
-                <p className="m-0 text-xs text-slate-500">
+                <p className="m-0 text-xs font-medium text-slate-600 dark:text-slate-300">
                   {t("dashboard.noAttention")}
                 </p>
-              )}
-              {needsAttention.map((bin) => {
-                const cfg = statusConfig[bin.status];
-                return (
-                  <button
-                    key={bin.id}
-                    type="button"
-                    onClick={() => navigate(`/owner/bins/${bin.id}`)}
-                    className="w-full cursor-pointer rounded-xl border border-slate-200 bg-white p-3 text-left transition hover:shadow-md motion-safe:active:scale-[0.99] dark:border-slate-700 dark:bg-[#1E293B]"
-                  >
-                    <div className="flex items-start justify-between">
-                      <div className="min-w-0 flex-1">
-                        <p className="m-0 text-xs font-bold text-slate-800 dark:text-slate-100">
-                          {bin.name}
-                        </p>
-                        <p className="m-0 mt-0.5 text-[11px] text-slate-500">
-                          {bin.location}
-                        </p>
+              </div>
+            )}
+
+            {!loading && needsAttention.length > 0 && (
+              <div className="flex flex-col gap-2">
+                {needsAttention.map((bin) => {
+                  const cfg = statusConfig[bin.status];
+                  return (
+                    <button
+                      key={bin.id}
+                      type="button"
+                      onClick={() => navigate(`/owner/bins/${bin.id}`)}
+                      className={`w-full shrink-0 cursor-pointer rounded-xl border ${cfg.border} ${cfg.softBg} p-3 text-left transition hover:shadow-sm active:scale-[0.99]`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <p className="m-0 truncate text-xs font-bold text-slate-800 dark:text-slate-100">
+                            {bin.name}
+                          </p>
+                          <p className="m-0 mt-0.5 truncate text-[11px] text-slate-500">
+                            {bin.location}
+                          </p>
+                        </div>
+                        <span
+                          className={`shrink-0 rounded-md px-2 py-0.5 text-[9px] font-bold uppercase ${cfg.badge}`}
+                        >
+                          {t(cfg.labelKey)}
+                        </span>
                       </div>
-                      <span
-                        className={`shrink-0 rounded-md px-2 py-0.5 text-[9px] font-bold ${cfg.badge}`}
-                      >
-                        {t(cfg.labelKey)}
-                      </span>
-                    </div>
-                    <div className="mt-2 flex items-center gap-1 text-[10px] text-slate-400">
-                      <Clock className="h-3 w-3" />
-                      <span>
-                        {t("common.updated")}: {bin.lastUpdated}
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
+                      <div className="mt-2 flex items-center gap-1 text-[10px] text-slate-400">
+                        <Clock className="h-3 w-3" />
+                        <span>
+                          {t("common.updated")}: {bin.lastUpdated}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+
+                {attentionExtra > 0 && (
+                  <p className="m-0 px-1 text-center text-[11px] text-slate-400">
+                    {t("dashboard.moreAttention", { count: attentionExtra })}
+                  </p>
+                )}
+              </div>
+            )}
           </div>
-          <button
-            onClick={() => navigate("/owner/alerts")}
-            className="mt-4 w-full cursor-pointer rounded-xl border-none bg-blue-600 py-2.5 text-xs font-semibold text-white transition hover:bg-blue-700 motion-safe:active:scale-[0.98] dark:bg-blue-500"
-          >
-            {t("dashboard.viewAllAlerts")}
-          </button>
+
+          <div className="shrink-0 border-t border-slate-100 p-3 dark:border-slate-700">
+            <button
+              onClick={() => navigate("/owner/alerts")}
+              className="w-full cursor-pointer rounded-xl border-none bg-slate-900 py-2.5 text-xs font-semibold text-white transition hover:bg-slate-800 active:scale-[0.98] dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
+            >
+              {t("dashboard.viewAllAlerts")}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -286,13 +325,14 @@ export const DashboardPage: React.FC = () => {
             {t("common.viewAll")} →
           </button>
         </div>
+
         {loading ? (
-          <div className="flex items-center justify-center gap-2 py-10 text-slate-500">
-            <Loader2 className="h-5 w-5 animate-spin" />{" "}
+          <div className="flex items-center justify-center gap-2 py-12 text-slate-500">
+            <Loader2 className="h-5 w-5 animate-spin" />
             {t("dashboard.loadingBins")}
           </div>
         ) : individualBins.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-200 py-10 text-center text-sm text-slate-500 dark:border-slate-700">
+          <div className="rounded-2xl border border-dashed border-slate-200 py-12 text-center text-sm text-slate-500 dark:border-slate-700">
             {error ? t("dashboard.loadError") : t("dashboard.noBins")}
           </div>
         ) : (
@@ -306,10 +346,10 @@ export const DashboardPage: React.FC = () => {
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.05 + i * 0.04 }}
-                  whileHover={{ y: -3, scale: 1.015 }}
+                  whileHover={{ y: -3 }}
                   whileTap={{ scale: 0.98 }}
                   onClick={() => navigate(`/owner/bins/${bin.id}`)}
-                  className={`cursor-pointer rounded-2xl border ${cfg.border} bg-white p-4 text-left shadow-sm dark:bg-[#1E293B]`}
+                  className={`cursor-pointer rounded-2xl border ${cfg.border} bg-white p-4 text-left shadow-sm transition hover:shadow-md dark:bg-[#1E293B]`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
@@ -321,15 +361,16 @@ export const DashboardPage: React.FC = () => {
                       </p>
                     </div>
                     <span
-                      className={`shrink-0 rounded-md px-2 py-0.5 text-[9px] font-bold ${cfg.badge}`}
+                      className={`shrink-0 rounded-md px-2 py-0.5 text-[9px] font-bold uppercase ${cfg.badge}`}
                     >
                       {t(cfg.labelKey)}
                     </span>
                   </div>
+
                   <div className="mt-4">
-                    <div className="flex justify-between text-[10px] font-bold text-slate-400">
+                    <div className="flex justify-between text-[10px] font-bold uppercase tracking-wide text-slate-400">
                       <span>{t("dashboard.fillLevel")}</span>
-                      <span>
+                      <span className="tabular-nums">
                         {bin.fill !== null ? `${bin.fill}%` : t("common.na")}
                       </span>
                     </div>
@@ -337,11 +378,12 @@ export const DashboardPage: React.FC = () => {
                       {bin.fill !== null && (
                         <div
                           className={`h-full rounded-full transition-all duration-500 ${cfg.bar}`}
-                          style={{ width: `${bin.fill}%` }}
+                          style={{ width: `${Math.min(100, bin.fill)}%` }}
                         />
                       )}
                     </div>
                   </div>
+
                   <div className="mt-3 flex items-center justify-between text-[11px] text-slate-500">
                     <span className="flex items-center gap-1">
                       <Battery className="h-3.5 w-3.5" />

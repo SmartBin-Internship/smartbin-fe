@@ -53,7 +53,8 @@
     "noBins": "មិនទាន់មានធុងនៅឡើយ។",
     "loadError": "មិនអាចផ្ទុកធុងបាន។",
     "fillLevel": "កម្រិតពេញ",
-    "loadingBins": "កំពុងផ្ទុកធុង..."
+    "loadingBins": "កំពុងផ្ទុកធុង...",
+    "dashboard.moreAttention": "+{{count}} ទៀត"
   },
   "login": {
     "joinUs": "ចូលរួមជាមួយយើង",
