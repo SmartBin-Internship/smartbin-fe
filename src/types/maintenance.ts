@@ -17,6 +17,9 @@ export interface MaintenanceRequest {
   createdAt: string;
   updatedAt: string;
   bin?: MaintenanceBin | null;
+  /** From linked admin resolve on maintenance_requested alert */
+  resolutionNotes?: string | null;
+  resolvedAt?: string | null;
 }
 
 export interface CreateMaintenancePayload {
