@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { motion, AnimatePresence } from "framer-motion";
@@ -74,9 +74,29 @@ function statusIndex(s: MaintenanceStatus) {
   return TIMELINE.indexOf(s);
 }
 
+const backdropMotion = {
+  initial: { opacity: 0 },
+  animate: { opacity: 1 },
+  exit: { opacity: 0 },
+  transition: { duration: 0.22, ease: "easeOut" as const },
+};
+
+const modalMotion = {
+  initial: { opacity: 0, y: 24, scale: 0.94 },
+  animate: { opacity: 1, y: 0, scale: 1 },
+  exit: { opacity: 0, y: 16, scale: 0.96 },
+  transition: {
+    type: "spring" as const,
+    stiffness: 380,
+    damping: 28,
+    mass: 0.85,
+  },
+};
+
 export const MaintenancePage: React.FC = () => {
   const { t, i18n } = useTranslation();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const autoOpenedForBin = useRef<string | null>(null);
 
   const [requests, setRequests] = useState<MaintenanceRequest[]>([]);
   const [bins, setBins] = useState<BinCard[]>([]);
@@ -97,6 +117,20 @@ export const MaintenancePage: React.FC = () => {
   });
 
   const [detail, setDetail] = useState<MaintenanceRequest | null>(null);
+
+  const clearBinIdParam = useCallback(() => {
+    if (!searchParams.has("binId")) return;
+    const next = new URLSearchParams(searchParams);
+    next.delete("binId");
+    setSearchParams(next, { replace: true });
+    autoOpenedForBin.current = null;
+  }, [searchParams, setSearchParams]);
+
+  const closeModal = useCallback(() => {
+    if (submitting) return;
+    setModalOpen(false);
+    clearBinIdParam();
+  }, [submitting, clearBinIdParam]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -131,18 +165,36 @@ export const MaintenancePage: React.FC = () => {
     void load();
   }, [load]);
 
+  // Auto-open once when arriving with ?binId=
   useEffect(() => {
     const binIdParam = searchParams.get("binId");
     if (
-      binIdParam &&
-      bins.length > 0 &&
-      bins.some((b) => b.id === binIdParam)
+      !binIdParam ||
+      bins.length === 0 ||
+      !bins.some((b) => b.id === binIdParam)
     ) {
-      setForm({ binId: binIdParam, issueType: "battery", description: "" });
-      setFormError("");
-      setFormSuccess(false);
-      setModalOpen(true);
+      return;
     }
+
+    if (autoOpenedForBin.current === binIdParam) {
+      return;
+    }
+    autoOpenedForBin.current = binIdParam;
+
+    setForm({
+      binId: binIdParam,
+      issueType: "battery",
+      description: "",
+    });
+    setFormError("");
+    setFormSuccess(false);
+    setSubmittedSuccessfully(false);
+
+    const timer = window.setTimeout(() => {
+      setModalOpen(true);
+    }, 220);
+
+    return () => window.clearTimeout(timer);
   }, [bins, searchParams]);
 
   const filtered =
@@ -226,6 +278,7 @@ export const MaintenancePage: React.FC = () => {
       setTimeout(async () => {
         setModalOpen(false);
         setSubmittedSuccessfully(false);
+        clearBinIdParam(); // stop modal from reopening
         await load();
       }, 800);
     } catch (err: unknown) {
@@ -472,18 +525,17 @@ export const MaintenancePage: React.FC = () => {
       <AnimatePresence>
         {modalOpen && (
           <motion.div
+            key="report-backdrop"
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => !submitting && setModalOpen(false)}
+            {...backdropMotion}
+            onClick={closeModal}
           >
             <motion.div
+              key="report-modal"
+              role="dialog"
+              aria-modal="true"
               className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-[#1E293B]"
-              initial={{ opacity: 0, scale: 0.96, y: 12 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 12 }}
-              transition={{ duration: 0.22 }}
+              {...modalMotion}
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-start justify-between border-b border-slate-100 px-6 py-5 dark:border-slate-700">
@@ -503,7 +555,7 @@ export const MaintenancePage: React.FC = () => {
                 <button
                   type="button"
                   disabled={submitting}
-                  onClick={() => setModalOpen(false)}
+                  onClick={closeModal}
                   className="cursor-pointer rounded-lg border-none bg-transparent p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-700"
                 >
                   <X className="h-5 w-5" />
@@ -607,7 +659,7 @@ export const MaintenancePage: React.FC = () => {
                   <button
                     type="button"
                     disabled={submitting}
-                    onClick={() => setModalOpen(false)}
+                    onClick={closeModal}
                     className="cursor-pointer rounded-xl border border-slate-200 bg-transparent px-5 py-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-800"
                   >
                     {t("common.cancel")}
@@ -635,22 +687,21 @@ export const MaintenancePage: React.FC = () => {
         )}
       </AnimatePresence>
 
-      {/* Detail modal — resolution note only */}
+      {/* Detail modal */}
       <AnimatePresence>
         {detail && (
           <motion.div
+            key="detail-backdrop"
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            {...backdropMotion}
             onClick={() => setDetail(null)}
           >
             <motion.div
+              key="detail-modal"
+              role="dialog"
+              aria-modal="true"
               className="flex max-h-[92vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-[#1E293B]"
-              initial={{ opacity: 0, scale: 0.96, y: 12 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 12 }}
-              transition={{ duration: 0.22 }}
+              {...modalMotion}
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-start justify-between border-b border-slate-100 px-6 py-5 dark:border-slate-700">
@@ -780,7 +831,6 @@ export const MaintenancePage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Resolution note only (no ack note) */}
                 <div>
                   <p className="mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                     <MessageSquare className="h-3.5 w-3.5" />

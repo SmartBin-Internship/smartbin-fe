@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   ExternalLink,
   Loader2,
+  MapPin,
 } from "lucide-react";
 import { alertService } from "../../../services/alert.service";
 import type { Alert } from "../../../types/alert";
@@ -50,7 +51,6 @@ const typeConfig = {
   },
 } as const;
 
-/** Offline type first, then severity, then type fallback */
 const mapBackendType = (alert: Alert): UiType => {
   if (alert.type === "bin_offline") return "offline";
 
@@ -84,9 +84,39 @@ const formatTime = (iso: string, language: string) => {
   }
 };
 
+/** Only strip quoted / contextual full name — never global substring */
+const cleanMessage = (message: string, binName: string): string => {
+  let text = message.trim();
+  if (!binName || binName === "—") return text;
+
+  const escaped = binName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+  text = text
+    .replace(new RegExp(`Bin\\s+"${escaped}"\\s+is\\s+`, "i"), "")
+    .replace(new RegExp(`bin\\s+"${escaped}"`, "gi"), "this bin")
+    .replace(new RegExp(`"${escaped}"`, "g"), "")
+    .replace(/^Your maintenance request for this bin\s+/i, "Maintenance: ")
+    .replace(/^Your maintenance request for\s+/i, "Maintenance: ")
+    .replace(/^[-—–:\s]+/, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+
+  if (!text) return message;
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
+
+const resolveBinLabel = (alert: Alert): string => {
+  const name = alert.bin?.name?.trim();
+  if (name) return name;
+  if (alert.binId) {
+    return isUuid(alert.binId) ? `${alert.binId.slice(0, 8)}…` : alert.binId;
+  }
+  return "—";
+};
+
 const cardHover = {
-  whileHover: { y: -4, scale: 1.02 },
-  whileTap: { scale: 0.98 },
+  whileHover: { y: -3, scale: 1.01 },
+  whileTap: { scale: 0.99 },
   transition: { type: "spring" as const, stiffness: 320, damping: 22 },
 };
 
@@ -100,6 +130,7 @@ export const AlertsPage: React.FC = () => {
   const [filter, setFilter] = useState<
     "all" | "unread" | "critical" | "offline"
   >("all");
+  const [resolvingId, setResolvingId] = useState<string | null>(null);
 
   const fetchAlerts = useCallback(async () => {
     try {
@@ -119,7 +150,7 @@ export const AlertsPage: React.FC = () => {
   }, [t]);
 
   useEffect(() => {
-    fetchAlerts();
+    void fetchAlerts();
   }, [fetchAlerts]);
 
   const filtered = alerts.filter((a) => {
@@ -154,11 +185,14 @@ export const AlertsPage: React.FC = () => {
     if (!confirmed) return;
 
     try {
+      setResolvingId(alertId);
       await alertService.resolve(alertId);
       await fetchAlerts();
       window.dispatchEvent(new Event("alerts-updated"));
     } catch (err) {
       console.error("Failed to resolve alert", err);
+    } finally {
+      setResolvingId(null);
     }
   };
 
@@ -217,11 +251,11 @@ export const AlertsPage: React.FC = () => {
               animate={{ opacity: 1, y: 0 }}
               {...cardHover}
               transition={{ ...cardHover.transition, delay: i * 0.05 }}
-              className="flex cursor-default items-center justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-[#1E293B]"
+              className="flex cursor-default items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-[#1E293B]"
             >
               <div>
                 <p
-                  className={`text-xs font-semibold uppercase tracking-wider ${s.text}`}
+                  className={`text-[11px] font-semibold uppercase tracking-wider ${s.text}`}
                 >
                   {s.label}
                 </p>
@@ -229,7 +263,7 @@ export const AlertsPage: React.FC = () => {
                   {s.value}
                 </p>
               </div>
-              <div className={`rounded-lg p-2 ${s.bg}`}>
+              <div className={`rounded-xl p-2.5 ${s.bg}`}>
                 <Icon className={`h-5 w-5 ${s.text}`} />
               </div>
             </motion.div>
@@ -241,11 +275,12 @@ export const AlertsPage: React.FC = () => {
         {(["all", "unread", "critical", "offline"] as const).map((f) => (
           <button
             key={f}
+            type="button"
             onClick={() => setFilter(f)}
             className={`cursor-pointer rounded-full border-none px-3.5 py-1.5 text-xs font-semibold transition active:scale-[0.97] ${
               filter === f
-                ? "bg-emerald-700 text-white dark:bg-emerald-600"
-                : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-[#1E293B] dark:text-slate-300"
+                ? "bg-emerald-700 text-white shadow-sm dark:bg-emerald-600"
+                : "bg-white text-slate-600 hover:bg-slate-50 dark:bg-[#1E293B] dark:text-slate-300 dark:hover:bg-slate-800"
             }`}
           >
             {filterLabel(f)}
@@ -278,26 +313,28 @@ export const AlertsPage: React.FC = () => {
             const cfg = typeConfig[uiType];
             const AlertIcon = cfg.icon;
             const canOpenBin = isUuid(alert.binId);
-            const binName = alert.bin?.name || alert.binId;
+            const binName = resolveBinLabel(alert);
+            const displayMessage = cleanMessage(alert.message, binName);
 
             return (
               <motion.div
                 key={alert.id}
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.03 }}
-                className={`flex flex-col justify-between gap-4 rounded-xl border border-slate-200 border-l-4 ${cfg.accentBorder} bg-white p-4 shadow-sm transition hover:shadow-md dark:border-slate-700 dark:bg-[#1E293B] sm:flex-row sm:items-center`}
+                transition={{ delay: Math.min(i * 0.03, 0.3) }}
+                className={`flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 border-l-4 ${cfg.accentBorder} bg-white p-4 shadow-sm transition hover:shadow-md dark:border-slate-700 dark:bg-[#1E293B] sm:flex-row sm:items-center`}
               >
-                <div className="flex flex-1 items-start gap-3.5">
+                <div className="flex min-w-0 flex-1 items-start gap-3.5">
                   <div
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${cfg.iconBg}`}
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${cfg.iconBg}`}
                   >
                     <AlertIcon className="h-4 w-4" />
                   </div>
-                  <div className="space-y-1">
+
+                  <div className="min-w-0 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <span
-                        className={`inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-bold uppercase ${cfg.badge}`}
+                        className={`inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${cfg.badge}`}
                       >
                         {t(cfg.labelKey)}
                       </span>
@@ -305,17 +342,19 @@ export const AlertsPage: React.FC = () => {
                         {formatTime(alert.triggeredAt, i18n.language)}
                       </span>
                       {!alert.isResolved && (
-                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[9px] font-bold text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400">
+                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[9px] font-bold uppercase text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400">
                           {t("alerts.new")}
                         </span>
                       )}
                     </div>
-                    <p className="m-0 text-sm font-bold text-slate-800 dark:text-slate-100">
-                      <span className="text-slate-500 dark:text-slate-400">
-                        {binName}
-                      </span>
-                      {" — "}
-                      {alert.message}
+
+                    <p className="m-0 flex items-center gap-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                      <MapPin className="h-3 w-3 shrink-0 text-emerald-600" />
+                      <span className="truncate">{binName}</span>
+                    </p>
+
+                    <p className="m-0 text-sm font-semibold leading-snug text-slate-800 dark:text-slate-100">
+                      {displayMessage}
                     </p>
                   </div>
                 </div>
@@ -324,10 +363,15 @@ export const AlertsPage: React.FC = () => {
                   {!alert.isResolved && (
                     <button
                       type="button"
-                      onClick={() => handleResolve(alert.id)}
-                      className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                      disabled={resolvingId === alert.id}
+                      onClick={() => void handleResolve(alert.id)}
+                      className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-60 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300"
                     >
-                      <CheckCircle2 className="h-3.5 w-3.5 text-slate-400" />
+                      {resolvingId === alert.id ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <CheckCircle2 className="h-3.5 w-3.5 text-slate-400" />
+                      )}
                       {t("alerts.resolve", { defaultValue: "Resolve" })}
                     </button>
                   )}

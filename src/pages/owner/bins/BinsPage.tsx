@@ -11,6 +11,7 @@ import {
   MapPin,
   AlertTriangle,
   Loader2,
+  Wrench,
 } from "lucide-react";
 import { binService } from "../../../services/bin.service";
 import type { BinCard, BinStatusType } from "../../../types/bin";
@@ -46,6 +47,12 @@ const statusConfig = {
   },
 } as const;
 
+const cardHover = {
+  whileHover: { y: -4, scale: 1.015 },
+  whileTap: { scale: 0.985 },
+  transition: { type: "spring" as const, stiffness: 320, damping: 22 },
+};
+
 export const BinsPage: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -57,7 +64,20 @@ export const BinsPage: React.FC = () => {
   const [bins, setBins] = useState<BinCard[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [navigatingId, setNavigatingId] = useState<string | null>(null);
   const dataLoaded = useRef(false);
+  const reportTimerRef = useRef<number | null>(null);
+
+  const clearReportTimer = useCallback(() => {
+    if (reportTimerRef.current != null) {
+      window.clearTimeout(reportTimerRef.current);
+      reportTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => clearReportTimer();
+  }, [clearReportTimer]);
 
   const loadBins = useCallback(async () => {
     try {
@@ -78,6 +98,24 @@ export const BinsPage: React.FC = () => {
       dataLoaded.current = true;
     }
   }, [loadBins]);
+
+  const goReportIssue = (binId: string) => {
+    clearReportTimer();
+    setNavigatingId(binId);
+    reportTimerRef.current = window.setTimeout(() => {
+      reportTimerRef.current = null;
+      setNavigatingId(null);
+      navigate(`/owner/maintenance?binId=${encodeURIComponent(binId)}`, {
+        state: { openReport: true, binId },
+      });
+    }, 140);
+  };
+
+  const goDetails = (binId: string) => {
+    clearReportTimer();
+    setNavigatingId(null);
+    navigate(`/owner/bins/${binId}`);
+  };
 
   const filtered = bins.filter((b) => {
     const statusOk = filter === "all" || b.status === filter;
@@ -138,6 +176,7 @@ export const BinsPage: React.FC = () => {
         </div>
         <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-[#1E293B]">
           <button
+            type="button"
             onClick={() => setView("grid")}
             className={`flex cursor-pointer items-center gap-1.5 rounded-lg border-none px-3 py-1.5 text-xs font-semibold transition ${
               view === "grid"
@@ -148,6 +187,7 @@ export const BinsPage: React.FC = () => {
             <LayoutGrid className="h-3.5 w-3.5" /> {t("bins.grid")}
           </button>
           <button
+            type="button"
             onClick={() => setView("table")}
             className={`flex cursor-pointer items-center gap-1.5 rounded-lg border-none px-3 py-1.5 text-xs font-semibold transition ${
               view === "table"
@@ -160,17 +200,17 @@ export const BinsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Filter Tabs */}
       <div className="flex flex-wrap gap-2">
         {(["all", "available", "warning", "full", "offline"] as const).map(
           (key) => (
             <button
               key={key}
+              type="button"
               onClick={() => setFilter(key)}
               className={`cursor-pointer rounded-full border-none px-3.5 py-1.5 text-xs font-semibold transition active:scale-[0.97] ${
                 filter === key
                   ? "bg-emerald-700 text-white"
-                  : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-[#1E293B] dark:text-slate-300"
+                  : "bg-white text-slate-600 hover:bg-slate-50 dark:bg-[#1E293B] dark:text-slate-300"
               }`}
             >
               {filterLabel(key)} ({counts[key]})
@@ -192,18 +232,22 @@ export const BinsPage: React.FC = () => {
         </div>
       )}
 
-      {/* Grid View */}
       {view === "grid" && filtered.length > 0 && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {filtered.map((bin, i) => {
             const cfg = statusConfig[bin.status];
+            const reporting = navigatingId === bin.id;
             return (
               <motion.div
                 key={bin.id}
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.03 }}
-                whileHover={{ y: -4, scale: 1.015 }}
+                transition={{
+                  ...cardHover.transition,
+                  delay: Math.min(i * 0.03, 0.24),
+                }}
+                whileHover={cardHover.whileHover}
+                whileTap={cardHover.whileTap}
                 className={`flex flex-col justify-between rounded-2xl border ${cfg.border} bg-white p-4 shadow-sm dark:bg-[#1E293B]`}
               >
                 <div>
@@ -242,7 +286,7 @@ export const BinsPage: React.FC = () => {
                       {bin.fill !== null && (
                         <div
                           className={`h-full rounded-full transition-all duration-500 ${cfg.bar}`}
-                          style={{ width: `${bin.fill}%` }}
+                          style={{ width: `${Math.min(100, bin.fill)}%` }}
                         />
                       )}
                     </div>
@@ -260,21 +304,33 @@ export const BinsPage: React.FC = () => {
                     </span>
                   </div>
                 </div>
+
                 <div className="mt-4 flex flex-col gap-2">
-                  <button
-                    onClick={() => navigate(`/owner/bins/${bin.id}`)}
-                    className="w-full cursor-pointer rounded-xl border-none bg-emerald-700 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-800 active:scale-[0.98] dark:bg-emerald-600"
+                  <motion.button
+                    type="button"
+                    whileTap={{ scale: 0.97 }}
+                    transition={{ duration: 0.15 }}
+                    onClick={() => goDetails(bin.id)}
+                    className="w-full cursor-pointer rounded-xl border-none bg-emerald-700 py-2 text-xs font-semibold text-white shadow-sm transition-colors duration-200 hover:bg-emerald-800 dark:bg-emerald-600"
                   >
                     {t("bins.viewDetails")}
-                  </button>
-                  <button
-                    onClick={() =>
-                      navigate(`/owner/maintenance?binId=${bin.id}`)
-                    }
-                    className="w-full cursor-pointer rounded-xl border border-slate-200 bg-transparent py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                  </motion.button>
+
+                  <motion.button
+                    type="button"
+                    whileTap={{ scale: 0.97 }}
+                    transition={{ duration: 0.15 }}
+                    disabled={reporting}
+                    onClick={() => goReportIssue(bin.id)}
+                    className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-transparent py-2 text-xs font-medium text-slate-600 transition-all duration-200 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800 disabled:cursor-wait disabled:opacity-70 dark:border-slate-700 dark:text-slate-300 dark:hover:border-emerald-700 dark:hover:bg-emerald-950/30 dark:hover:text-emerald-300"
                   >
+                    {reporting ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Wrench className="h-3.5 w-3.5" />
+                    )}
                     {t("bins.reportIssue", { defaultValue: "Report Issue" })}
-                  </button>
+                  </motion.button>
                 </div>
               </motion.div>
             );
@@ -282,7 +338,6 @@ export const BinsPage: React.FC = () => {
         </div>
       )}
 
-      {/* Table View */}
       {view === "table" && filtered.length > 0 && (
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-[#1E293B]">
           <div className="overflow-x-auto">
@@ -315,10 +370,11 @@ export const BinsPage: React.FC = () => {
               <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
                 {filtered.map((bin) => {
                   const cfg = statusConfig[bin.status];
+                  const reporting = navigatingId === bin.id;
                   return (
                     <tr
                       key={bin.id}
-                      className="transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/40"
+                      className="transition-colors duration-150 hover:bg-slate-50 dark:hover:bg-slate-800/40"
                     >
                       <td className="px-4 py-3 font-semibold text-slate-800 dark:text-slate-100">
                         {bin.name}
@@ -340,7 +396,11 @@ export const BinsPage: React.FC = () => {
                         {bin.fill !== null ? `${bin.fill}%` : t("common.na")}
                       </td>
                       <td
-                        className={`px-4 py-3 font-semibold ${bin.battery !== null && bin.battery < 30 ? "text-rose-600" : ""}`}
+                        className={`px-4 py-3 font-semibold ${
+                          bin.battery !== null && bin.battery < 30
+                            ? "text-rose-600"
+                            : ""
+                        }`}
                       >
                         {bin.battery !== null
                           ? `${bin.battery}%`
@@ -349,14 +409,32 @@ export const BinsPage: React.FC = () => {
                       <td className="px-4 py-3 text-slate-500">
                         {bin.lastUpdated}
                       </td>
-                      <td className="flex items-center gap-2 px-4 py-3">
-                        <button
-                          onClick={() => navigate(`/owner/bins/${bin.id}`)}
-                          aria-label={t("bins.viewDetails")}
-                          className="cursor-pointer rounded-lg border-none bg-transparent p-1.5 text-slate-500 transition hover:bg-slate-100 dark:hover:bg-slate-700"
-                        >
-                          <Eye className="h-4 w-4" />
-                        </button>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => goDetails(bin.id)}
+                            aria-label={t("bins.viewDetails")}
+                            className="cursor-pointer rounded-lg border-none bg-transparent p-1.5 text-slate-500 transition duration-150 hover:bg-slate-100 hover:text-emerald-600 dark:hover:bg-slate-700"
+                          >
+                            <Eye className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={reporting}
+                            onClick={() => goReportIssue(bin.id)}
+                            aria-label={t("bins.reportIssue", {
+                              defaultValue: "Report Issue",
+                            })}
+                            className="cursor-pointer rounded-lg border-none bg-transparent p-1.5 text-slate-500 transition duration-150 hover:bg-emerald-50 hover:text-emerald-700 disabled:opacity-60 dark:hover:bg-emerald-950/30"
+                          >
+                            {reporting ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <Wrench className="h-4 w-4" />
+                            )}
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );

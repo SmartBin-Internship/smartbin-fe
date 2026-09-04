@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
@@ -14,9 +14,25 @@ import {
   Layers,
   Activity,
   WifiOff,
+  RefreshCw,
+  Copy,
+  Check,
+  Wrench,
+  Bell,
 } from "lucide-react";
 import { binService, toBinCard } from "../../../services/bin.service";
+import { alertService } from "../../../services/alert.service";
 import type { SmartBin, BinCard } from "../../../types/bin";
+import { OSMMap } from "../../../components/map/OSMMap";
+
+interface BinAlertRow {
+  id: string;
+  binId: string;
+  type: string;
+  message: string;
+  triggeredAt: string;
+  isResolved?: boolean;
+}
 
 const statusConfig = {
   available: {
@@ -62,49 +78,120 @@ const statusConfig = {
 } as const;
 
 export const BinDetailsPage: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const [raw, setRaw] = useState<SmartBin | null>(null);
   const [bin, setBin] = useState<BinCard | null>(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  /** Fatal only when no bin has loaded yet */
   const [error, setError] = useState("");
+  /** Soft error for refresh failures while keeping cached bin */
+  const [refreshError, setRefreshError] = useState("");
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [recentAlerts, setRecentAlerts] = useState<BinAlertRow[]>([]);
+  const [alertsLoading, setAlertsLoading] = useState(false);
+  const [alertsError, setAlertsError] = useState("");
+
+  const loadBin = useCallback(
+    async (signal?: AbortSignal, isRefresh = false) => {
+      if (!id) return;
+      try {
+        if (isRefresh) {
+          setRefreshing(true);
+          setRefreshError("");
+        } else {
+          setLoading(true);
+          setError("");
+        }
+        const data = await binService.getById(id, signal);
+        setRaw(data);
+        setBin(toBinCard(data));
+        setRefreshError("");
+        setError("");
+      } catch (err: any) {
+        if (err?.name === "CanceledError" || err?.code === "ERR_CANCELED") {
+          return;
+        }
+        const msg = err.message || t("binDetails.binNotFound");
+        if (isRefresh) {
+          // Keep existing bin; show soft banner only
+          setRefreshError(msg);
+        } else {
+          setError(msg);
+          setRaw(null);
+          setBin(null);
+        }
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [id, t],
+  );
+
+  const loadAlerts = useCallback(async () => {
+    if (!id) return;
+    setAlertsLoading(true);
+    setAlertsError("");
+    try {
+      const all = await alertService.getUnresolved();
+      const forBin = (all as BinAlertRow[])
+        .filter((a) => a.binId === id)
+        .sort(
+          (a, b) =>
+            new Date(b.triggeredAt).getTime() -
+            new Date(a.triggeredAt).getTime(),
+        )
+        .slice(0, 3);
+      setRecentAlerts(forBin);
+      setAlertsError("");
+    } catch {
+      // Do not clear previous alerts — show error instead of false empty
+      setAlertsError(
+        t("binDetails.alertsLoadFailed", {
+          defaultValue: "Could not load alerts. Pull to refresh.",
+        }),
+      );
+    } finally {
+      setAlertsLoading(false);
+    }
+  }, [id, t]);
 
   useEffect(() => {
     if (!id) return;
-
     const controller = new AbortController();
-    let active = true;
+    void loadBin(controller.signal);
+    void loadAlerts();
+    return () => controller.abort();
+  }, [id, loadBin, loadAlerts]);
 
-    const load = async () => {
-      try {
-        setLoading(true);
-        setError("");
-        const data = await binService.getById(id, controller.signal);
-        if (!active) return;
-        setRaw(data);
-        setBin(toBinCard(data));
-      } catch (err: any) {
-        if (
-          !active ||
-          err?.name === "CanceledError" ||
-          err?.code === "ERR_CANCELED"
-        ) {
-          return;
-        }
-        setError(err.message || t("binDetails.binNotFound"));
-        setRaw(null);
-        setBin(null);
-      } finally {
-        if (active) setLoading(false);
-      }
-    };
+  const handleRefresh = async () => {
+    await Promise.all([loadBin(undefined, true), loadAlerts()]);
+  };
 
-    void load();
-    return () => {
-      active = false;
-      controller.abort();
-    };
-  }, [id, t]);
+  const copyText = async (key: string, value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedKey(key);
+      setTimeout(() => setCopiedKey(null), 1500);
+    } catch {
+      // ignore
+    }
+  };
+
+  const formatAlertTime = (iso: string) => {
+    try {
+      return new Date(iso).toLocaleString(i18n.language, {
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+    } catch {
+      return iso;
+    }
+  };
 
   if (loading) {
     return (
@@ -115,7 +202,8 @@ export const BinDetailsPage: React.FC = () => {
     );
   }
 
-  if (error || !bin || !raw) {
+  // Fatal only when we never loaded a bin
+  if ((error && !bin) || !bin || !raw) {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-center">
         <p className="m-0 text-slate-500 dark:text-slate-400">
@@ -143,6 +231,14 @@ export const BinDetailsPage: React.FC = () => {
           ? "binDetails.batteryLabel.fair"
           : "binDetails.batteryLabel.good";
 
+  const hasCoords = bin.latitude != null && bin.longitude != null;
+
+  const showReportIssue =
+    bin.status === "full" ||
+    bin.status === "offline" ||
+    bin.status === "warning" ||
+    (bin.battery !== null && bin.battery < 30);
+
   return (
     <motion.div
       className="space-y-6 text-left"
@@ -150,7 +246,7 @@ export const BinDetailsPage: React.FC = () => {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.28, ease: "easeOut" }}
     >
-      <div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           to="/owner/bins"
           className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50 hover:text-emerald-600 dark:border-slate-700 dark:bg-[#1E293B] dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-emerald-400"
@@ -158,7 +254,49 @@ export const BinDetailsPage: React.FC = () => {
           <ArrowLeft className="h-4 w-4" />
           <span>{t("binDetails.myBins")}</span>
         </Link>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void handleRefresh()}
+            disabled={refreshing}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-[#1E293B] dark:text-slate-300 dark:hover:bg-slate-800"
+          >
+            <RefreshCw
+              className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
+            />
+            {t("common.refresh", { defaultValue: "Refresh" })}
+          </button>
+
+          {showReportIssue && (
+            <Link
+              to={`/owner/maintenance?binId=${encodeURIComponent(bin.id)}`}
+              className="inline-flex items-center gap-1.5 rounded-xl border-none bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-800"
+            >
+              <Wrench className="h-3.5 w-3.5" />
+              {t("maintenance.reportIssue")}
+            </Link>
+          )}
+        </div>
       </div>
+
+      {refreshError && (
+        <div className="flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
+          <span>
+            {t("binDetails.refreshFailed", {
+              defaultValue: "Refresh failed. Showing last loaded data.",
+            })}{" "}
+            {refreshError}
+          </span>
+          <button
+            type="button"
+            onClick={() => void handleRefresh()}
+            className="cursor-pointer border-none bg-transparent text-xs font-semibold underline"
+          >
+            {t("common.retry")}
+          </button>
+        </div>
+      )}
 
       <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:flex-row sm:items-center sm:justify-between dark:border-slate-700 dark:bg-[#1E293B]">
         <div>
@@ -305,84 +443,180 @@ export const BinDetailsPage: React.FC = () => {
         ))}
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-          whileHover={{ y: -2 }}
-          className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-700 dark:bg-[#1E293B]"
-        >
-          <h3 className="m-0 mb-4 flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-slate-100">
-            <MapPin className="h-4 w-4 text-emerald-600" />
-            {t("binDetails.location")}
-          </h3>
-          <div className="rounded-xl bg-slate-50 p-3.5 text-xs dark:bg-slate-800/40">
-            <p className="m-0 font-bold text-slate-800 dark:text-slate-100">
-              {bin.location}
-            </p>
-            {bin.latitude != null && bin.longitude != null ? (
-              <p className="m-0 mt-1 font-mono text-slate-500 dark:text-slate-400">
-                Lat: {bin.latitude.toFixed(5)} • Long:{" "}
-                {bin.longitude.toFixed(5)}
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.2 }}
+        whileHover={{ y: -2 }}
+        className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-700 dark:bg-[#1E293B]"
+      >
+        <h3 className="m-0 mb-4 flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-slate-100">
+          <Cpu className="h-4 w-4 text-emerald-600" />
+          {t("binDetails.hardware")}
+        </h3>
+        <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            {
+              key: "eui",
+              label: t("binDetails.deviceEui"),
+              value: raw.deviceEui,
+            },
+            { key: "id", label: t("binDetails.binId"), value: raw.id },
+            {
+              key: "created",
+              label: t("binDetails.created"),
+              value: new Date(raw.createdAt).toLocaleDateString(),
+              copy: false,
+            },
+            {
+              key: "updated",
+              label: t("binDetails.lastUpdated"),
+              value: bin.lastUpdated,
+              copy: false,
+            },
+          ].map((item) => (
+            <div
+              key={item.key}
+              className="rounded-xl bg-slate-50 p-2.5 dark:bg-slate-800/40"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <p className="m-0 text-[10px] font-bold uppercase text-slate-400">
+                  {item.label}
+                </p>
+                {item.copy !== false && (
+                  <button
+                    type="button"
+                    onClick={() => void copyText(item.key, item.value)}
+                    className="cursor-pointer rounded border-none bg-transparent p-0.5 text-slate-400 transition hover:text-emerald-600"
+                    title={t("common.copy", { defaultValue: "Copy" })}
+                  >
+                    {copiedKey === item.key ? (
+                      <Check className="h-3.5 w-3.5 text-emerald-600" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" />
+                    )}
+                  </button>
+                )}
+              </div>
+              <p className="m-0 mt-0.5 break-all font-mono font-bold text-slate-800 dark:text-slate-100">
+                {item.value}
               </p>
-            ) : (
-              <p className="m-0 mt-1 text-slate-400">
-                {t("binDetails.gpsUnavailable", {
-                  defaultValue: "GPS coordinates unavailable",
-                })}
-              </p>
-            )}
-          </div>
-        </motion.div>
+            </div>
+          ))}
+        </div>
+      </motion.div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.25 }}
-          whileHover={{ y: -2 }}
-          className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-700 dark:bg-[#1E293B]"
-        >
-          <h3 className="m-0 mb-4 flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-slate-100">
-            <Cpu className="h-4 w-4 text-emerald-600" />
-            {t("binDetails.hardware")}
-          </h3>
-          <div className="grid grid-cols-2 gap-3 text-xs">
-            <div className="rounded-xl bg-slate-50 p-2.5 dark:bg-slate-800/40">
-              <p className="m-0 text-[10px] font-bold uppercase text-slate-400">
-                {t("binDetails.deviceEui")}
-              </p>
-              <p className="m-0 mt-0.5 break-all font-mono font-bold text-slate-800 dark:text-slate-100">
-                {raw.deviceEui}
-              </p>
-            </div>
-            <div className="rounded-xl bg-slate-50 p-2.5 dark:bg-slate-800/40">
-              <p className="m-0 text-[10px] font-bold uppercase text-slate-400">
-                {t("binDetails.binId")}
-              </p>
-              <p className="m-0 mt-0.5 break-all font-mono font-bold text-slate-800 dark:text-slate-100">
-                {raw.id}
-              </p>
-            </div>
-            <div className="rounded-xl bg-slate-50 p-2.5 dark:bg-slate-800/40">
-              <p className="m-0 text-[10px] font-bold uppercase text-slate-400">
-                {t("binDetails.created")}
-              </p>
-              <p className="m-0 mt-0.5 font-bold text-slate-800 dark:text-slate-100">
-                {new Date(raw.createdAt).toLocaleDateString()}
-              </p>
-            </div>
-            <div className="rounded-xl bg-slate-50 p-2.5 dark:bg-slate-800/40">
-              <p className="m-0 text-[10px] font-bold uppercase text-slate-400">
-                {t("binDetails.lastUpdated")}
-              </p>
-              <p className="m-0 mt-0.5 font-bold text-slate-800 dark:text-slate-100">
-                {bin.lastUpdated}
-              </p>
-            </div>
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.25 }}
+        whileHover={{ y: -2 }}
+        className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-700 dark:bg-[#1E293B]"
+      >
+        <h3 className="m-0 mb-4 flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-slate-100">
+          <MapPin className="h-4 w-4 text-emerald-600" />
+          {t("binDetails.location")}
+        </h3>
+
+        <div className="mb-4 rounded-xl bg-slate-50 p-3.5 text-xs dark:bg-slate-800/40">
+          <p className="m-0 font-bold text-slate-800 dark:text-slate-100">
+            {bin.location}
+          </p>
+          {hasCoords ? (
+            <p className="m-0 mt-1 font-mono text-slate-500 dark:text-slate-400">
+              Lat: {bin.latitude!.toFixed(5)} • Long:{" "}
+              {bin.longitude!.toFixed(5)}
+            </p>
+          ) : (
+            <p className="m-0 mt-1 text-slate-400">
+              {t("binDetails.gpsUnavailable", {
+                defaultValue: "GPS coordinates unavailable",
+              })}
+            </p>
+          )}
+        </div>
+
+        {hasCoords ? (
+          <div className="h-[280px] w-full overflow-hidden rounded-xl sm:h-[320px]">
+            <OSMMap bins={[bin]} />
           </div>
-        </motion.div>
-      </div>
+        ) : (
+          <div className="flex h-[160px] items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50 text-xs text-slate-400 dark:border-slate-600 dark:bg-slate-800/40">
+            {t("binDetails.mapUnavailable", {
+              defaultValue: "Map unavailable — no GPS coordinates",
+            })}
+          </div>
+        )}
+      </motion.div>
+
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.3 }}
+        className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-700 dark:bg-[#1E293B]"
+      >
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <h3 className="m-0 flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-slate-100">
+            <Bell className="h-4 w-4 text-emerald-600" />
+            {t("binDetails.recentAlerts", {
+              defaultValue: "Recent alerts",
+            })}
+          </h3>
+          <Link
+            to="/owner/alerts"
+            className="text-[11px] font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+          >
+            {t("common.viewAll", { defaultValue: "View all" })}
+          </Link>
+        </div>
+
+        {alertsLoading && recentAlerts.length === 0 ? (
+          <div className="flex items-center gap-2 py-6 text-xs text-slate-500">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            {t("common.loading")}
+          </div>
+        ) : alertsError ? (
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
+            <span>{alertsError}</span>
+            <button
+              type="button"
+              onClick={() => void loadAlerts()}
+              className="cursor-pointer border-none bg-transparent font-semibold underline"
+            >
+              {t("common.retry")}
+            </button>
+          </div>
+        ) : recentAlerts.length === 0 ? (
+          <p className="m-0 py-4 text-center text-xs text-slate-400">
+            {t("binDetails.noRecentAlerts", {
+              defaultValue: "No active alerts for this bin.",
+            })}
+          </p>
+        ) : (
+          <ul className="m-0 list-none space-y-2 p-0">
+            {recentAlerts.map((a) => (
+              <li
+                key={a.id}
+                className="rounded-xl border border-slate-100 bg-slate-50/80 px-3.5 py-3 dark:border-slate-700 dark:bg-slate-800/40"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="m-0 text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                      {a.type.replace(/_/g, " ")}
+                    </p>
+                    <p className="m-0 mt-0.5 text-xs font-medium text-slate-800 dark:text-slate-100">
+                      {a.message}
+                    </p>
+                  </div>
+                  <span className="shrink-0 text-[11px] text-slate-400">
+                    {formatAlertTime(a.triggeredAt)}
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </motion.div>
 
       {raw.status === null && (
         <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-500 dark:border-slate-700 dark:bg-slate-800/40">
