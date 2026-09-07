@@ -1,4 +1,4 @@
-import type { Product } from "../../../mock/products";
+import type { Product } from "../../../types/cms";
 
 type ProductDetailSummaryProps = {
   product: Product;
@@ -36,7 +36,7 @@ export default function ProductDetailSummary({
               Release
             </p>
             <p className="mt-3 text-lg text-slate-700 dark:text-slate-300">
-              {product.releaseDate}
+              {product.releaseDate || "—"}
             </p>
           </div>
         </div>

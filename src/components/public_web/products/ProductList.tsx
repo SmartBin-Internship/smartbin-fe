@@ -1,5 +1,5 @@
 import ProductCard from "./ProductCard";
-import type { Product } from "../../../mock/products";
+import type { Product } from "../../../types/cms";
 
 type ProductListProps = {
   products: Product[];

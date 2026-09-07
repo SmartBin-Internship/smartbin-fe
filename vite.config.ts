@@ -26,7 +26,6 @@ export default defineConfig({
         'src/test/**',
         '**/*.d.ts',
         '**/node_modules/**',
-        'src/services/cms.service.ts',
         'src/services/owner.service.ts',
         'src/services/sensor.service.ts',
         'src/services/websocket.service.ts',

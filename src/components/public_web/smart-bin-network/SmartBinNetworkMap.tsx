@@ -130,7 +130,13 @@ export function SmartBinNetworkMap({
 
           <MapAutoPan bins={bins} selectedBin={selectedBin} />
 
+          {/* Bins without coordinates are kept in the textual list but skipped
+              here — placing them at a fallback point would fabricate a location. */}
           {bins.map((bin) => {
+            if (!bin.position) {
+              return null;
+            }
+
             const markerLabel =
               `Smart bin ${bin.id}, ` +
               `${statusLabel[bin.status]} status, ` +
@@ -147,7 +153,7 @@ export function SmartBinNetworkMap({
             return (
               <Marker
                 key={bin.id}
-                position={bin.position ?? center}
+                position={bin.position}
                 icon={icon}
                 title={markerLabel}
                 eventHandlers={{
@@ -185,7 +191,7 @@ export function SmartBinNetworkMap({
                     <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
                       <span className="inline-flex items-center gap-1">
                         <Battery className="h-3.5 w-3.5" />
-                        {bin.battery}%
+                        {bin.battery !== null ? `${bin.battery}%` : "—"}
                       </span>
 
                       <span className="inline-flex items-center gap-1">

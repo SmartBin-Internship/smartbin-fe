@@ -1,7 +1,9 @@
 import { ArrowRight, ChevronDown, HelpCircle } from "lucide-react";
 import { Link } from "react-router-dom";
+import { cmsService } from "../../../services/cms.service";
+import { useAsync } from "../../../hooks/useAsync";
 
-const questions = [
+const fallbackQuestions = [
   {
     question: "What is a Smart Bin?",
     answer:
@@ -20,6 +22,18 @@ const questions = [
 ];
 
 export default function HomeFAQ() {
+  const { data } = useAsync(
+    (signal) => cmsService.getFaqs(undefined, signal),
+    [],
+  );
+
+  const questions =
+    data && data.length > 0
+      ? data
+          .slice(0, 3)
+          .map((faq) => ({ question: faq.question, answer: faq.answer }))
+      : fallbackQuestions;
+
   return (
     <section className="mt-10 rounded-[2rem] border border-slate-200 bg-gradient-to-br from-white via-slate-50 to-cyan-50 px-6 py-10 shadow-sm sm:px-8 lg:px-12 dark:border-slate-700 dark:from-slate-900 dark:via-slate-900 dark:to-slate-800">
       <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">

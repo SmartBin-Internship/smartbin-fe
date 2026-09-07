@@ -5,7 +5,7 @@ export interface Bin {
   location: string;
   status: BinStatus;
   fill: number | null;
-  battery: number;
+  battery: number | null;
   lastUpdated: string;
   actionRequired?: boolean;
   position?: [number, number];

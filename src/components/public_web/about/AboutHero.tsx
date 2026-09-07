@@ -3,9 +3,20 @@ import { Link } from "react-router-dom";
 
 type AboutHeroProps = {
   bannerImage: string;
+  heading?: string;
+  body?: string;
 };
 
-export default function AboutHero({ bannerImage }: AboutHeroProps) {
+const DEFAULT_HEADING =
+  "Building smarter and cleaner cities with connected waste intelligence";
+const DEFAULT_BODY =
+  "SmartBin brings sensors, live data, and actionable insights together so teams can monitor waste more effectively and respond faster.";
+
+export default function AboutHero({
+  bannerImage,
+  heading = DEFAULT_HEADING,
+  body = DEFAULT_BODY,
+}: AboutHeroProps) {
   return (
     <section className="relative overflow-hidden rounded-[2rem] border border-slate-200/80 bg-gradient-to-br from-sky-50 via-white to-cyan-50 p-8 text-slate-900 shadow-[0_25px_80px_-35px_rgba(2,132,199,0.35)] sm:p-10 lg:p-12 dark:border-slate-700 dark:from-slate-950 dark:via-slate-900 dark:to-slate-800 dark:text-slate-100 dark:shadow-slate-900/20">
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,_rgba(56,189,248,0.25),_transparent_38%),radial-gradient(circle_at_bottom_right,_rgba(16,185,129,0.22),_transparent_30%)]" />
@@ -15,12 +26,10 @@ export default function AboutHero({ bannerImage }: AboutHeroProps) {
             <Sparkles size={16} /> Smart city innovation
           </div>
           <h1 className="mt-5 text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">
-            Building smarter and cleaner cities with connected waste
-            intelligence
+            {heading}
           </h1>
           <p className="mt-5 max-w-xl text-base leading-8 text-slate-600 sm:text-lg dark:text-slate-300">
-            SmartBin brings sensors, live data, and actionable insights together
-            so teams can monitor waste more effectively and respond faster.
+            {body}
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link

@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { Search, MapPin, Battery, Clock, AlertTriangle, X } from "lucide-react";
-import { mockBins, type BinStatus } from "../../../mock/bins";
+import type { BinStatus } from "../../../mock/bins";
 import { SmartBinNetworkMap } from "../../../components/public_web/smart-bin-network/SmartBinNetworkMap";
+import { publicBinService } from "../../../services/public-bin.service";
+import { useAsync } from "../../../hooks/useAsync";
+import { usePageContent } from "../../../hooks/usePageContent";
 
 const statusConfig: Record<
   BinStatus,
@@ -49,17 +52,31 @@ export function LiveMap() {
     useState<(typeof filterOptions)[number]>("all");
   const [selectedBinId, setSelectedBinId] = useState<string | null>(null);
 
+  const {
+    data: bins,
+    loading,
+    error,
+  } = useAsync((signal) => publicBinService.getPublicBins(signal), []);
+
+  const { getSection } = usePageContent("livemap");
+  const header = getSection("header", {
+    heading: "Live status for all connected bins",
+    body: "Tap a marker, list card, or filter to focus on a bin.",
+  });
+
+  const allBins = useMemo(() => bins ?? [], [bins]);
+
   const queryMatchedBins = useMemo(() => {
     const normalized = query.toLowerCase().trim();
 
-    return mockBins.filter((bin) => {
+    return allBins.filter((bin) => {
       const matchesQuery =
         normalized === "" ||
         bin.id.toLowerCase().includes(normalized) ||
         bin.location.toLowerCase().includes(normalized);
       return matchesQuery;
     });
-  }, [query]);
+  }, [allBins, query]);
 
   const counts = useMemo(
     () => ({
@@ -111,10 +128,10 @@ export function LiveMap() {
             Smart Bin Network
           </p>
           <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-950 dark:text-slate-100 sm:text-3xl">
-            Live status for all connected bins
+            {header.heading}
           </h1>
           <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-400">
-            Tap a marker, list card, or filter to focus on a bin.
+            {header.body}
           </p>
         </div>
 
@@ -212,7 +229,9 @@ export function LiveMap() {
                 </div>
                 <div className="rounded-xl bg-white p-3 dark:bg-slate-900">
                   <p className="text-lg font-bold text-slate-950 dark:text-slate-100">
-                    {selectedBin.battery}%
+                    {selectedBin.battery !== null
+                      ? `${selectedBin.battery}%`
+                      : "—"}
                   </p>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
                     Battery
@@ -258,7 +277,16 @@ export function LiveMap() {
             </div>
 
             <div className="mt-3 max-h-[560px] space-y-2 overflow-y-auto pr-1">
-              {filteredBins.length === 0 ? (
+              {loading ? (
+                <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-5 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+                  Loading connected bins…
+                </div>
+              ) : error ? (
+                <div className="rounded-xl border border-dashed border-rose-300 bg-rose-50 p-5 text-sm text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300">
+                  Unable to load the bin network right now. Please try again
+                  later.
+                </div>
+              ) : filteredBins.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-5 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
                   No bins match this search. Try a different location or status
                   filter.
@@ -294,7 +322,7 @@ export function LiveMap() {
                     <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
                       <span className="flex items-center gap-1">
                         <Battery className="h-3.5 w-3.5" />
-                        {bin.battery}%
+                        {bin.battery !== null ? `${bin.battery}%` : "—"}
                       </span>
                       <span className="flex items-center gap-1">
                         <MapPin className="h-3.5 w-3.5" />
