@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import type { Product } from "../../../mock/products";
+import type { Product } from "../../../types/cms";
 
 type ProductRelatedListProps = {
   products: Product[];

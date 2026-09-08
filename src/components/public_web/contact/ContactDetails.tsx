@@ -24,15 +24,28 @@ const details = [
   },
 ];
 
-export default function ContactDetails() {
+type ContactDetailsProps = {
+  heading?: string;
+  intro?: string;
+};
+
+export default function ContactDetails({
+  heading = "Let's build something great together",
+  intro,
+}: ContactDetailsProps) {
   return (
     <div className="rounded-[2rem] border border-slate-200 bg-gradient-to-br from-white via-slate-50 to-cyan-50 p-6 shadow-lg shadow-slate-200/60 sm:p-8 dark:border-slate-700 dark:from-slate-900 dark:via-slate-800 dark:to-slate-700 dark:text-slate-100">
       <p className="text-sm font-semibold uppercase tracking-[0.3em] text-blue-600 dark:text-cyan-300">
         Why Contact Us?
       </p>
       <h2 className="mt-3 text-2xl font-bold tracking-tight text-slate-950 dark:text-white">
-        Let's build something great together
+        {heading}
       </h2>
+      {intro && (
+        <p className="mt-3 whitespace-pre-line text-sm leading-6 text-slate-600 dark:text-slate-300">
+          {intro}
+        </p>
+      )}
 
       <div className="mt-6 grid gap-4">
         {details.map((detail) => {

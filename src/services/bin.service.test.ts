@@ -162,5 +162,109 @@ describe("binService", () => {
       expect(card.battery).toBeNull();
       expect(card.lastUpdated).toBe("—");
     });
+
+    it("should return available when fill is below the warning threshold", () => {
+      const bin: any = {
+        id: "1",
+        name: "Bin 1",
+        locationName: "Location 1",
+        status: {
+          fillLevelPct: 20,
+          batteryPct: 90,
+          recordedAt: new Date().toISOString(),
+          status: "online",
+        },
+        criticalThreshold: 90,
+        warningThreshold: 80,
+      };
+
+      const card = toBinCard(bin);
+      expect(card.status).toBe("available");
+      expect(card.actionRequired).toBe(false);
+    });
+
+    it("should fall back to default thresholds when none are provided", () => {
+      const bin: any = {
+        id: "1",
+        name: "Bin 1",
+        locationName: "Location 1",
+        status: {
+          fillLevelPct: 85,
+          batteryPct: 50,
+          recordedAt: new Date().toISOString(),
+          status: "online",
+        },
+      };
+
+      // 85 >= default warning (80) but < default critical (90)
+      expect(toBinCard(bin).status).toBe("warning");
+    });
+
+    it("should treat an explicit offline api status as offline", () => {
+      const bin: any = {
+        id: "1",
+        name: "Bin 1",
+        locationName: "Location 1",
+        status: {
+          fillLevelPct: 10,
+          batteryPct: 50,
+          recordedAt: new Date().toISOString(),
+          status: "offline",
+        },
+      };
+
+      expect(toBinCard(bin).status).toBe("offline");
+    });
+
+    it("should fall back to bin name when locationName is missing", () => {
+      const bin: any = {
+        id: "1",
+        name: "Bin 1",
+        status: null,
+        latitude: null,
+        longitude: null,
+      };
+
+      const card = toBinCard(bin);
+      expect(card.location).toBe("Bin 1");
+      expect(card.latitude).toBeNull();
+      expect(card.longitude).toBeNull();
+    });
+  });
+
+  describe("formatTimeAgo (via toBinCard.lastUpdated)", () => {
+    const makeBin = (recordedAt: string) =>
+      ({
+        id: "1",
+        name: "Bin 1",
+        locationName: "Location 1",
+        status: {
+          fillLevelPct: 10,
+          batteryPct: 90,
+          recordedAt,
+          status: "online",
+        },
+      }) as any;
+
+    it("formats minutes", () => {
+      const at = new Date(Date.now() - 5 * 60_000).toISOString();
+      expect(toBinCard(makeBin(at)).lastUpdated).toBe("5m ago");
+    });
+
+    it("formats hours", () => {
+      const at = new Date(Date.now() - 3 * 60 * 60_000).toISOString();
+      expect(toBinCard(makeBin(at)).lastUpdated).toBe("3h ago");
+    });
+
+    it("formats days", () => {
+      const at = new Date(Date.now() - 2 * 24 * 60 * 60_000).toISOString();
+      expect(toBinCard(makeBin(at)).lastUpdated).toBe("2d ago");
+    });
+
+    it("formats sub-minute as just now", () => {
+      expect(toBinCard(makeBin(new Date().toISOString())).lastUpdated).toBe(
+        "just now",
+      );
+    });
   });
 });

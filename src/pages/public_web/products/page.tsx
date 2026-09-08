@@ -1,6 +1,8 @@
 import { useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
-import { productCategories, products } from "../../../mock/products";
+import { productCategories } from "../../../types/cms";
+import { cmsService } from "../../../services/cms.service";
+import { useAsync } from "../../../hooks/useAsync";
 import ProductControls from "../../../components/public_web/products/ProductControls";
 import ProductList from "../../../components/public_web/products/ProductList";
 
@@ -14,6 +16,12 @@ function isProductCategory(value: string | null): value is ProductCategory {
 
 export function Products() {
   const [searchParams, setSearchParams] = useSearchParams();
+
+  const {
+    data: products,
+    loading,
+    error,
+  } = useAsync((signal) => cmsService.getProducts(undefined, signal), []);
 
   const query = searchParams.get("q") ?? "";
 
@@ -75,7 +83,7 @@ export function Products() {
   const filteredProducts = useMemo(() => {
     const normalizedQuery = query.toLowerCase().trim();
 
-    return [...products]
+    return [...(products ?? [])]
       .filter((product) => {
         const matchesCategory =
           category === "All" || product.category === category;
@@ -89,12 +97,21 @@ export function Products() {
       })
       .sort((a, b) => {
         const aValue = new Date(a.releaseDate).getTime();
-
         const bValue = new Date(b.releaseDate).getTime();
+
+        const aDated = !Number.isNaN(aValue);
+        const bDated = !Number.isNaN(bValue);
+
+        // Undated products always sort last, in both directions.
+        if (!aDated || !bDated) {
+          if (aDated) return -1;
+          if (bDated) return 1;
+          return 0;
+        }
 
         return sortOrder === "newest" ? bValue - aValue : aValue - bValue;
       });
-  }, [category, query, sortOrder]);
+  }, [category, products, query, sortOrder]);
 
   const currentSearch = searchParams.toString()
     ? `?${searchParams.toString()}`
@@ -126,7 +143,23 @@ export function Products() {
       />
 
       <section className="space-y-6">
-        {filteredProducts.length > 0 ? (
+        {loading ? (
+          <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, index) => (
+              <div
+                key={index}
+                className="h-96 animate-pulse rounded-4xl border border-slate-200 bg-slate-100 dark:border-slate-800 dark:bg-slate-900"
+              />
+            ))}
+          </div>
+        ) : error ? (
+          <div className="rounded-4xl border border-dashed border-rose-300 bg-rose-50 p-12 text-center text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300">
+            <p className="text-lg font-semibold">Unable to load products</p>
+            <p className="mt-2 text-sm">
+              Please check your connection and try again.
+            </p>
+          </div>
+        ) : filteredProducts.length > 0 ? (
           <ProductList
             products={filteredProducts}
             productSearch={currentSearch}

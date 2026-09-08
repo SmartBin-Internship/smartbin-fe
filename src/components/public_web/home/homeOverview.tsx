@@ -29,7 +29,20 @@ const highlights = [
   },
 ];
 
-export default function HomeOverview() {
+type HomeOverviewProps = {
+  heading?: string;
+  body?: string;
+};
+
+const DEFAULT_HEADING =
+  "A connected ecosystem for cleaner, smarter communities";
+const DEFAULT_BODY =
+  "SmartBin brings together live sensor data, intelligent alerts, and actionable reporting so cities and teams can manage waste with confidence.";
+
+export default function HomeOverview({
+  heading = DEFAULT_HEADING,
+  body = DEFAULT_BODY,
+}: HomeOverviewProps) {
   const { theme } = useTheme();
   const isDark = theme === "dark";
 
@@ -47,14 +60,12 @@ export default function HomeOverview() {
           <h2
             className={`mt-3 text-3xl font-bold tracking-tight sm:text-4xl ${isDark ? "text-slate-100" : "text-slate-950"}`}
           >
-            A connected ecosystem for cleaner, smarter communities
+            {heading}
           </h2>
           <p
             className={`mt-4 max-w-2xl text-base leading-7 sm:text-lg ${isDark ? "text-slate-400" : "text-slate-600"}`}
           >
-            SmartBin brings together live sensor data, intelligent alerts, and
-            actionable reporting so cities and teams can manage waste with
-            confidence.
+            {body}
           </p>
           <RouterLink
             to="/about"

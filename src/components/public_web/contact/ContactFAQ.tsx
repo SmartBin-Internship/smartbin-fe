@@ -1,6 +1,8 @@
 import { ChevronDown, HelpCircle } from "lucide-react";
+import { cmsService } from "../../../services/cms.service";
+import { useAsync } from "../../../hooks/useAsync";
 
-const questions = [
+const fallbackQuestions = [
   {
     question: "What is a Smart Bin?",
     answer:
@@ -24,6 +26,16 @@ const questions = [
 ];
 
 export default function ContactFAQ() {
+  const { data } = useAsync(
+    (signal) => cmsService.getFaqs(undefined, signal),
+    [],
+  );
+
+  const questions =
+    data && data.length > 0
+      ? data.map((faq) => ({ question: faq.question, answer: faq.answer }))
+      : fallbackQuestions;
+
   return (
     <section
       id="faqs"

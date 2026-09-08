@@ -12,7 +12,19 @@ const stats = [
   { value: "40%", label: "Less overflow and waste delay" },
 ];
 
-export default function Banner() {
+type BannerProps = {
+  heading?: string;
+  body?: string;
+};
+
+const DEFAULT_HEADING = "Cleaner, smarter flows.";
+const DEFAULT_BODY =
+  "Smart Bin connects every collection point with live monitoring, predictive insights, and efficient service planning for modern cities.";
+
+export default function Banner({
+  heading = DEFAULT_HEADING,
+  body = DEFAULT_BODY,
+}: BannerProps) {
   const [current, setCurrent] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
@@ -75,12 +87,10 @@ export default function Banner() {
                   Smart Bin Management
                 </p>
                 <h1 className="mt-4 max-w-xl text-4xl font-black leading-[0.95] tracking-tight text-white sm:text-5xl lg:text-6xl">
-                  Cleaner, smarter flows.
+                  {heading}
                 </h1>
                 <p className="mt-5 max-w-lg text-base leading-7 text-slate-200 sm:text-lg">
-                  Smart Bin connects every collection point with live
-                  monitoring, predictive insights, and efficient service
-                  planning for modern cities.
+                  {body}
                 </p>
                 <div className="mt-8 flex flex-wrap gap-3">
                   <RouterLink

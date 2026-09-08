@@ -1,6 +1,7 @@
-import { useMemo } from "react";
+import axios from "axios";
 import { Link, Navigate, useLocation, useParams } from "react-router-dom";
-import { getProductById } from "../../../../mock/products";
+import { cmsService } from "../../../../services/cms.service";
+import { useAsync } from "../../../../hooks/useAsync";
 import ProductGallery from "../../../../components/public_web/products/ProductGallery";
 import ProductDetailSummary from "../../../../components/public_web/products/ProductDetailSummary";
 import ProductSpecifications from "../../../../components/public_web/products/ProductSpecifications";
@@ -9,7 +10,62 @@ import ProductInquiryForm from "../../../../components/public_web/products/Produ
 export function ProductDetail() {
   const { id } = useParams();
   const location = useLocation();
-  const product = useMemo(() => getProductById(id), [id]);
+
+  const {
+    data: product,
+    loading,
+    error,
+    reload,
+  } = useAsync((signal) => cmsService.getProduct(id ?? "", signal), [id]);
+
+  if (loading) {
+    return (
+      <div className="space-y-8">
+        <div className="h-4 w-32 animate-pulse rounded bg-slate-200 dark:bg-slate-800" />
+        <div className="grid gap-8 lg:grid-cols-[1.4fr_1fr]">
+          <div className="h-136 animate-pulse rounded-4xl bg-slate-100 dark:bg-slate-900" />
+          <div className="h-96 animate-pulse rounded-4xl bg-slate-100 dark:bg-slate-900" />
+        </div>
+      </div>
+    );
+  }
+
+  // Only a confirmed 404 means the product is gone — send those to the list.
+  // Transient failures (timeout, offline, CORS, 5xx) keep the deep link and
+  // offer an in-place retry so the page recovers when the outage clears.
+  const isNotFound =
+    axios.isAxiosError(error) && error.response?.status === 404;
+
+  if (isNotFound) {
+    return <Navigate to="/products" replace />;
+  }
+
+  if (error) {
+    return (
+      <div className="space-y-8">
+        <Link
+          to={`/products${location.search}`}
+          className="text-sm font-medium text-slate-500 transition hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100"
+        >
+          ← Back to products
+        </Link>
+
+        <div className="rounded-4xl border border-dashed border-rose-300 bg-rose-50 p-12 text-center text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300">
+          <p className="text-lg font-semibold">Unable to load this product</p>
+          <p className="mt-2 text-sm">
+            Please check your connection and try again.
+          </p>
+          <button
+            type="button"
+            onClick={reload}
+            className="mt-6 inline-flex items-center rounded-full border border-rose-300 bg-white px-5 py-2 text-sm font-medium text-rose-700 transition hover:bg-rose-100 dark:border-rose-700 dark:bg-rose-950 dark:text-rose-200 dark:hover:bg-rose-900"
+          >
+            Try again
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (!product) {
     return <Navigate to="/products" replace />;
