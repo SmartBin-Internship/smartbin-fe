@@ -17,10 +17,20 @@ import { motion } from "framer-motion";
 import { useUser } from "../../../contexts/UserContext";
 import { authService } from "../../../services/auth.service";
 import { userService } from "../../../services/user.service";
+import {
+  getNotificationPrefs,
+  setNotificationPrefs,
+  getAutoRefresh,
+  setAutoRefresh as saveAutoRefresh,
+  getRefreshIntervalMinutes,
+  setRefreshIntervalMinutes,
+  type NotificationPrefs,
+} from "../../../utils/ownerPrefs";
 
 export const SettingsPage: React.FC = () => {
   const { t } = useTranslation();
   const { user, updateUser } = useUser();
+  const userId = user?.id ?? null;
 
   const [form, setForm] = useState({
     fullName: "",
@@ -33,19 +43,17 @@ export const SettingsPage: React.FC = () => {
   const [showAvatarUrlInput, setShowAvatarUrlInput] = useState(false);
   const [avatarUrlDraft, setAvatarUrlDraft] = useState("");
 
-  const [notifications, setNotifications] = useState(() => {
-    const saved = localStorage.getItem("notificationPrefs");
-    return saved
-      ? JSON.parse(saved)
-      : { binFull: true, deviceOffline: true, lowBattery: true };
-  });
+  const [notifications, setNotifications] = useState<NotificationPrefs>(() =>
+    getNotificationPrefs(userId),
+  );
 
-  const [autoRefresh, setAutoRefresh] = useState(() => {
-    const saved = localStorage.getItem("autoRefresh");
-    return saved !== null ? saved === "true" : true;
-  });
+  const [autoRefresh, setAutoRefreshState] = useState(() =>
+    getAutoRefresh(userId),
+  );
 
-  const [refreshInterval, setRefreshInterval] = useState("5");
+  const [refreshInterval, setRefreshIntervalState] = useState(() =>
+    String(getRefreshIntervalMinutes(userId)),
+  );
 
   const [password, setPassword] = useState({
     current: "",
@@ -59,24 +67,35 @@ export const SettingsPage: React.FC = () => {
     confirm: false,
   });
 
+  useEffect(() => {
+    setNotifications(getNotificationPrefs(user?.id));
+    setAutoRefreshState(getAutoRefresh(user?.id));
+    setRefreshIntervalState(String(getRefreshIntervalMinutes(user?.id)));
+  }, [user?.id]);
+
   const toggleShowPassword = (field: keyof typeof showPassword) => {
     setShowPassword((prev) => ({ ...prev, [field]: !prev[field] }));
   };
 
-  const toggleNotification = (key: keyof typeof notifications) => {
-    setNotifications((prev: typeof notifications) => {
+  const toggleNotification = (key: keyof NotificationPrefs) => {
+    setNotifications((prev) => {
       const next = { ...prev, [key]: !prev[key] };
-      localStorage.setItem("notificationPrefs", JSON.stringify(next));
+      setNotificationPrefs(next, user?.id);
       return next;
     });
   };
 
   const toggleAutoRefresh = () => {
-    setAutoRefresh((prev) => {
+    setAutoRefreshState((prev) => {
       const next = !prev;
-      localStorage.setItem("autoRefresh", String(next));
+      saveAutoRefresh(next, user?.id);
       return next;
     });
+  };
+
+  const onRefreshIntervalChange = (value: string) => {
+    setRefreshIntervalState(value);
+    setRefreshIntervalMinutes(Number(value), user?.id);
   };
 
   const [saving, setSaving] = useState(false);
@@ -120,9 +139,6 @@ export const SettingsPage: React.FC = () => {
     setShowAvatarUrlInput(false);
   };
 
-  // Resets the form back to the last-saved server values. Also closes the
-  // avatar URL input and clears any leftover success/error banner, so
-  // Discard feels like a clean full undo, not a partial one.
   const resetForm = () => {
     setForm(baselineForm);
     setShowAvatarUrlInput(false);
@@ -189,10 +205,18 @@ export const SettingsPage: React.FC = () => {
   };
 
   const inputClass =
-    "w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition";
+    "w-full rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-800/80 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition";
 
   const disabledInputClass =
     "w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/40 px-3.5 py-2.5 text-sm text-slate-500 dark:text-slate-400 cursor-not-allowed select-none";
+
+  /** Preference row — readable in light + dark */
+  const prefRowClass =
+    "flex items-center justify-between gap-4 rounded-xl border border-slate-200/80 bg-slate-50 p-3 transition hover:bg-slate-100/80 dark:border-slate-600/80 dark:bg-slate-800/50 dark:hover:bg-slate-800/80";
+
+  const prefTitleClass =
+    "m-0 text-xs font-semibold text-slate-800 dark:text-slate-100";
+  const prefDescClass = "m-0 text-[11px] text-slate-500 dark:text-slate-400";
 
   const notificationItems = [
     {
@@ -254,7 +278,7 @@ export const SettingsPage: React.FC = () => {
         transition={{ delay: 0.05 }}
         className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-[#1E293B]"
       >
-        <div className="mb-6 flex items-center justify-between border-b border-slate-100 pb-4 dark:border-slate-800">
+        <div className="mb-6 flex items-center justify-between border-b border-slate-100 pb-4 dark:border-slate-700">
           <div>
             <h2 className="m-0 text-sm font-bold text-slate-800 dark:text-slate-100">
               {t("settings.profileTitle")}
@@ -297,7 +321,7 @@ export const SettingsPage: React.FC = () => {
             </div>
 
             {showAvatarUrlInput ? (
-              <div className="w-full space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-700 dark:bg-slate-800/60">
+              <div className="w-full space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-600 dark:bg-slate-800/60">
                 <div className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 dark:border-slate-600 dark:bg-slate-800">
                   <LinkIcon className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                   <input
@@ -385,7 +409,7 @@ export const SettingsPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="mt-6 flex justify-end gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
+        <div className="mt-6 flex justify-end gap-2 border-t border-slate-100 pt-4 dark:border-slate-700">
           <button
             type="button"
             onClick={resetForm}
@@ -415,7 +439,7 @@ export const SettingsPage: React.FC = () => {
           className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-[#1E293B]"
         >
           <div>
-            <div className="mb-5 border-b border-slate-100 pb-3 dark:border-slate-800">
+            <div className="mb-5 border-b border-slate-100 pb-3 dark:border-slate-700">
               <h2 className="m-0 flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-slate-100">
                 <Bell className="h-4 w-4 text-emerald-600" />
                 {t("settings.notificationsTitle")}
@@ -425,23 +449,17 @@ export const SettingsPage: React.FC = () => {
               </p>
             </div>
 
-            <div className="space-y-4">
+            <div className="space-y-3">
               {notificationItems.map((item) => (
-                <div
-                  key={item.key}
-                  className="flex items-center justify-between gap-4 rounded-xl border border-slate-100 bg-slate-50/50 p-3 transition hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-800/30 dark:hover:bg-slate-800/50"
-                >
-                  <div>
-                    <p className="m-0 text-xs font-semibold text-slate-800 dark:text-slate-100">
-                      {item.label}
-                    </p>
-                    <p className="m-0 text-[11px] text-slate-500 dark:text-slate-400">
-                      {item.desc}
-                    </p>
+                <div key={item.key} className={prefRowClass}>
+                  <div className="min-w-0">
+                    <p className={prefTitleClass}>{item.label}</p>
+                    <p className={prefDescClass}>{item.desc}</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => toggleNotification(item.key)}
+                    aria-pressed={notifications[item.key]}
                     className={`relative h-6 w-11 shrink-0 cursor-pointer rounded-full border-none transition-colors ${
                       notifications[item.key]
                         ? "bg-emerald-600"
@@ -467,7 +485,7 @@ export const SettingsPage: React.FC = () => {
           className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-[#1E293B]"
         >
           <div>
-            <div className="mb-5 border-b border-slate-100 pb-3 dark:border-slate-800">
+            <div className="mb-5 border-b border-slate-100 pb-3 dark:border-slate-700">
               <h2 className="m-0 flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-slate-100">
                 <RefreshCw className="h-4 w-4 text-emerald-600" />
                 {t("settings.dashboardPrefTitle")}
@@ -477,19 +495,20 @@ export const SettingsPage: React.FC = () => {
               </p>
             </div>
 
-            <div className="space-y-4">
-              <div className="flex items-center justify-between gap-4 rounded-xl border border-slate-100 bg-slate-50/50 p-3 transition hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-800/30">
-                <div>
-                  <p className="m-0 text-xs font-semibold text-slate-800 dark:text-slate-100">
+            <div className="space-y-3">
+              <div className={prefRowClass}>
+                <div className="min-w-0">
+                  <p className={prefTitleClass}>
                     {t("settings.autoRefreshData")}
                   </p>
-                  <p className="m-0 text-[11px] text-slate-500 dark:text-slate-400">
+                  <p className={prefDescClass}>
                     {t("settings.autoRefreshDesc")}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={toggleAutoRefresh}
+                  aria-pressed={autoRefresh}
                   className={`relative h-6 w-11 shrink-0 cursor-pointer rounded-full border-none transition-colors ${
                     autoRefresh
                       ? "bg-emerald-600"
@@ -505,14 +524,14 @@ export const SettingsPage: React.FC = () => {
               </div>
 
               {autoRefresh && (
-                <div className="flex items-center justify-between gap-4 rounded-xl border border-slate-100 bg-slate-50/50 p-3 dark:border-slate-800 dark:bg-slate-800/30">
-                  <div>
-                    <p className="m-0 text-xs font-semibold text-slate-800 dark:text-slate-100">
+                <div className={prefRowClass}>
+                  <div className="min-w-0">
+                    <p className={prefTitleClass}>
                       {t("settings.refreshFrequency", {
                         defaultValue: "Refresh frequency",
                       })}
                     </p>
-                    <p className="m-0 text-[11px] text-slate-500 dark:text-slate-400">
+                    <p className={prefDescClass}>
                       {t("settings.refreshFrequencyDesc", {
                         defaultValue: "How often live data updates",
                       })}
@@ -520,8 +539,8 @@ export const SettingsPage: React.FC = () => {
                   </div>
                   <select
                     value={refreshInterval}
-                    onChange={(e) => setRefreshInterval(e.target.value)}
-                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 outline-none transition focus:border-emerald-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                    onChange={(e) => onRefreshIntervalChange(e.target.value)}
+                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 outline-none transition focus:border-emerald-600 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
                   >
                     <option value="1">
                       {t("settings.interval1", { defaultValue: "1 minute" })}
@@ -530,7 +549,9 @@ export const SettingsPage: React.FC = () => {
                       {t("settings.interval5", { defaultValue: "5 minutes" })}
                     </option>
                     <option value="15">
-                      {t("settings.interval15", { defaultValue: "15 minutes" })}
+                      {t("settings.interval15", {
+                        defaultValue: "15 minutes",
+                      })}
                     </option>
                   </select>
                 </div>
@@ -547,7 +568,7 @@ export const SettingsPage: React.FC = () => {
         transition={{ delay: 0.2 }}
         className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-[#1E293B]"
       >
-        <div className="mb-5 border-b border-slate-100 pb-3 dark:border-slate-800">
+        <div className="mb-5 border-b border-slate-100 pb-3 dark:border-slate-700">
           <h2 className="m-0 flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-slate-100">
             <Lock className="h-4 w-4 text-emerald-600" />
             {t("settings.securityTitle")}
@@ -593,7 +614,7 @@ export const SettingsPage: React.FC = () => {
           ))}
         </div>
 
-        <div className="mt-6 flex justify-end border-t border-slate-100 pt-4 dark:border-slate-800">
+        <div className="mt-6 flex justify-end border-t border-slate-100 pt-4 dark:border-slate-700">
           <button
             type="button"
             onClick={handleUpdatePassword}

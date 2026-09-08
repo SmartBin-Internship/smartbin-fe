@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
@@ -17,6 +17,11 @@ import {
 import { OSMMap } from "../../../components/map/OSMMap";
 import { binService } from "../../../services/bin.service";
 import type { BinCard } from "../../../types/bin";
+import {
+  getAutoRefresh,
+  getRefreshIntervalMinutes,
+} from "../../../utils/ownerPrefs";
+import { useUser } from "../../../contexts/UserContext";
 
 const statusConfig = {
   available: {
@@ -70,26 +75,112 @@ const cardHover = {
 export const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const { user } = useUser();
   const [bins, setBins] = useState<BinCard[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [refreshError, setRefreshError] = useState("");
+  const requestIdRef = useRef(0);
+  const inFlightRef = useRef(false);
 
-  const load = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError("");
-      setBins(await binService.getCards());
-    } catch (err: unknown) {
-      setBins([]);
-      setError(err instanceof Error ? err.message : t("dashboard.loadError"));
-    } finally {
-      setLoading(false);
-    }
-  }, [t]);
+  const load = useCallback(
+    async (silent = false) => {
+      if (silent && inFlightRef.current) return;
+
+      const myId = ++requestIdRef.current;
+      inFlightRef.current = true;
+
+      const controller = new AbortController();
+      const timeoutMs = silent ? 20_000 : 30_000;
+      const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
+
+      try {
+        if (!silent) {
+          setLoading(true);
+          setError("");
+          setRefreshError("");
+        }
+
+        const cards = await Promise.race([
+          binService.getCards(),
+          new Promise<never>((_, reject) => {
+            const onAbort = () =>
+              reject(new Error("Dashboard refresh timeout"));
+            controller.signal.addEventListener("abort", onAbort, {
+              once: true,
+            });
+          }),
+        ]);
+
+        if (myId !== requestIdRef.current) return;
+
+        setBins(cards);
+        setRefreshError("");
+        if (!silent) setError("");
+      } catch (err: unknown) {
+        if (myId !== requestIdRef.current) return;
+
+        if (silent) {
+          setRefreshError(
+            t("dashboard.refreshStale", {
+              defaultValue: "Live update failed. Showing last successful data.",
+            }),
+          );
+        } else {
+          setBins([]);
+          setError(
+            err instanceof Error ? err.message : t("dashboard.loadError"),
+          );
+        }
+      } finally {
+        window.clearTimeout(timeoutId);
+        if (myId === requestIdRef.current) {
+          inFlightRef.current = false;
+          setLoading(false);
+        }
+      }
+    },
+    [t],
+  );
 
   useEffect(() => {
-    void load();
+    void load(false);
   }, [load]);
+
+  useEffect(() => {
+    let timer: number | undefined;
+
+    const schedule = () => {
+      if (timer != null) window.clearInterval(timer);
+      timer = undefined;
+      if (!getAutoRefresh(user?.id)) return;
+      const ms = getRefreshIntervalMinutes(user?.id) * 60 * 1000;
+      timer = window.setInterval(() => void load(true), ms);
+    };
+
+    schedule();
+
+    const onPrefs = () => schedule();
+    window.addEventListener("owner-prefs-updated", onPrefs);
+
+    const onStorage = (e: StorageEvent) => {
+      if (!e.key) return;
+      if (
+        e.key.startsWith("autoRefresh") ||
+        e.key.startsWith("refreshInterval") ||
+        e.key.startsWith("notificationPrefs")
+      ) {
+        schedule();
+      }
+    };
+    window.addEventListener("storage", onStorage);
+
+    return () => {
+      if (timer != null) window.clearInterval(timer);
+      window.removeEventListener("owner-prefs-updated", onPrefs);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, [load, user?.id]);
 
   const stats = {
     total: bins.length,
@@ -104,7 +195,6 @@ export const DashboardPage: React.FC = () => {
   );
   const needsAttention = needsAttentionAll.slice(0, MAX_ATTENTION);
   const attentionExtra = Math.max(0, needsAttentionAll.length - MAX_ATTENTION);
-
   const individualBins = bins.slice(0, 4);
 
   return (
@@ -114,7 +204,6 @@ export const DashboardPage: React.FC = () => {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.28, ease: "easeOut" }}
     >
-      {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="m-0 text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-2xl">
@@ -138,7 +227,7 @@ export const DashboardPage: React.FC = () => {
           <span>{error}</span>
           <button
             type="button"
-            onClick={() => void load()}
+            onClick={() => void load(false)}
             className="cursor-pointer border-none bg-transparent text-xs font-semibold underline"
           >
             {t("common.retry")}
@@ -146,7 +235,19 @@ export const DashboardPage: React.FC = () => {
         </div>
       )}
 
-      {/* Stats — all hover */}
+      {refreshError && !error && (
+        <div className="flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
+          <span>{refreshError}</span>
+          <button
+            type="button"
+            onClick={() => void load(false)}
+            className="cursor-pointer border-none bg-transparent font-semibold underline"
+          >
+            {t("common.retry")}
+          </button>
+        </div>
+      )}
+
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 lg:gap-4">
         {[
           {
@@ -196,10 +297,7 @@ export const DashboardPage: React.FC = () => {
               key={s.label}
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{
-                ...cardHover.transition,
-                delay: i * 0.04,
-              }}
+              transition={{ ...cardHover.transition, delay: i * 0.04 }}
               whileHover={cardHover.whileHover}
               whileTap={cardHover.whileTap}
               className={`flex cursor-default items-center justify-between rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm transition ${s.ring} dark:border-slate-700 dark:bg-[#1E293B]`}
@@ -222,7 +320,6 @@ export const DashboardPage: React.FC = () => {
         })}
       </div>
 
-      {/* Map + Needs Attention */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3 lg:items-stretch">
         <div className="relative h-[320px] overflow-hidden rounded-2xl border border-slate-200 shadow-sm dark:border-slate-700 sm:h-[400px] lg:col-span-2 lg:h-auto lg:min-h-[420px]">
           <OSMMap bins={bins} />
@@ -332,7 +429,6 @@ export const DashboardPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Individual Bin Status — all hover */}
       <div>
         <div className="mb-3 flex items-center justify-between">
           <h3 className="m-0 text-sm font-bold text-slate-800 dark:text-slate-100">

@@ -22,6 +22,12 @@ import { alertService } from "../../services/alert.service";
 import type { BinCard } from "../../types/bin";
 import type { Alert } from "../../types/alert";
 import { LanguageSwitcher } from "../common/LanguageSwitcher";
+import {
+  getNotificationPrefs,
+  isAlertTypeEnabled,
+  cleanAlertMessage,
+  extractQuotedBinName,
+} from "../../utils/ownerPrefs";
 
 interface OwnerNavbarProps {
   darkMode: boolean;
@@ -137,6 +143,7 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
 
   const wrapRef = useRef<HTMLDivElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
+  const cachedUnresolvedRef = useRef<Alert[]>([]);
 
   const recentKey = user?.id
     ? `smartbin_recent_searches_${user.id}`
@@ -163,6 +170,13 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
     let inFlight = false;
     let pending = false;
 
+    const applyFilter = (list: Alert[]) => {
+      const prefs = getNotificationPrefs(user?.id);
+      const filtered = list.filter((a) => isAlertTypeEnabled(a.type, prefs));
+      setUnreadCount(filtered.length);
+      setRecentAlerts(filtered.slice(0, 5));
+    };
+
     const fetchUnread = async () => {
       if (inFlight) {
         pending = true;
@@ -182,11 +196,13 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
           ]);
 
           if (cancelled) return;
-          setUnreadCount(unresolved.length);
-          setRecentAlerts(unresolved.slice(0, 5));
+
+          cachedUnresolvedRef.current = unresolved;
+          applyFilter(unresolved);
         } while (pending && !cancelled);
       } catch (err) {
         console.warn("Failed to load alerts for navbar", err);
+        // Keep last successful cache; do not clear the bell on network errors
       } finally {
         inFlight = false;
         if (pending && !cancelled) {
@@ -196,18 +212,27 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
       }
     };
 
-    fetchUnread();
-    const interval = setInterval(fetchUnread, 60_000);
+    void fetchUnread();
+    const interval = setInterval(() => void fetchUnread(), 60_000);
 
-    const onAlertsUpdated = () => fetchUnread();
+    const onAlertsUpdated = () => void fetchUnread();
+
+    // Prefs changed: re-filter cache immediately, then refresh from server
+    const onPrefsUpdated = () => {
+      applyFilter(cachedUnresolvedRef.current);
+      void fetchUnread();
+    };
+
     window.addEventListener("alerts-updated", onAlertsUpdated);
+    window.addEventListener("owner-prefs-updated", onPrefsUpdated);
 
     return () => {
       cancelled = true;
       clearInterval(interval);
       window.removeEventListener("alerts-updated", onAlertsUpdated);
+      window.removeEventListener("owner-prefs-updated", onPrefsUpdated);
     };
-  }, []);
+  }, [user?.id]);
 
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
@@ -408,7 +433,7 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
 
         <button
           onClick={toggleDarkMode}
-          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-none bg-transparent text-slate-500 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white transition"
+          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-none bg-transparent text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
           title={darkMode ? "Light Mode" : "Dark Mode"}
         >
           {darkMode ? (
@@ -436,11 +461,11 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
               </div>
             )}
 
-            <div className="hidden text-left md:block max-w-[120px] lg:max-w-[160px]">
+            <div className="hidden max-w-[120px] text-left md:block lg:max-w-[160px]">
               <p className="m-0 truncate text-xs font-bold leading-tight text-slate-900 dark:text-slate-100">
                 {user?.name || "User"}
               </p>
-              <p className="m-0 truncate text-[11px] font-medium leading-tight capitalize text-slate-500 dark:text-slate-400 mt-0.5">
+              <p className="m-0 mt-0.5 truncate text-[11px] font-medium leading-tight capitalize text-slate-500 dark:text-slate-400">
                 {user?.role || "Role"}
               </p>
             </div>
@@ -449,7 +474,7 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
           <div className="relative" ref={notifRef}>
             <button
               onClick={() => setNotifOpen((prev) => !prev)}
-              className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-none bg-transparent text-slate-500 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white transition"
+              className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-none bg-transparent text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
               title="Alerts"
             >
               <Bell className="h-4 w-4" />
@@ -461,7 +486,7 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
             </button>
 
             {notifOpen && (
-              <div className="absolute right-0 top-full z-50 mt-2 w-80 max-h-96 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-[#1E293B]">
+              <div className="absolute right-0 top-full z-50 mt-2 max-h-96 w-80 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-[#1E293B]">
                 <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-slate-700">
                   <p className="m-0 text-sm font-bold text-slate-800 dark:text-slate-100">
                     Notifications
@@ -483,30 +508,43 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
                   </p>
                 ) : (
                   <div className="py-1">
-                    {recentAlerts.map((alert) => (
-                      <button
-                        key={alert.id}
-                        onClick={() => {
-                          setNotifOpen(false);
-                          navigate("/owner/alerts");
-                        }}
-                        className="flex w-full cursor-pointer flex-col gap-0.5 border-none bg-transparent px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800"
-                      >
-                        <div className="flex items-center justify-between">
-                          <span
-                            className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${getAlertBadgeClass(alert.type)}`}
-                          >
-                            {getAlertLabel(alert.type)}
-                          </span>
-                          <span className="text-[10px] text-slate-400">
-                            {new Date(alert.triggeredAt).toLocaleTimeString()}
-                          </span>
-                        </div>
-                        <p className="m-0 text-xs font-medium text-slate-800 dark:text-slate-100">
-                          {alert.message}
-                        </p>
-                      </button>
-                    ))}
+                    {recentAlerts.map((alert) => {
+                      const binName =
+                        alert.bin?.name?.trim() ||
+                        extractQuotedBinName(alert.message) ||
+                        null;
+                      const text = cleanAlertMessage(alert.message, binName);
+
+                      return (
+                        <button
+                          key={alert.id}
+                          onClick={() => {
+                            setNotifOpen(false);
+                            navigate("/owner/alerts");
+                          }}
+                          className="flex w-full cursor-pointer flex-col gap-0.5 border-none bg-transparent px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span
+                              className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${getAlertBadgeClass(alert.type)}`}
+                            >
+                              {getAlertLabel(alert.type)}
+                            </span>
+                            <span className="shrink-0 text-[10px] text-slate-400">
+                              {new Date(alert.triggeredAt).toLocaleTimeString()}
+                            </span>
+                          </div>
+                          {binName && (
+                            <p className="m-0 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                              {binName}
+                            </p>
+                          )}
+                          <p className="m-0 text-xs font-medium text-slate-800 dark:text-slate-100">
+                            {text}
+                          </p>
+                        </button>
+                      );
+                    })}
                   </div>
                 )}
               </div>
