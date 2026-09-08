@@ -1,7 +1,13 @@
 import { Globe, Mail, Phone, MapPin } from "lucide-react";
 import { Link } from "react-router-dom";
 import saatLogo from "../../assets/images/saat-logo.jpg";
-function FacebookIcon({ className = "", size = 18 }: { className?: string; size?: number }) {
+function FacebookIcon({
+  className = "",
+  size = 18,
+}: {
+  className?: string;
+  size?: number;
+}) {
   return (
     <svg
       aria-hidden="true"
@@ -16,7 +22,13 @@ function FacebookIcon({ className = "", size = 18 }: { className?: string; size?
   );
 }
 
-function TwitterIcon({ className = "", size = 18 }: { className?: string; size?: number }) {
+function TwitterIcon({
+  className = "",
+  size = 18,
+}: {
+  className?: string;
+  size?: number;
+}) {
   return (
     <svg
       aria-hidden="true"
@@ -35,10 +47,8 @@ export default function Footer() {
   return (
     <footer className="bg-white border-t border-gray-200 mt-20">
       <div className="container-custom py-16">
-
         {/* Top Section */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
-
           {/* Brand */}
           <div className="lg:col-span-1">
             <Link to="/" className="flex items-center gap-3 group mb-4">
@@ -50,9 +60,7 @@ export default function Footer() {
                 />
                 <div className="absolute -inset-1 rounded-full bg-primary-500/20 opacity-0 blur group-hover:opacity-100 transition-opacity duration-300" />
               </div>
-              <h2 className="text-2xl font-bold text-gradient">
-                SmartBin
-              </h2>
+              <h2 className="text-2xl font-bold text-gradient">SmartBin</h2>
             </Link>
 
             <p className="text-sm text-gray-600 leading-6">
@@ -95,19 +103,28 @@ export default function Footer() {
 
             <ul className="space-y-3">
               <li>
-                <Link to="/" className="text-sm text-gray-600 hover:text-primary-600 transition-colors">
+                <Link
+                  to="/"
+                  className="text-sm text-gray-600 hover:text-primary-600 transition-colors"
+                >
                   Home
                 </Link>
               </li>
 
               <li>
-                <Link to="/products" className="text-sm text-gray-600 hover:text-primary-600 transition-colors">
+                <Link
+                  to="/products"
+                  className="text-sm text-gray-600 hover:text-primary-600 transition-colors"
+                >
                   Products
                 </Link>
               </li>
 
               <li>
-                <Link to="/live-map" className="text-sm text-gray-600 hover:text-primary-600 transition-colors">
+                <Link
+                  to="/live-map"
+                  className="text-sm text-gray-600 hover:text-primary-600 transition-colors"
+                >
                   Live Map
                 </Link>
               </li>
@@ -122,17 +139,22 @@ export default function Footer() {
 
             <ul className="space-y-3">
               <li>
-                <Link to="/about" className="text-sm text-gray-600 hover:text-primary-600 transition-colors">
+                <Link
+                  to="/about"
+                  className="text-sm text-gray-600 hover:text-primary-600 transition-colors"
+                >
                   About
                 </Link>
               </li>
 
               <li>
-                <Link to="/contact" className="text-sm text-gray-600 hover:text-primary-600 transition-colors">
+                <Link
+                  to="/contact"
+                  className="text-sm text-gray-600 hover:text-primary-600 transition-colors"
+                >
                   Contact
                 </Link>
               </li>
-
             </ul>
           </div>
 
@@ -164,8 +186,8 @@ export default function Footer() {
         {/* Bottom */}
         <div className="mt-12 pt-6 border-t border-gray-200 flex flex-col md:flex-row justify-between items-center text-sm text-gray-500">
           <p className="flex items-center gap-1">
-            © {new Date().getFullYear()} SmartBin Technologies.
-            All rights reserved.
+            © {new Date().getFullYear()} SmartBin Technologies. All rights
+            reserved.
           </p>
 
           <div className="flex items-center gap-2 mt-3 md:mt-0">
