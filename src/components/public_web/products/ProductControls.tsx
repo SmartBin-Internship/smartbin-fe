@@ -1,9 +1,9 @@
 type ProductControlsProps = {
   query: string;
   onQueryChange: (value: string) => void;
-  category: string;
-  categories: readonly string[];
-  onCategoryChange: (value: string) => void;
+  capacity: string;
+  capacities: readonly string[];
+  onCapacityChange: (value: string) => void;
   sortOrder: "newest" | "oldest";
   onSortOrderChange: (value: "newest" | "oldest") => void;
   total: number;
@@ -17,9 +17,9 @@ const SORT_OPTIONS: { value: "newest" | "oldest"; label: string }[] = [
 export default function ProductControls({
   query,
   onQueryChange,
-  category,
-  categories,
-  onCategoryChange,
+  capacity,
+  capacities,
+  onCapacityChange,
   sortOrder,
   onSortOrderChange,
   total,
@@ -53,21 +53,21 @@ export default function ProductControls({
           />
         </label>
 
-        {/* Category */}
+        {/* Capacity */}
         <label className="sm:w-48">
-          <span className="sr-only">Product category</span>
+          <span className="sr-only">Product capacity</span>
           <select
-            value={category}
-            onChange={(event) => onCategoryChange(event.target.value)}
+            value={capacity}
+            onChange={(event) => onCapacityChange(event.target.value)}
             className="w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900 outline-none transition focus:border-blue-500  focus:ring-2 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
           >
-            {categories.map((categoryOption) => (
+            {capacities.map((capacityOption) => (
               <option
-                key={categoryOption}
-                value={categoryOption}
+                key={capacityOption}
+                value={capacityOption}
                 className="dark:bg-slate-950 dark:text-slate-100"
               >
-                {categoryOption}
+                {capacityOption === "All" ? "All capacities" : capacityOption}
               </option>
             ))}
           </select>

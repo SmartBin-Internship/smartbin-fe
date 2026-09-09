@@ -12,7 +12,7 @@ export default function ProductDetailSummary({
       <div className="flex flex-col gap-4">
         <div>
           <p className="text-sm uppercase tracking-[0.32em] text-sky-500 dark:text-cyan-400">
-            {product.category}
+            {product.capacity}
           </p>
           <h1 className="mt-3 text-4xl font-bold text-slate-950 dark:text-slate-100">
             {product.name}

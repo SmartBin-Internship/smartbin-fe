@@ -23,7 +23,7 @@ function respond(data: unknown, success = true) {
 const cmsProduct = {
   id: "p1",
   name: "SmartBin Pro",
-  category: "Smart Bins",
+  capacity: "50L",
   tagline: "AI-guided collection",
   description: "desc",
   price: "$4,200",
@@ -48,12 +48,12 @@ describe("cmsService", () => {
       respond([cmsProduct]);
 
       const result = await cmsService.getProducts({
-        category: "Smart Bins",
+        capacity: "50L",
         sort: "newest",
       });
 
       expect(mockGet).toHaveBeenCalledWith("/public/products", {
-        params: { category: "Smart Bins", sort: "newest" },
+        params: { capacity: "50L", sort: "newest" },
         signal: undefined,
       });
       expect(result[0]).toMatchObject({

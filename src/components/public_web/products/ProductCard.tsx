@@ -21,7 +21,7 @@ export default function ProductCard({ product, search }: ProductCardProps) {
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="text-xs uppercase tracking-[0.32em] text-sky-500 dark:text-cyan-400">
-                {product.category}
+                {product.capacity}
               </p>
               <h2 className="mt-3 text-2xl font-semibold text-slate-950 dark:text-slate-100">
                 {product.name}
