@@ -1,16 +1,18 @@
 import { useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
-import { productCategories } from "../../../types/cms";
+import { productCapacities } from "../../../types/cms";
 import { cmsService } from "../../../services/cms.service";
 import { useAsync } from "../../../hooks/useAsync";
 import ProductControls from "../../../components/public_web/products/ProductControls";
 import ProductList from "../../../components/public_web/products/ProductList";
 
-type ProductCategory = (typeof productCategories)[number];
+type ProductCapacityFilter = (typeof productCapacities)[number];
 
-function isProductCategory(value: string | null): value is ProductCategory {
+function isProductCapacity(
+  value: string | null,
+): value is ProductCapacityFilter {
   return (
-    value !== null && (productCategories as readonly string[]).includes(value)
+    value !== null && (productCapacities as readonly string[]).includes(value)
   );
 }
 
@@ -26,21 +28,21 @@ export function Products() {
   const query = searchParams.get("q") ?? "";
 
   /*
-   * Validate category from URL.
+   * Validate capacity from URL.
    *
-   * Invalid values such as ?category=Unknown
+   * Invalid values such as ?capacity=Unknown
    * safely fall back to "All".
    */
-  const categoryParam = searchParams.get("category");
+  const capacityParam = searchParams.get("capacity");
 
-  const category: ProductCategory = isProductCategory(categoryParam)
-    ? categoryParam
+  const capacity: ProductCapacityFilter = isProductCapacity(capacityParam)
+    ? capacityParam
     : "All";
 
   const sortOrder = searchParams.get("sort") === "oldest" ? "oldest" : "newest";
 
   const updateSearchParams = (
-    updates: Partial<Record<"q" | "category" | "sort", string>>,
+    updates: Partial<Record<"q" | "capacity" | "sort", string>>,
   ) => {
     const next = new URLSearchParams(searchParams);
 
@@ -48,12 +50,14 @@ export function Products() {
       next.set("q", updates.q);
     }
 
-    if (updates.category !== undefined) {
-      const validCategory: ProductCategory = isProductCategory(updates.category)
-        ? updates.category
+    if (updates.capacity !== undefined) {
+      const validCapacity: ProductCapacityFilter = isProductCapacity(
+        updates.capacity,
+      )
+        ? updates.capacity
         : "All";
 
-      next.set("category", validCategory);
+      next.set("capacity", validCapacity);
     }
 
     if (updates.sort !== undefined) {
@@ -67,8 +71,8 @@ export function Products() {
       next.delete("q");
     }
 
-    if (next.get("category") === "All") {
-      next.delete("category");
+    if (next.get("capacity") === "All") {
+      next.delete("capacity");
     }
 
     if (next.get("sort") === "newest") {
@@ -85,15 +89,15 @@ export function Products() {
 
     return [...(products ?? [])]
       .filter((product) => {
-        const matchesCategory =
-          category === "All" || product.category === category;
+        const matchesCapacity =
+          capacity === "All" || product.capacity === capacity;
 
         const matchesQuery =
           normalizedQuery === "" ||
           product.name.toLowerCase().includes(normalizedQuery) ||
           product.id.toLowerCase().includes(normalizedQuery);
 
-        return matchesCategory && matchesQuery;
+        return matchesCapacity && matchesQuery;
       })
       .sort((a, b) => {
         const aValue = new Date(a.releaseDate).getTime();
@@ -111,7 +115,7 @@ export function Products() {
 
         return sortOrder === "newest" ? bValue - aValue : aValue - bValue;
       });
-  }, [category, products, query, sortOrder]);
+  }, [capacity, products, query, sortOrder]);
 
   const currentSearch = searchParams.toString()
     ? `?${searchParams.toString()}`
@@ -126,11 +130,11 @@ export function Products() {
             q: value,
           })
         }
-        category={category}
-        categories={productCategories}
-        onCategoryChange={(value) =>
+        capacity={capacity}
+        capacities={productCapacities}
+        onCapacityChange={(value) =>
           updateSearchParams({
-            category: value,
+            capacity: value,
           })
         }
         sortOrder={sortOrder}

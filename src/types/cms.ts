@@ -5,16 +5,9 @@
 
 export type CmsStatus = "draft" | "published" | "unpublished";
 
-export type ProductCategory =
-  "Smart Bins" | "Waste Analytics" | "Collections" | "Sensors";
+export type ProductCapacity = "5L" | "10L" | "20L" | "50L";
 
-export const productCategories = [
-  "All",
-  "Smart Bins",
-  "Waste Analytics",
-  "Collections",
-  "Sensors",
-] as const;
+export const productCapacities = ["All", "5L", "10L", "20L", "50L"] as const;
 
 export interface CmsProductSpecification {
   id: string;
@@ -25,7 +18,7 @@ export interface CmsProductSpecification {
 export interface CmsProduct {
   id: string;
   name: string;
-  category: ProductCategory;
+  capacity: ProductCapacity;
   tagline: string;
   description: string;
   price: string | null;
@@ -45,7 +38,7 @@ export interface CmsProduct {
 export interface Product {
   id: string;
   name: string;
-  category: ProductCategory;
+  capacity: ProductCapacity;
   tagline: string;
   description: string;
   price: string;
@@ -106,7 +99,7 @@ export function toUiProduct(product: CmsProduct): Product {
   return {
     id: product.id,
     name: product.name,
-    category: product.category,
+    capacity: product.capacity,
     tagline: product.tagline,
     description: product.description,
     price: product.price ?? "",

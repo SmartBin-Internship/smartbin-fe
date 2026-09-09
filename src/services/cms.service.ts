@@ -7,11 +7,11 @@ import {
   type CmsPublishPage,
   type FaqCategory,
   type Product,
-  type ProductCategory,
+  type ProductCapacity,
 } from "../types/cms";
 
 export interface ProductQuery {
-  category?: Exclude<ProductCategory, "All">;
+  capacity?: Exclude<ProductCapacity, "All">;
   search?: string;
   sort?: "newest" | "oldest";
 }
