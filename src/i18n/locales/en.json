@@ -54,7 +54,8 @@
     "loadError": "Could not load bins.",
     "fillLevel": "FILL LEVEL",
     "loadingBins": "Loading bins...",
-    "dashboard.moreAttention": "+{{count}} more"
+    "moreAttention": "+{{count}} more",
+    "refreshStale": "Live update failed. Showing last successful data."
   },
   "login": {
     "joinUs": "Join Us",
@@ -105,7 +106,12 @@
     "dashboardPrefTitle": "Dashboard Preferences",
     "dashboardPrefSubtitle": "Customize how data is refreshed",
     "autoRefreshData": "Auto-Refresh Data",
-    "autoRefreshDesc": "Automatically update bin data every 5 minutes",
+    "autoRefreshDesc": "Automatically update bin data on the selected interval",
+    "refreshFrequency": "Refresh frequency",
+    "refreshFrequencyDesc": "How often live data updates",
+    "interval1": "1 minute",
+    "interval5": "5 minutes",
+    "interval15": "15 minutes",
     "securityTitle": "Security & Password",
     "securitySubtitle": "Keep your account secure with a strong password",
     "currentPassword": "Current Password",
@@ -175,14 +181,15 @@
     "binsOffline": "Bins Offline",
     "critical": "Critical",
     "totalAlerts": "Total Alerts",
-    "noAlerts": "No alerts found for this filter.",
-    "new": "NEW",
-    "markAsRead": "Mark as Read",
-    "confirmResolve": "Are you sure you want to resolve this alert?",
+    "noAlerts": "No alerts to show",
+    "new": "New",
     "resolve": "Resolve",
-    "binsLoadError": "Failed to load bins. Report Issue is unavailable.",
+    "markAsRead": "Mark as Read",
     "viewBin": "View Bin",
-    "notice": "View Bin only works when binId is a real UUID from the bins API. Legacy IDs like BIN-PP-7729 are blocked on purpose."
+    "binUnavailable": "Bin details are unavailable for this alert.",
+    "notice": "Resolve clears the alert from your unread list and notifications. Open the bin for full details.",
+    "loadFailed": "Failed to load alerts",
+    "confirmResolve": "Resolve this alert? It will be cleared from your unread list and notifications."
   },
   "maintenance": {
     "title": "Maintenance Requests",
