@@ -202,7 +202,6 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
         } while (pending && !cancelled);
       } catch (err) {
         console.warn("Failed to load alerts for navbar", err);
-        // Keep last successful cache; do not clear the bell on network errors
       } finally {
         inFlight = false;
         if (pending && !cancelled) {
@@ -216,8 +215,6 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
     const interval = setInterval(() => void fetchUnread(), 60_000);
 
     const onAlertsUpdated = () => void fetchUnread();
-
-    // Prefs changed: re-filter cache immediately, then refresh from server
     const onPrefsUpdated = () => {
       applyFilter(cachedUnresolvedRef.current);
       void fetchUnread();
@@ -486,8 +483,8 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
             </button>
 
             {notifOpen && (
-              <div className="absolute right-0 top-full z-50 mt-2 max-h-96 w-80 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-[#1E293B]">
-                <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-slate-700">
+              <div className="absolute right-0 top-full z-50 mt-2 max-h-96 w-80 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-xl dark:border-slate-700 dark:bg-[#1E293B]">
+                <div className="flex items-center justify-between border-b border-slate-100 px-3 py-2.5 dark:border-slate-700">
                   <p className="m-0 text-sm font-bold text-slate-800 dark:text-slate-100">
                     Notifications
                   </p>
@@ -503,11 +500,11 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
                 </div>
 
                 {recentAlerts.length === 0 ? (
-                  <p className="m-0 px-4 py-6 text-center text-xs text-slate-500">
+                  <p className="m-0 px-3 py-6 text-center text-xs text-slate-500">
                     No new notifications
                   </p>
                 ) : (
-                  <div className="py-1">
+                  <div className="flex flex-col gap-1.5 py-1.5">
                     {recentAlerts.map((alert) => {
                       const binName =
                         alert.bin?.name?.trim() ||
@@ -522,11 +519,11 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
                             setNotifOpen(false);
                             navigate("/owner/alerts");
                           }}
-                          className="flex w-full cursor-pointer flex-col gap-0.5 border-none bg-transparent px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800"
+                          className="flex w-full cursor-pointer flex-col gap-1 rounded-xl border border-slate-100 bg-slate-50/80 px-3 py-2.5 text-left transition hover:border-emerald-200 hover:bg-emerald-50/60 dark:border-slate-700 dark:bg-slate-800/60 dark:hover:border-emerald-800 dark:hover:bg-slate-800"
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span
-                              className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${getAlertBadgeClass(alert.type)}`}
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${getAlertBadgeClass(alert.type)}`}
                             >
                               {getAlertLabel(alert.type)}
                             </span>
@@ -539,7 +536,7 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
                               {binName}
                             </p>
                           )}
-                          <p className="m-0 text-xs font-medium text-slate-800 dark:text-slate-100">
+                          <p className="m-0 text-xs font-medium leading-snug text-slate-800 dark:text-slate-100">
                             {text}
                           </p>
                         </button>

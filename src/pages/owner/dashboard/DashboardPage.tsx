@@ -29,38 +29,38 @@ const statusConfig = {
     badge:
       "bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400",
     bar: "bg-emerald-500",
-    border: "border-emerald-200/80 dark:border-emerald-800/60",
+    border: "border-emerald-300/80 dark:border-emerald-700/60",
     textColor: "text-emerald-600 dark:text-emerald-400",
     iconBg: "bg-emerald-100 dark:bg-emerald-900/30",
-    softBg: "bg-emerald-50/50 dark:bg-emerald-950/20",
+    softBg: "bg-emerald-50/70 dark:bg-emerald-950/25",
   },
   warning: {
     labelKey: "common.warning",
     badge:
       "bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-400",
     bar: "bg-amber-500",
-    border: "border-amber-200/80 dark:border-amber-800/60",
+    border: "border-amber-300 dark:border-amber-700",
     textColor: "text-amber-600 dark:text-amber-400",
     iconBg: "bg-amber-100 dark:bg-amber-900/30",
-    softBg: "bg-amber-50/50 dark:bg-amber-950/20",
+    softBg: "bg-amber-50 dark:bg-amber-950/30",
   },
   full: {
     labelKey: "common.full",
     badge: "bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-400",
     bar: "bg-rose-500",
-    border: "border-rose-200/80 dark:border-rose-800/60",
+    border: "border-rose-300 dark:border-rose-700",
     textColor: "text-rose-600 dark:text-rose-400",
     iconBg: "bg-rose-100 dark:bg-rose-900/30",
-    softBg: "bg-rose-50/50 dark:bg-rose-950/20",
+    softBg: "bg-rose-50 dark:bg-rose-950/30",
   },
   offline: {
     labelKey: "common.offline",
     badge: "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300",
     bar: "bg-slate-400",
-    border: "border-slate-200 dark:border-slate-700",
+    border: "border-slate-300 dark:border-slate-600",
     textColor: "text-slate-500 dark:text-slate-400",
     iconBg: "bg-slate-100 dark:bg-slate-800",
-    softBg: "bg-slate-50 dark:bg-slate-800/40",
+    softBg: "bg-slate-50 dark:bg-slate-800/50",
   },
 } as const;
 
@@ -320,8 +320,8 @@ export const DashboardPage: React.FC = () => {
         })}
       </div>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3 lg:items-stretch">
-        <div className="relative h-[320px] overflow-hidden rounded-2xl border border-slate-200 shadow-sm dark:border-slate-700 sm:h-[400px] lg:col-span-2 lg:h-auto lg:min-h-[420px]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-5 lg:items-stretch">
+        <div className="relative h-[380px] overflow-hidden rounded-2xl border border-slate-200 shadow-sm dark:border-slate-700 sm:h-[460px] lg:col-span-3 lg:h-auto lg:min-h-[480px]">
           <OSMMap bins={bins} />
           <div className="pointer-events-none absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-semibold text-slate-600 shadow-sm backdrop-blur dark:bg-slate-900/90 dark:text-slate-300">
             <MapPin className="h-3 w-3 text-emerald-600" />
@@ -329,7 +329,7 @@ export const DashboardPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex h-[320px] flex-col rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-[#1E293B] sm:h-[400px] lg:h-auto lg:min-h-[420px]">
+        <div className="flex h-[380px] flex-col rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-[#1E293B] sm:h-[460px] lg:col-span-2 lg:h-auto lg:min-h-[480px]">
           <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-slate-700">
             <h3 className="m-0 flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-slate-100">
               <span className="relative flex h-2 w-2">
@@ -381,7 +381,7 @@ export const DashboardPage: React.FC = () => {
                       whileHover={cardHover.whileHover}
                       whileTap={cardHover.whileTap}
                       onClick={() => navigate(`/owner/bins/${bin.id}`)}
-                      className={`w-full shrink-0 cursor-pointer rounded-xl border ${cfg.border} ${cfg.softBg} p-3 text-left shadow-sm transition hover:shadow-md`}
+                      className={`w-full shrink-0 cursor-pointer rounded-xl border-2 ${cfg.border} ${cfg.softBg} p-3.5 text-left shadow-sm transition hover:shadow-md`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">

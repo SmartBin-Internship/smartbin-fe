@@ -8,12 +8,13 @@ import {
   WifiOff,
   Info,
   AlertTriangle,
-  CheckCircle2,
   ExternalLink,
   Loader2,
+  X,
 } from "lucide-react";
 import { alertService } from "../../../services/alert.service";
 import type { Alert } from "../../../types/alert";
+import { useUser } from "../../../contexts/UserContext";
 
 type UiType = keyof typeof typeConfig;
 
@@ -111,16 +112,45 @@ const resolveBinLabel = (alert: Alert): string => {
 };
 
 const cardHover = {
-  whileHover: { y: -3, scale: 1.01 },
-  whileTap: { scale: 0.99 },
-  transition: { type: "spring" as const, stiffness: 320, damping: 22 },
+  whileHover: { y: -2 },
+  whileTap: { scale: 0.995 },
+  transition: { type: "spring" as const, stiffness: 400, damping: 28 },
 };
+
+function dismissedKey(userId?: string | null) {
+  return userId
+    ? `smartbin_dismissed_alerts_${userId}`
+    : "smartbin_dismissed_alerts_guest";
+}
+
+function loadDismissed(userId?: string | null): Set<string> {
+  try {
+    const raw = localStorage.getItem(dismissedKey(userId));
+    if (!raw) return new Set();
+    const arr = JSON.parse(raw) as string[];
+    return new Set(Array.isArray(arr) ? arr : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function saveDismissed(ids: Set<string>, userId?: string | null) {
+  try {
+    localStorage.setItem(dismissedKey(userId), JSON.stringify([...ids]));
+  } catch {
+    // ignore
+  }
+}
 
 export const AlertsPage: React.FC = () => {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const { user } = useUser();
 
   const [alerts, setAlerts] = useState<Alert[]>([]);
+  const [dismissed, setDismissed] = useState<Set<string>>(() =>
+    loadDismissed(user?.id),
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<
@@ -128,16 +158,26 @@ export const AlertsPage: React.FC = () => {
   >("all");
   const [resolvingId, setResolvingId] = useState<string | null>(null);
 
+  useEffect(() => {
+    setDismissed(loadDismissed(user?.id));
+  }, [user?.id]);
+
   const fetchAlerts = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
       const data = await alertService.getAll();
       setAlerts(data);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
+      const message =
+        err &&
+        typeof err === "object" &&
+        "response" in err &&
+        (err as { response?: { data?: { message?: string } } }).response?.data
+          ?.message;
       setError(
-        err?.response?.data?.message ||
+        (typeof message === "string" && message) ||
           t("alerts.loadFailed", { defaultValue: "Failed to load alerts" }),
       );
     } finally {
@@ -149,7 +189,9 @@ export const AlertsPage: React.FC = () => {
     void fetchAlerts();
   }, [fetchAlerts]);
 
-  const filtered = alerts.filter((a) => {
+  const visibleAlerts = alerts.filter((a) => !dismissed.has(a.id));
+
+  const filtered = visibleAlerts.filter((a) => {
     const uiType = mapBackendType(a);
     if (filter === "unread") return !a.isResolved;
     if (filter === "critical") return uiType === "critical";
@@ -157,11 +199,11 @@ export const AlertsPage: React.FC = () => {
     return true;
   });
 
-  const unresolvedCount = alerts.filter((a) => !a.isResolved).length;
-  const offlineCount = alerts.filter(
+  const unresolvedCount = visibleAlerts.filter((a) => !a.isResolved).length;
+  const offlineCount = visibleAlerts.filter(
     (a) => mapBackendType(a) === "offline",
   ).length;
-  const criticalCount = alerts.filter(
+  const criticalCount = visibleAlerts.filter(
     (a) => mapBackendType(a) === "critical",
   ).length;
 
@@ -172,28 +214,44 @@ export const AlertsPage: React.FC = () => {
     return t("common.offline");
   };
 
-  const handleResolve = async (alertId: string) => {
+  const handleClear = async (alert: Alert) => {
+    if (alert.isResolved) {
+      setDismissed((prev) => {
+        const next = new Set(prev);
+        next.add(alert.id);
+        saveDismissed(next, user?.id);
+        return next;
+      });
+      return;
+    }
+
     const confirmed = window.confirm(
       t("alerts.confirmResolve", {
         defaultValue:
-          "Resolve this alert? It will be cleared from your unread list and notifications.",
+          "Clear this alert? It will be removed from your unread list and notifications.",
       }),
     );
     if (!confirmed) return;
 
     try {
-      setResolvingId(alertId);
-      await alertService.resolve(alertId);
+      setResolvingId(alert.id);
+      await alertService.resolve(alert.id);
       setAlerts((prev) =>
         prev.map((a) =>
-          a.id === alertId
+          a.id === alert.id
             ? { ...a, isResolved: true, resolvedAt: new Date().toISOString() }
             : a,
         ),
       );
+      setDismissed((prev) => {
+        const next = new Set(prev);
+        next.add(alert.id);
+        saveDismissed(next, user?.id);
+        return next;
+      });
       window.dispatchEvent(new Event("alerts-updated"));
     } catch (err) {
-      console.error("Failed to resolve alert", err);
+      console.error("Failed to clear alert", err);
       await fetchAlerts();
     } finally {
       setResolvingId(null);
@@ -241,7 +299,7 @@ export const AlertsPage: React.FC = () => {
           },
           {
             label: t("alerts.totalAlerts"),
-            value: alerts.length,
+            value: visibleAlerts.length,
             icon: Info,
             text: "text-blue-600 dark:text-blue-400",
             bg: "bg-blue-100 dark:bg-blue-900/30",
@@ -256,7 +314,7 @@ export const AlertsPage: React.FC = () => {
               transition={{ ...cardHover.transition, delay: i * 0.04 }}
               whileHover={cardHover.whileHover}
               whileTap={cardHover.whileTap}
-              className="flex cursor-default items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-[#1E293B]"
+              className="flex cursor-default items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:shadow-md dark:border-slate-700 dark:bg-[#1E293B]"
             >
               <div>
                 <p
@@ -332,7 +390,7 @@ export const AlertsPage: React.FC = () => {
                 }}
                 whileHover={cardHover.whileHover}
                 whileTap={cardHover.whileTap}
-                className={`flex flex-col justify-between gap-3 rounded-2xl border border-slate-200 border-l-4 ${cfg.accentBorder} bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-[#1E293B] sm:flex-row sm:items-center`}
+                className={`flex flex-col justify-between gap-3 rounded-2xl border border-slate-200 border-l-4 ${cfg.accentBorder} bg-white p-4 shadow-sm transition hover:shadow-md dark:border-slate-700 dark:bg-[#1E293B] sm:flex-row sm:items-center`}
               >
                 <div className="flex min-w-0 flex-1 items-start gap-3.5">
                   <div
@@ -370,22 +428,8 @@ export const AlertsPage: React.FC = () => {
                   </div>
                 </div>
 
+                {/* View Bin (left) · X clear (right) */}
                 <div className="flex shrink-0 items-center gap-2 border-t border-slate-100 pt-3 dark:border-slate-700 sm:border-t-0 sm:pt-0">
-                  {!alert.isResolved && (
-                    <button
-                      type="button"
-                      disabled={resolvingId === alert.id}
-                      onClick={() => void handleResolve(alert.id)}
-                      className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-60 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300"
-                    >
-                      {resolvingId === alert.id ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <CheckCircle2 className="h-3.5 w-3.5 text-slate-400" />
-                      )}
-                      {t("alerts.resolve", { defaultValue: "Resolve" })}
-                    </button>
-                  )}
                   <button
                     type="button"
                     disabled={!canOpenBin}
@@ -405,6 +449,21 @@ export const AlertsPage: React.FC = () => {
                     <ExternalLink className="h-3.5 w-3.5" />
                     {t("alerts.viewBin")}
                   </button>
+
+                  <button
+                    type="button"
+                    disabled={resolvingId === alert.id}
+                    onClick={() => void handleClear(alert)}
+                    title={t("alerts.clear", { defaultValue: "Clear" })}
+                    aria-label={t("alerts.clear", { defaultValue: "Clear" })}
+                    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-60 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-rose-800 dark:hover:bg-rose-900/30 dark:hover:text-rose-400"
+                  >
+                    {resolvingId === alert.id ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <X className="h-4 w-4" />
+                    )}
+                  </button>
                 </div>
               </motion.div>
             );
@@ -412,7 +471,12 @@ export const AlertsPage: React.FC = () => {
         </div>
       )}
 
-      <p className="m-0 text-[11px] text-slate-400">{t("alerts.notice")}</p>
+      <p className="m-0 text-[11px] text-slate-400">
+        {t("alerts.notice", {
+          defaultValue:
+            "Clear (X) hides the message from your list. For new alerts it also marks them resolved in notifications.",
+        })}
+      </p>
     </motion.div>
   );
 };

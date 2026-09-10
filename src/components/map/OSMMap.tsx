@@ -15,28 +15,27 @@ const createIcon = (color: string, pulse = false) =>
   L.divIcon({
     className: "",
     html: `
-      <div style="position:relative;width:22px;height:22px;">
+      <div style="position:relative;width:28px;height:28px;">
         ${
           pulse
-            ? `<span style="position:absolute;inset:0;border-radius:50%;background:${color};opacity:0.45;animation:bin-pulse 1.4s ease-out infinite;"></span>`
+            ? `<span style="position:absolute;inset:0;border-radius:50%;background:${color};opacity:0.35;animation:bin-pulse 1.2s ease-out infinite;"></span>`
             : ""
         }
-        <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:${color};width:16px;height:16px;border-radius:50%;border:2.5px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.4);"></div>
+        <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:${color};width:20px;height:20px;border-radius:50%;border:3px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.45);"></div>
       </div>
     `,
-    iconSize: [22, 22],
-    iconAnchor: [11, 11],
-    popupAnchor: [0, -12],
+    iconSize: [28, 28],
+    iconAnchor: [14, 14],
+    popupAnchor: [0, -14],
   });
 
 const icons = {
-  available: createIcon("#10b981"),
-  warning: createIcon("#f59e0b"),
-  full: createIcon("#ef4444", true),
+  available: createIcon("#059669"),
+  warning: createIcon("#d97706"),
+  full: createIcon("#dc2626", true),
   offline: createIcon("#64748b"),
 };
 
-/** Re-center / fit map when bins load asynchronously */
 function FitBounds({ bins }: { bins: BinCard[] }) {
   const map = useMap();
 
@@ -76,9 +75,9 @@ export const OSMMap: React.FC<OSMMapProps> = ({ bins = [] }) => {
     <div className="relative h-full w-full overflow-hidden rounded-2xl border border-slate-200 shadow-sm dark:border-slate-700">
       <style>{`
         @keyframes bin-pulse {
-          0%   { transform: scale(0.7); opacity: 0.55; }
-          70%  { transform: scale(1.8); opacity: 0; }
-          100% { transform: scale(1.8); opacity: 0; }
+          0%   { transform: scale(0.85); opacity: 0.4; }
+          70%  { transform: scale(1.6); opacity: 0; }
+          100% { transform: scale(1.6); opacity: 0; }
         }
       `}</style>
 
@@ -94,7 +93,6 @@ export const OSMMap: React.FC<OSMMapProps> = ({ bins = [] }) => {
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         <ZoomControl position="bottomright" />
-
         <FitBounds bins={withCoords} />
 
         {withCoords.map((bin) => (
@@ -104,7 +102,7 @@ export const OSMMap: React.FC<OSMMapProps> = ({ bins = [] }) => {
             icon={icons[bin.status]}
           >
             <Popup>
-              <div className="min-w-[150px] text-sm">
+              <div className="min-w-[140px] text-sm">
                 <p className="m-0 font-bold text-slate-800">{bin.name}</p>
                 <p className="m-0 mt-0.5 text-xs text-slate-500">
                   {bin.location}
