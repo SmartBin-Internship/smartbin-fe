@@ -33,6 +33,24 @@ export const userService = {
     return response.data.data;
   },
 
+  /** Upload avatar from local computer (multipart field name: file) */
+  uploadAvatar: async (file: File): Promise<User> => {
+    const formData = new FormData();
+    formData.append("file", file);
+
+    // Do NOT set Content-Type manually — axios/browser must set boundary
+    const response = await apiClient.post<ProfileResponse>(
+      "/users/profile/avatar",
+      formData,
+    );
+
+    if (!response.data.success || !response.data.data) {
+      throw new Error(response.data.message || "Failed to upload avatar");
+    }
+
+    return response.data.data;
+  },
+
   changePassword: async (
     currentPassword: string,
     newPassword: string,

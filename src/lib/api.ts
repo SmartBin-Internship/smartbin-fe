@@ -13,6 +13,13 @@ apiClient.interceptors.request.use((config) => {
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+
+  // Avatar upload (FormData) needs multipart boundary from the browser.
+  // If we keep application/json, Multer rejects the body → 400.
+  if (typeof FormData !== "undefined" && config.data instanceof FormData) {
+    delete config.headers["Content-Type"];
+  }
+
   return config;
 });
 
@@ -22,7 +29,6 @@ apiClient.interceptors.response.use(
   (error) => {
     if (error.response?.status === 401) {
       clearAuthTokens();
-
       window.location.href = `${window.location.pathname}#/login`;
     }
     return Promise.reject(error);

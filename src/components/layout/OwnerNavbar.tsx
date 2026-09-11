@@ -37,6 +37,17 @@ interface OwnerNavbarProps {
 
 const MAX_RECENT = 4;
 
+function resolveAvatarUrl(avatar: string | null | undefined): string | null {
+  if (!avatar) return null;
+  if (avatar.startsWith("http://") || avatar.startsWith("https://")) {
+    return avatar;
+  }
+  const apiBase = (
+    import.meta.env.VITE_API_URL || "http://localhost:3000"
+  ).replace(/\/$/, "");
+  return `${apiBase}${avatar.startsWith("/") ? avatar : `/${avatar}`}`;
+}
+
 const navSearchItems = [
   {
     key: "dashboard",
@@ -148,6 +159,8 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
   const recentKey = user?.id
     ? `smartbin_recent_searches_${user.id}`
     : "smartbin_recent_searches_guest";
+
+  const avatarSrc = resolveAvatarUrl(user?.avatar_url);
 
   useEffect(() => {
     try {
@@ -310,26 +323,27 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
   };
 
   return (
-    <header className="flex h-16 items-center justify-between border-b border-slate-200 bg-white px-4 transition-colors dark:border-slate-700 dark:bg-[#111827] sm:px-8">
-      <div className="flex items-center gap-3">
+    <header className="flex h-[4.25rem] items-center justify-between border-b border-slate-200 bg-white px-4 transition-colors dark:border-slate-700 dark:bg-[#111827] sm:px-6 lg:px-8">
+      <div className="flex items-center gap-3 sm:gap-4">
         <button
           onClick={() => setSidebarOpen(true)}
-          className="cursor-pointer border-none bg-transparent text-slate-600 dark:text-slate-300 lg:hidden"
+          className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border-none bg-transparent text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 lg:hidden"
         >
           <Menu className="h-6 w-6" />
         </button>
-        <h2 className="m-0 text-base font-bold text-slate-900 dark:text-slate-100 sm:text-lg">
+        <h2 className="m-0 text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-xl">
           SmartBin
         </h2>
       </div>
 
-      <div className="flex items-center gap-2 sm:gap-4">
+      <div className="flex items-center gap-2.5 sm:gap-3.5 lg:gap-4">
+        {/* Search — wider */}
         <div
           ref={wrapRef}
-          className="relative hidden w-44 sm:block md:w-64 lg:w-72"
+          className="relative hidden w-52 sm:block md:w-72 lg:w-80 xl:w-96"
         >
           <form onSubmit={onSubmit}>
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
               value={query}
@@ -339,15 +353,15 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
               }}
               onFocus={() => setOpen(true)}
               placeholder={t("common.search")}
-              className="w-full rounded-full border border-slate-200 bg-slate-100 py-1.5 pl-9 pr-4 text-xs text-slate-700 outline-none focus:ring-1 focus:ring-emerald-600 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+              className="w-full rounded-full border border-slate-200 bg-slate-100 py-2.5 pl-11 pr-4 text-sm text-slate-700 outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-600/20 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:focus:bg-slate-800"
             />
           </form>
 
           {open && (
-            <div className="absolute left-0 right-0 top-full z-50 mt-1.5 max-h-80 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-[#1E293B]">
+            <div className="absolute left-0 right-0 top-full z-50 mt-2 max-h-80 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-[#1E293B]">
               {q.length === 0 && recent.length > 0 && (
-                <div className="p-1.5">
-                  <p className="m-0 px-2 py-1 text-[10px] font-bold uppercase text-slate-400">
+                <div className="p-2">
+                  <p className="m-0 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400">
                     {t("common.recent")}
                   </p>
                   {recent.map((term) => (
@@ -358,9 +372,9 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
                         setQuery(term);
                         setOpen(true);
                       }}
-                      className="flex w-full cursor-pointer items-center gap-2 rounded-lg border-none bg-transparent px-2.5 py-2 text-left text-xs text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700"
+                      className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg border-none bg-transparent px-2.5 py-2.5 text-left text-sm text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700"
                     >
-                      <Search className="h-3.5 w-3.5 text-slate-400" />
+                      <Search className="h-4 w-4 text-slate-400" />
                       {term}
                     </button>
                   ))}
@@ -370,14 +384,14 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
               {q.length > 0 && (
                 <>
                   {!hasResults && (
-                    <p className="m-0 px-3 py-3 text-xs text-slate-500">
+                    <p className="m-0 px-3 py-4 text-sm text-slate-500">
                       {t("common.noResults", { query })}
                     </p>
                   )}
 
                   {matchedNav.length > 0 && (
-                    <div className="p-1.5">
-                      <p className="m-0 px-2 py-1 text-[10px] font-bold uppercase text-slate-400">
+                    <div className="p-2">
+                      <p className="m-0 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400">
                         {t("common.pages")}
                       </p>
                       {matchedNav.map((item) => {
@@ -388,9 +402,9 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
                             key={item.path}
                             type="button"
                             onClick={() => go(item.path, label)}
-                            className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg border-none bg-transparent px-2.5 py-2 text-left text-xs text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700"
+                            className="flex w-full cursor-pointer items-center gap-3 rounded-lg border-none bg-transparent px-2.5 py-2.5 text-left text-sm text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700"
                           >
-                            <Icon className="h-3.5 w-3.5 text-slate-400" />
+                            <Icon className="h-4 w-4 text-slate-400" />
                             {label}
                           </button>
                         );
@@ -399,8 +413,8 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
                   )}
 
                   {matchedBins.length > 0 && (
-                    <div className="border-t border-slate-100 p-1.5 dark:border-slate-700">
-                      <p className="m-0 px-2 py-1 text-[10px] font-bold uppercase text-slate-400">
+                    <div className="border-t border-slate-100 p-2 dark:border-slate-700">
+                      <p className="m-0 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400">
                         {t("common.bins")}
                       </p>
                       {matchedBins.slice(0, 6).map((bin) => (
@@ -408,12 +422,12 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
                           key={bin.id}
                           type="button"
                           onClick={() => go(`/owner/bins/${bin.id}`, bin.name)}
-                          className="flex w-full cursor-pointer flex-col rounded-lg border-none bg-transparent px-2.5 py-2 text-left hover:bg-slate-100 dark:hover:bg-slate-700"
+                          className="flex w-full cursor-pointer flex-col rounded-lg border-none bg-transparent px-2.5 py-2.5 text-left hover:bg-slate-100 dark:hover:bg-slate-700"
                         >
-                          <span className="text-xs font-semibold text-slate-800 dark:text-slate-100">
+                          <span className="text-sm font-semibold text-slate-800 dark:text-slate-100">
                             {bin.name}
                           </span>
-                          <span className="text-[11px] text-slate-500">
+                          <span className="text-xs text-slate-500">
                             {bin.location}
                           </span>
                         </button>
@@ -430,53 +444,58 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
 
         <button
           onClick={toggleDarkMode}
-          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-none bg-transparent text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+          className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border-none bg-transparent text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
           title={darkMode ? "Light Mode" : "Dark Mode"}
         >
           {darkMode ? (
-            <Sun className="h-4 w-4" />
+            <Sun className="h-5 w-5" />
           ) : (
-            <Moon className="h-4 w-4" />
+            <Moon className="h-5 w-5" />
           )}
         </button>
 
-        <div className="flex items-center gap-2 border-l border-slate-200 pl-3 dark:border-slate-700 sm:gap-3 sm:pl-4">
+        <div className="flex items-center gap-2.5 border-l border-slate-200 pl-3 dark:border-slate-700 sm:gap-3.5 sm:pl-4">
+          {/* Profile — click → settings */}
           <div
             onClick={() => navigate("/owner/settings")}
-            className="flex cursor-pointer items-center gap-2.5 rounded-xl p-1.5 transition hover:bg-slate-100 dark:hover:bg-slate-800/80"
+            className="flex cursor-pointer items-center gap-3 rounded-xl px-2 py-1.5 transition hover:bg-slate-100 dark:hover:bg-slate-800/80"
             title="Go to Settings"
           >
-            {user?.avatar_url ? (
+            {avatarSrc ? (
               <img
-                src={user.avatar_url}
+                src={avatarSrc}
                 alt="Avatar"
-                className="h-8 w-8 shrink-0 rounded-full border border-slate-200 object-cover dark:border-slate-600"
+                className="h-10 w-10 shrink-0 rounded-full border border-slate-200 object-cover dark:border-slate-600"
+                onError={(e) => {
+                  (e.target as HTMLImageElement).style.display = "none";
+                }}
               />
             ) : (
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200">
-                <User className="h-4 w-4" />
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200">
+                <User className="h-5 w-5" />
               </div>
             )}
 
-            <div className="hidden max-w-[120px] text-left md:block lg:max-w-[160px]">
-              <p className="m-0 truncate text-xs font-bold leading-tight text-slate-900 dark:text-slate-100">
+            <div className="hidden max-w-[130px] text-left md:block lg:max-w-[180px]">
+              <p className="m-0 truncate text-sm font-bold leading-tight text-slate-900 dark:text-slate-100">
                 {user?.name || "User"}
               </p>
-              <p className="m-0 mt-0.5 truncate text-[11px] font-medium leading-tight capitalize text-slate-500 dark:text-slate-400">
+              <p className="m-0 mt-0.5 truncate text-xs font-medium leading-tight capitalize text-slate-500 dark:text-slate-400">
                 {user?.role || "Role"}
               </p>
             </div>
           </div>
 
+          {/* Notifications */}
           <div className="relative" ref={notifRef}>
             <button
               onClick={() => setNotifOpen((prev) => !prev)}
-              className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-none bg-transparent text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+              className="relative flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border-none bg-transparent text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
               title="Alerts"
             >
-              <Bell className="h-4 w-4" />
+              <Bell className="h-5 w-5" />
               {unreadCount > 0 && (
-                <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white ring-2 ring-white dark:ring-[#111827]">
+                <span className="absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white ring-2 ring-white dark:ring-[#111827]">
                   {unreadCount > 9 ? "9+" : unreadCount}
                 </span>
               )}

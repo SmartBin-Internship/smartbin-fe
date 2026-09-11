@@ -112,9 +112,9 @@ const resolveBinLabel = (alert: Alert): string => {
 };
 
 const cardHover = {
-  whileHover: { y: -2 },
+  whileHover: { y: -3, scale: 1.01 },
   whileTap: { scale: 0.995 },
-  transition: { type: "spring" as const, stiffness: 400, damping: 28 },
+  transition: { type: "spring" as const, stiffness: 320, damping: 24 },
 };
 
 function dismissedKey(userId?: string | null) {
@@ -390,7 +390,7 @@ export const AlertsPage: React.FC = () => {
                 }}
                 whileHover={cardHover.whileHover}
                 whileTap={cardHover.whileTap}
-                className={`flex flex-col justify-between gap-3 rounded-2xl border border-slate-200 border-l-4 ${cfg.accentBorder} bg-white p-4 shadow-sm transition hover:shadow-md dark:border-slate-700 dark:bg-[#1E293B] sm:flex-row sm:items-center`}
+                className={`flex flex-col justify-between gap-3 rounded-2xl border border-slate-200 border-l-4 ${cfg.accentBorder} bg-white p-4 shadow-sm transition duration-300 ease-out hover:-translate-y-0.5 hover:shadow-lg dark:border-slate-700 dark:bg-[#1E293B] sm:flex-row sm:items-center`}
               >
                 <div className="flex min-w-0 flex-1 items-start gap-3.5">
                   <div

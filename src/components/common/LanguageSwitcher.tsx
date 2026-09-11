@@ -1,11 +1,11 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Globe } from "lucide-react";
 
 const languages = [
-  { code: "en", label: "English", short: "EN", flag: "🇬🇧" },
-  { code: "km", label: "ខ្មែរ", short: "KH", flag: "🇰🇭" },
-  { code: "zh", label: "中文", short: "中文", flag: "🇨🇳" },
+  { code: "en", label: "English", short: "EN" },
+  { code: "km", label: "ខ្មែរ", short: "KH" },
+  { code: "zh", label: "中文", short: "中文" },
 ] as const;
 
 export const LanguageSwitcher: React.FC = () => {
@@ -66,7 +66,7 @@ export const LanguageSwitcher: React.FC = () => {
         onClick={() => setOpen((v) => !v)}
         className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-transparent px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800"
       >
-        <span>{current.flag}</span>
+        <Globe className="h-3.5 w-3.5 text-slate-400" />
         <span>{current.short}</span>
         <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
       </button>
@@ -84,7 +84,7 @@ export const LanguageSwitcher: React.FC = () => {
                   : "bg-transparent text-slate-700 dark:text-slate-200"
               }`}
             >
-              <span>{lang.flag}</span>
+              <Globe className="h-4 w-4 text-slate-400" />
               <span>{lang.label}</span>
               {i18n.language === lang.code && (
                 <span className="ml-auto text-emerald-600">✓</span>

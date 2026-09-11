@@ -9,7 +9,6 @@ import {
   AlertCircle,
   WifiOff,
   ArrowUpRight,
-  Battery,
   Loader2,
   Clock,
   MapPin,
@@ -71,6 +70,50 @@ const cardHover = {
   whileTap: { scale: 0.98 },
   transition: { type: "spring" as const, stiffness: 320, damping: 22 },
 };
+
+function BatteryLevelIcon({
+  level,
+  size = 16,
+}: {
+  level: number | null;
+  size?: number;
+}) {
+  const pct = level == null ? 0 : Math.max(0, Math.min(100, level));
+  const color =
+    level == null
+      ? "#94a3b8"
+      : pct >= 60
+        ? "#22c55e"
+        : pct >= 30
+          ? "#f59e0b"
+          : "#ef4444";
+  const fillWidth = (pct / 100) * 13;
+
+  return (
+    <svg
+      viewBox="0 0 24 16"
+      width={size}
+      height={Math.round(size * (16 / 24))}
+      aria-hidden
+      className="shrink-0"
+    >
+      <rect x="20" y="6" width="2.5" height="4" rx="0.8" fill="#64748b" />
+      <rect
+        x="2"
+        y="2.5"
+        width="17"
+        height="11"
+        rx="2.2"
+        fill="#fff"
+        stroke="#64748b"
+        strokeWidth="2"
+      />
+      {level != null && pct > 0 && (
+        <rect x="4" y="4.5" width={fillWidth} height="7" rx="1" fill={color} />
+      )}
+    </svg>
+  );
+}
 
 export const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
@@ -381,7 +424,7 @@ export const DashboardPage: React.FC = () => {
                       whileHover={cardHover.whileHover}
                       whileTap={cardHover.whileTap}
                       onClick={() => navigate(`/owner/bins/${bin.id}`)}
-                      className={`w-full shrink-0 cursor-pointer rounded-xl border-2 ${cfg.border} ${cfg.softBg} p-3.5 text-left shadow-sm transition hover:shadow-md`}
+                      className={`w-full shrink-0 cursor-pointer rounded-2xl border ${cfg.border} ${cfg.softBg} p-3.5 text-left transition hover:brightness-[0.98] dark:hover:brightness-110`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">
@@ -506,7 +549,7 @@ export const DashboardPage: React.FC = () => {
 
                   <div className="mt-3 flex items-center justify-between text-[11px] text-slate-500">
                     <span className="flex items-center gap-1">
-                      <Battery className="h-3.5 w-3.5" />
+                      <BatteryLevelIcon level={bin.battery} />
                       {bin.battery !== null
                         ? `${bin.battery}%`
                         : t("common.na")}
