@@ -66,10 +66,16 @@ export const OwnerSidebar: React.FC<OwnerSidebarProps> = ({
         <div>
           <div className="mb-8 flex items-center justify-between px-2 pt-1">
             <div className="flex items-center gap-3.5">
+              {/* Stopgap fix: rounded-full + object-cover crops out the JPG's
+                  baked-in white square corners, which showed up against the
+                  dark sidebar background. This only hides the corners — if
+                  there's visible white padding *inside* the circle around the
+                  icon itself, the real fix is swapping in a transparent-
+                  background PNG/SVG version of the logo asset. */}
               <img
                 src={logoImg}
                 alt="SAAT"
-                className="h-11 w-11 rounded-lg object-contain"
+                className="h-11 w-11 rounded-full object-cover"
               />
               <div>
                 <h1 className="m-0 text-xl font-bold text-emerald-700 dark:text-emerald-500">

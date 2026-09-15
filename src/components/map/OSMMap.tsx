@@ -11,29 +11,36 @@ import L from "leaflet";
 import type { BinCard } from "../../types/bin";
 import "leaflet/dist/leaflet.css";
 
+const STATUS_META = {
+  available: { color: "#059669", label: "Available" },
+  warning: { color: "#d97706", label: "Warning" },
+  full: { color: "#dc2626", label: "Full" },
+  offline: { color: "#64748b", label: "Offline" },
+} as const;
+
 const createIcon = (color: string, pulse = false) =>
   L.divIcon({
     className: "",
     html: `
-      <div style="position:relative;width:28px;height:28px;">
+      <div style="position:relative;width:26px;height:26px;">
         ${
           pulse
             ? `<span style="position:absolute;inset:0;border-radius:50%;background:${color};opacity:0.35;animation:bin-pulse 1.2s ease-out infinite;"></span>`
             : ""
         }
-        <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:${color};width:20px;height:20px;border-radius:50%;border:3px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.45);"></div>
+        <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:${color};width:18px;height:18px;border-radius:50%;border:2.5px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.4);"></div>
       </div>
     `,
-    iconSize: [28, 28],
-    iconAnchor: [14, 14],
-    popupAnchor: [0, -14],
+    iconSize: [26, 26],
+    iconAnchor: [13, 13],
+    popupAnchor: [0, -13],
   });
 
 const icons = {
-  available: createIcon("#059669"),
-  warning: createIcon("#d97706"),
-  full: createIcon("#dc2626", true),
-  offline: createIcon("#64748b"),
+  available: createIcon(STATUS_META.available.color),
+  warning: createIcon(STATUS_META.warning.color),
+  full: createIcon(STATUS_META.full.color, true),
+  offline: createIcon(STATUS_META.offline.color),
 };
 
 function FitBounds({ bins }: { bins: BinCard[] }) {
@@ -79,6 +86,26 @@ export const OSMMap: React.FC<OSMMapProps> = ({ bins = [] }) => {
           70%  { transform: scale(1.6); opacity: 0; }
           100% { transform: scale(1.6); opacity: 0; }
         }
+        /* Minimal popup: no wasted padding, fixed small width, tight lines */
+        .bin-popup .leaflet-popup-content-wrapper {
+          padding: 0;
+          border-radius: 10px;
+          overflow: hidden;
+          box-shadow: 0 6px 16px rgba(15, 23, 42, 0.18);
+        }
+        .bin-popup .leaflet-popup-content {
+          margin: 0;
+          width: 148px !important;
+        }
+        .bin-popup .leaflet-popup-tip {
+          box-shadow: 0 2px 6px rgba(15, 23, 42, 0.1);
+        }
+        .bin-popup .leaflet-popup-close-button {
+          top: 2px !important;
+          right: 4px !important;
+          color: #94a3b8 !important;
+          font-size: 14px !important;
+        }
       `}</style>
 
       <MapContainer
@@ -95,26 +122,38 @@ export const OSMMap: React.FC<OSMMapProps> = ({ bins = [] }) => {
         <ZoomControl position="bottomright" />
         <FitBounds bins={withCoords} />
 
-        {withCoords.map((bin) => (
-          <Marker
-            key={bin.id}
-            position={[bin.latitude!, bin.longitude!]}
-            icon={icons[bin.status]}
-          >
-            <Popup>
-              <div className="min-w-[140px] text-sm">
-                <p className="m-0 font-bold text-slate-800">{bin.name}</p>
-                <p className="m-0 mt-0.5 text-xs text-slate-500">
-                  {bin.location}
-                </p>
-                <p className="m-0 mt-1 text-xs font-semibold capitalize">
-                  {bin.status}
-                  {bin.fill !== null ? ` • ${bin.fill}%` : ""}
-                </p>
-              </div>
-            </Popup>
-          </Marker>
-        ))}
+        {withCoords.map((bin) => {
+          const meta = STATUS_META[bin.status];
+          return (
+            <Marker
+              key={bin.id}
+              position={[bin.latitude!, bin.longitude!]}
+              icon={icons[bin.status]}
+            >
+              <Popup className="bin-popup">
+                <div className="px-2 py-1.5">
+                  <p className="m-0 truncate text-[11px] font-bold leading-tight text-slate-800">
+                    {bin.name}
+                  </p>
+                  <p className="m-0 mt-0.5 truncate text-[10px] leading-tight text-slate-500">
+                    {bin.location}
+                    {bin.district ? ` · ${bin.district}` : ""}
+                  </p>
+                  <p className="m-0 mt-1 flex items-center gap-1 truncate text-[10px] font-semibold leading-tight">
+                    <span
+                      className="h-1.5 w-1.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: meta.color }}
+                    />
+                    <span style={{ color: meta.color }}>
+                      {meta.label}
+                      {bin.fill !== null ? ` ${bin.fill}%` : ""}
+                    </span>
+                  </p>
+                </div>
+              </Popup>
+            </Marker>
+          );
+        })}
       </MapContainer>
     </div>
   );

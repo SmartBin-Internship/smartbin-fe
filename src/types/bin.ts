@@ -16,6 +16,8 @@ export interface SmartBin {
   deviceEui: string;
   name: string;
   locationName: string | null;
+  /** Municipal district (e.g. Daun Penh, Toul Kork) — set when admin creates bin */
+  district?: string | null;
   latitude: string | number | null;
   longitude: string | number | null;
   binDepthCm: string | number | null;
@@ -31,6 +33,8 @@ export interface BinCard {
   id: string;
   name: string;
   location: string;
+  /** Display district from API */
+  district: string | null;
   status: BinStatusType;
   fill: number | null;
   battery: number | null;

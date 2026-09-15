@@ -14,7 +14,6 @@ import {
   Layers,
   Activity,
   WifiOff,
-  RefreshCw,
   Copy,
   Check,
   Wrench,
@@ -83,48 +82,30 @@ export const BinDetailsPage: React.FC = () => {
   const [raw, setRaw] = useState<SmartBin | null>(null);
   const [bin, setBin] = useState<BinCard | null>(null);
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  /** Fatal only when no bin has loaded yet */
   const [error, setError] = useState("");
-  /** Soft error for refresh failures while keeping cached bin */
-  const [refreshError, setRefreshError] = useState("");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [recentAlerts, setRecentAlerts] = useState<BinAlertRow[]>([]);
   const [alertsLoading, setAlertsLoading] = useState(false);
   const [alertsError, setAlertsError] = useState("");
 
   const loadBin = useCallback(
-    async (signal?: AbortSignal, isRefresh = false) => {
+    async (signal?: AbortSignal) => {
       if (!id) return;
       try {
-        if (isRefresh) {
-          setRefreshing(true);
-          setRefreshError("");
-        } else {
-          setLoading(true);
-          setError("");
-        }
+        setLoading(true);
+        setError("");
         const data = await binService.getById(id, signal);
         setRaw(data);
         setBin(toBinCard(data));
-        setRefreshError("");
-        setError("");
       } catch (err: any) {
         if (err?.name === "CanceledError" || err?.code === "ERR_CANCELED") {
           return;
         }
-        const msg = err.message || t("binDetails.binNotFound");
-        if (isRefresh) {
-          // Keep existing bin; show soft banner only
-          setRefreshError(msg);
-        } else {
-          setError(msg);
-          setRaw(null);
-          setBin(null);
-        }
+        setError(err.message || t("binDetails.binNotFound"));
+        setRaw(null);
+        setBin(null);
       } finally {
         setLoading(false);
-        setRefreshing(false);
       }
     },
     [id, t],
@@ -147,10 +128,9 @@ export const BinDetailsPage: React.FC = () => {
       setRecentAlerts(forBin);
       setAlertsError("");
     } catch {
-      // Do not clear previous alerts — show error instead of false empty
       setAlertsError(
         t("binDetails.alertsLoadFailed", {
-          defaultValue: "Could not load alerts. Pull to refresh.",
+          defaultValue: "Could not load alerts.",
         }),
       );
     } finally {
@@ -165,10 +145,6 @@ export const BinDetailsPage: React.FC = () => {
     void loadAlerts();
     return () => controller.abort();
   }, [id, loadBin, loadAlerts]);
-
-  const handleRefresh = async () => {
-    await Promise.all([loadBin(undefined, true), loadAlerts()]);
-  };
 
   const copyText = async (key: string, value: string) => {
     try {
@@ -202,7 +178,6 @@ export const BinDetailsPage: React.FC = () => {
     );
   }
 
-  // Fatal only when we never loaded a bin
   if ((error && !bin) || !bin || !raw) {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-center">
@@ -255,48 +230,16 @@ export const BinDetailsPage: React.FC = () => {
           <span>{t("binDetails.myBins")}</span>
         </Link>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => void handleRefresh()}
-            disabled={refreshing}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-[#1E293B] dark:text-slate-300 dark:hover:bg-slate-800"
+        {showReportIssue && (
+          <Link
+            to={`/owner/maintenance?binId=${encodeURIComponent(bin.id)}`}
+            className="inline-flex items-center gap-1.5 rounded-xl border-none bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-800"
           >
-            <RefreshCw
-              className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
-            />
-            {t("common.refresh", { defaultValue: "Refresh" })}
-          </button>
-
-          {showReportIssue && (
-            <Link
-              to={`/owner/maintenance?binId=${encodeURIComponent(bin.id)}`}
-              className="inline-flex items-center gap-1.5 rounded-xl border-none bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-800"
-            >
-              <Wrench className="h-3.5 w-3.5" />
-              {t("maintenance.reportIssue")}
-            </Link>
-          )}
-        </div>
+            <Wrench className="h-3.5 w-3.5" />
+            {t("maintenance.reportIssue")}
+          </Link>
+        )}
       </div>
-
-      {refreshError && (
-        <div className="flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
-          <span>
-            {t("binDetails.refreshFailed", {
-              defaultValue: "Refresh failed. Showing last loaded data.",
-            })}{" "}
-            {refreshError}
-          </span>
-          <button
-            type="button"
-            onClick={() => void handleRefresh()}
-            className="cursor-pointer border-none bg-transparent text-xs font-semibold underline"
-          >
-            {t("common.retry")}
-          </button>
-        </div>
-      )}
 
       <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:flex-row sm:items-center sm:justify-between dark:border-slate-700 dark:bg-[#1E293B]">
         <div>
@@ -307,6 +250,12 @@ export const BinDetailsPage: React.FC = () => {
             <MapPin className="h-3.5 w-3.5 text-emerald-600" />
             {bin.location}
           </p>
+          {bin.district && (
+            <p className="m-0 mt-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+              {t("common.district", { defaultValue: "District" })}:{" "}
+              {bin.district}
+            </p>
+          )}
         </div>
         <span
           className={`rounded-xl border px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider ${cfg.badge}`}
@@ -522,6 +471,12 @@ export const BinDetailsPage: React.FC = () => {
           <p className="m-0 font-bold text-slate-800 dark:text-slate-100">
             {bin.location}
           </p>
+          {bin.district && (
+            <p className="m-0 mt-1 font-semibold text-emerald-700 dark:text-emerald-400">
+              {t("common.district", { defaultValue: "District" })}:{" "}
+              {bin.district}
+            </p>
+          )}
           {hasCoords ? (
             <p className="m-0 mt-1 font-mono text-slate-500 dark:text-slate-400">
               Lat: {bin.latitude!.toFixed(5)} • Long:{" "}

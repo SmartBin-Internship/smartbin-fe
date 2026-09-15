@@ -62,6 +62,7 @@ export function toBinCard(bin: SmartBin): BinCard {
     id: bin.id,
     name: bin.name,
     location: bin.locationName || bin.name,
+    district: bin.district?.trim() || null,
     status,
     fill,
     battery,

@@ -9,6 +9,7 @@ import {
   AlertCircle,
   WifiOff,
   ArrowUpRight,
+  ArrowRight,
   Loader2,
   Clock,
   MapPin,
@@ -112,6 +113,23 @@ function BatteryLevelIcon({
         <rect x="4" y="4.5" width={fillWidth} height="7" rx="1" fill={color} />
       )}
     </svg>
+  );
+}
+
+/** Location left + district badge right (same as BinsPage) */
+function LocationDistrictRow({ bin }: { bin: BinCard }) {
+  return (
+    <div className="mt-1.5 flex items-start justify-between gap-2">
+      <p className="m-0 flex min-w-0 flex-1 items-center gap-1 text-xs text-slate-600 dark:text-slate-300">
+        <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+        <span className="truncate">{bin.location}</span>
+      </p>
+      {bin.district ? (
+        <span className="shrink-0 rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400">
+          {bin.district}
+        </span>
+      ) : null}
+    </div>
   );
 }
 
@@ -343,7 +361,7 @@ export const DashboardPage: React.FC = () => {
               transition={{ ...cardHover.transition, delay: i * 0.04 }}
               whileHover={cardHover.whileHover}
               whileTap={cardHover.whileTap}
-              className={`flex cursor-default items-center justify-between rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm transition ${s.ring} dark:border-slate-700 dark:bg-[#1E293B]`}
+              className={`flex cursor-default items-center justify-between rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm transition-all duration-300 ease-out hover:shadow-md ${s.ring} dark:border-slate-700 dark:bg-[#1E293B]`}
             >
               <div className="min-w-0">
                 <p
@@ -427,20 +445,16 @@ export const DashboardPage: React.FC = () => {
                       className={`w-full shrink-0 cursor-pointer rounded-2xl border ${cfg.border} ${cfg.softBg} p-3.5 text-left transition hover:brightness-[0.98] dark:hover:brightness-110`}
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0 flex-1">
-                          <p className="m-0 truncate text-xs font-bold text-slate-800 dark:text-slate-100">
-                            {bin.name}
-                          </p>
-                          <p className="m-0 mt-0.5 truncate text-[11px] text-slate-500">
-                            {bin.location}
-                          </p>
-                        </div>
+                        <p className="m-0 min-w-0 flex-1 truncate text-xs font-bold text-slate-800 dark:text-slate-100">
+                          {bin.name}
+                        </p>
                         <span
                           className={`shrink-0 rounded-md px-2 py-0.5 text-[9px] font-bold uppercase ${cfg.badge}`}
                         >
                           {t(cfg.labelKey)}
                         </span>
                       </div>
+                      <LocationDistrictRow bin={bin} />
                       <div className="mt-2 flex items-center gap-1 text-[10px] text-slate-400">
                         <Clock className="h-3 w-3" />
                         <span>
@@ -482,7 +496,7 @@ export const DashboardPage: React.FC = () => {
             onClick={() => navigate("/owner/bins")}
             className="cursor-pointer border-none bg-transparent text-xs font-semibold text-emerald-600 transition hover:underline"
           >
-            {t("common.viewAll")} →
+            {t("common.viewAll")} <ArrowRight className="inline h-3.5 w-3.5" />
           </button>
         </div>
 
@@ -515,20 +529,17 @@ export const DashboardPage: React.FC = () => {
                   className={`cursor-pointer rounded-2xl border ${cfg.border} bg-white p-4 text-left shadow-sm transition hover:shadow-md dark:bg-[#1E293B]`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="m-0 truncate text-xs font-bold text-slate-800 dark:text-slate-100">
-                        {bin.name}
-                      </p>
-                      <p className="m-0 mt-0.5 truncate text-[11px] text-slate-500">
-                        {bin.location}
-                      </p>
-                    </div>
+                    <p className="m-0 min-w-0 flex-1 truncate text-xs font-bold text-slate-800 dark:text-slate-100">
+                      {bin.name}
+                    </p>
                     <span
                       className={`shrink-0 rounded-md px-2 py-0.5 text-[9px] font-bold uppercase ${cfg.badge}`}
                     >
                       {t(cfg.labelKey)}
                     </span>
                   </div>
+
+                  <LocationDistrictRow bin={bin} />
 
                   <div className="mt-4">
                     <div className="flex justify-between text-[10px] font-bold uppercase tracking-wide text-slate-400">

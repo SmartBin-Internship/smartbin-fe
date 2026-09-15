@@ -52,7 +52,6 @@ const cardHover = {
   transition: { type: "spring" as const, stiffness: 320, damping: 24 },
 };
 
-/** Compact horizontal battery — fill from left to right. */
 function BatteryLevelIcon({
   level,
   size = 18,
@@ -82,9 +81,7 @@ function BatteryLevelIcon({
       aria-hidden
       className="shrink-0"
     >
-      {/* tip */}
       <rect x="20" y="6" width="2.5" height="4" rx="0.8" fill="#64748b" />
-      {/* outline */}
       <rect
         x="2"
         y="2.5"
@@ -95,7 +92,6 @@ function BatteryLevelIcon({
         stroke="#64748b"
         strokeWidth="2"
       />
-      {/* fill from left */}
       {level != null && pct > 0 && (
         <rect
           x="4"
@@ -192,7 +188,8 @@ export const BinsPage: React.FC = () => {
     const textOk =
       !textQuery ||
       b.name.toLowerCase().includes(textQuery) ||
-      b.location.toLowerCase().includes(textQuery);
+      b.location.toLowerCase().includes(textQuery) ||
+      (b.district?.toLowerCase().includes(textQuery) ?? false);
     return statusOk && textOk;
   });
 
@@ -336,17 +333,26 @@ export const BinsPage: React.FC = () => {
                       {t(cfg.labelKey)}
                     </span>
                   </div>
-                  <div className="mt-1">
-                    <p className="m-0 truncate text-sm font-bold text-slate-800 dark:text-slate-100">
-                      {bin.name}
-                    </p>
-                    <p className="m-0 mt-1 flex items-center gap-1 text-[11px] text-slate-500">
-                      <MapPin className="h-3 w-3 shrink-0 text-slate-400" />
+
+                  <p className="m-0 truncate text-sm font-bold text-slate-800 dark:text-slate-100">
+                    {bin.name}
+                  </p>
+
+                  {/* Location left · District right */}
+                  <div className="mt-1.5 flex items-start justify-between gap-2">
+                    <p className="m-0 flex min-w-0 flex-1 items-center gap-1 text-xs text-slate-600 dark:text-slate-300">
+                      <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                       <span className="truncate">{bin.location}</span>
                     </p>
+                    {bin.district ? (
+                      <span className="shrink-0 rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400">
+                        {bin.district}
+                      </span>
+                    ) : null}
                   </div>
+
                   <div className="mt-4">
-                    <div className="flex justify-between text-[10px] font-bold text-slate-500">
+                    <div className="flex justify-between text-[10px] font-bold text-slate-500 dark:text-slate-300">
                       <span>{t("bins.fillLevel")}</span>
                       <span>
                         {bin.fill !== null ? `${bin.fill}%` : t("common.na")}
@@ -423,6 +429,9 @@ export const BinsPage: React.FC = () => {
                     {t("common.location")}
                   </th>
                   <th className="px-4 py-3 font-semibold text-slate-500">
+                    {t("common.district", { defaultValue: "District" })}
+                  </th>
+                  <th className="px-4 py-3 font-semibold text-slate-500">
                     {t("common.status")}
                   </th>
                   <th className="px-4 py-3 font-semibold text-slate-500">
@@ -454,6 +463,9 @@ export const BinsPage: React.FC = () => {
                       <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
                         {bin.location}
                       </td>
+                      <td className="px-4 py-3 font-medium text-emerald-700 dark:text-emerald-400">
+                        {bin.district || "—"}
+                      </td>
                       <td className="px-4 py-3">
                         <span
                           className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${cfg.bg} ${cfg.text}`}
@@ -464,7 +476,7 @@ export const BinsPage: React.FC = () => {
                           {t(cfg.labelKey)}
                         </span>
                       </td>
-                      <td className="px-4 py-3 font-semibold">
+                      <td className="px-4 py-3 font-semibold text-slate-800 dark:text-slate-100">
                         {bin.fill !== null ? `${bin.fill}%` : t("common.na")}
                       </td>
                       <td className="px-4 py-3 font-semibold">

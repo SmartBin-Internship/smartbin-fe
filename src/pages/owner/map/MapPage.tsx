@@ -3,7 +3,7 @@ import {
   MapContainer,
   TileLayer,
   Marker,
-  Popup,
+  Tooltip,
   ZoomControl,
   useMap,
 } from "react-leaflet";
@@ -114,6 +114,20 @@ export const MapPage: React.FC = () => {
           70%  { transform: scale(2.1); opacity: 0; }
           100% { transform: scale(2.1); opacity: 0; }
         }
+        .leaflet-tooltip.map-bin-tip {
+          background: #0f172a;
+          color: #f8fafc;
+          border: none;
+          border-radius: 10px;
+          padding: 8px 10px;
+          box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+          font-size: 11px;
+          line-height: 1.35;
+          max-width: 180px;
+        }
+        .leaflet-tooltip.map-bin-tip::before {
+          border-top-color: #0f172a;
+        }
       `}</style>
 
       {/* Map */}
@@ -158,18 +172,24 @@ export const MapPage: React.FC = () => {
                   click: () => navigate(`/owner/bins/${bin.id}`),
                 }}
               >
-                <Popup>
-                  <div className="min-w-[150px] text-sm">
-                    <p className="m-0 font-bold">{bin.name}</p>
-                    <p className="m-0 mt-0.5 text-xs text-slate-500">
-                      {bin.location}
-                    </p>
-                    <p className="m-0 mt-1 text-xs font-semibold">
+                <Tooltip
+                  direction="top"
+                  offset={[0, -12]}
+                  opacity={1}
+                  className="map-bin-tip"
+                >
+                  <div>
+                    <div className="font-bold text-white">{bin.name}</div>
+                    <div className="text-slate-300">{bin.location}</div>
+                    {bin.district ? (
+                      <div className="text-emerald-300">{bin.district}</div>
+                    ) : null}
+                    <div className="mt-0.5 font-semibold capitalize text-slate-100">
                       {t(`common.${bin.status}`)}
-                      {bin.fill !== null ? ` • ${bin.fill}%` : ""}
-                    </p>
+                      {bin.fill !== null ? ` · ${bin.fill}%` : ""}
+                    </div>
                   </div>
-                </Popup>
+                </Tooltip>
               </Marker>
             ))}
           </MapContainer>
@@ -277,6 +297,11 @@ export const MapPage: React.FC = () => {
                   <p className="m-0 mt-0.5 text-[11px] text-slate-500">
                     {bin.location}
                   </p>
+                  {bin.district ? (
+                    <p className="m-0 mt-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
+                      {bin.district}
+                    </p>
+                  ) : null}
                 </button>
               ))}
             </div>
