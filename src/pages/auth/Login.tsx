@@ -96,10 +96,15 @@ export const Login: React.FC = () => {
 
           <div className="mx-auto w-full max-w-md">
             <div className="mb-8 flex justify-center">
+              {/* Fixed: saat.jpg has a baked-in white background. rounded-2xl
+                  + object-contain let that white square show plainly on
+                  dark mode's dark card background. rounded-full +
+                  object-cover crops out the square corners; the ring gives
+                  it a deliberate edge instead of looking like a mistake. */}
               <img
                 src={logoImg}
                 alt="SAAT"
-                className="h-16 w-16 rounded-2xl object-contain shadow-sm ring-1 ring-slate-200 dark:ring-slate-600"
+                className="h-16 w-16 rounded-full object-cover shadow-sm ring-1 ring-slate-200 dark:ring-slate-600"
               />
             </div>
 

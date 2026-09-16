@@ -57,6 +57,7 @@ const typeConfig = {
 
 const mapBackendType = (alert: Alert): UiType => {
   if (alert.type === "bin_offline") return "offline";
+  if (alert.type === "bin_collected") return "info";
   if (alert.severity === "critical") return "critical";
   if (alert.severity === "high") return "warning";
   if (alert.severity === "medium" || alert.severity === "low") return "info";

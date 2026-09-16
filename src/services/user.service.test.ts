@@ -6,6 +6,7 @@ vi.mock("../lib/api", () => ({
   apiClient: {
     get: vi.fn(),
     patch: vi.fn(),
+    post: vi.fn(),
   },
 }));
 
@@ -14,6 +15,9 @@ describe("userService", () => {
     vi.clearAllMocks();
   });
 
+  // ---------------------------------------------------------------
+  // getProfile
+  // ---------------------------------------------------------------
   describe("getProfile", () => {
     it("should fetch user profile successfully", async () => {
       const mockUser = {
@@ -51,8 +55,46 @@ describe("userService", () => {
         "Failed to fetch profile",
       );
     });
+
+    it("should throw error when success is true but data is missing", async () => {
+      vi.mocked(apiClient.get).mockResolvedValue({
+        data: {
+          success: true,
+          statusCode: 200,
+          message: "Success",
+          data: null,
+          timestamp: new Date().toISOString(),
+        },
+      });
+
+      await expect(userService.getProfile()).rejects.toThrow(
+        "Failed to fetch profile",
+      );
+    });
+
+    it("should throw fallback message when message is empty", async () => {
+      vi.mocked(apiClient.get).mockResolvedValue({
+        data: {
+          success: false,
+          message: "",
+        },
+      });
+
+      await expect(userService.getProfile()).rejects.toThrow(
+        "Failed to fetch profile",
+      );
+    });
+
+    it("should propagate network errors from apiClient", async () => {
+      vi.mocked(apiClient.get).mockRejectedValue(new Error("Network error"));
+
+      await expect(userService.getProfile()).rejects.toThrow("Network error");
+    });
   });
 
+  // ---------------------------------------------------------------
+  // updateProfile
+  // ---------------------------------------------------------------
   describe("updateProfile", () => {
     it("should update user profile successfully", async () => {
       const mockUser = {
@@ -97,13 +139,142 @@ describe("userService", () => {
         "Failed to update profile",
       );
     });
+
+    it("should throw error when success is true but data is missing", async () => {
+      vi.mocked(apiClient.patch).mockResolvedValue({
+        data: {
+          success: true,
+          statusCode: 200,
+          message: "Success",
+          data: null,
+          timestamp: new Date().toISOString(),
+        },
+      });
+
+      await expect(
+        userService.updateProfile({ name: "Jane Doe" }),
+      ).rejects.toThrow("Failed to update profile");
+    });
+
+    it("should throw fallback message when message is empty", async () => {
+      vi.mocked(apiClient.patch).mockResolvedValue({
+        data: {
+          success: false,
+          message: "",
+        },
+      });
+
+      await expect(
+        userService.updateProfile({ name: "Jane Doe" }),
+      ).rejects.toThrow("Failed to update profile");
+    });
   });
 
+  // ---------------------------------------------------------------
+  // uploadAvatar
+  // ---------------------------------------------------------------
+  describe("uploadAvatar", () => {
+    const makeFile = () =>
+      new File(["avatar-bytes"], "avatar.png", { type: "image/png" });
+
+    it("should upload avatar successfully and send multipart field 'file'", async () => {
+      const mockUser = {
+        id: "1",
+        name: "John Doe",
+        email: "john@example.com",
+        role: "owner",
+        avatarUrl: "https://cdn.example.com/avatar.png",
+      };
+
+      vi.mocked(apiClient.post).mockResolvedValue({
+        data: {
+          success: true,
+          statusCode: 200,
+          message: "Avatar uploaded",
+          data: mockUser,
+          timestamp: new Date().toISOString(),
+        },
+      });
+
+      const file = makeFile();
+      const result = await userService.uploadAvatar(file);
+
+      expect(result).toEqual(mockUser);
+      expect(apiClient.post).toHaveBeenCalledTimes(1);
+
+      const [url, body] = vi.mocked(apiClient.post).mock.calls[0];
+
+      expect(url).toBe("/users/profile/avatar");
+      expect(body).toBeInstanceOf(FormData);
+      expect((body as FormData).get("file")).toBe(file);
+    });
+
+    it("should NOT set Content-Type manually (let axios set boundary)", async () => {
+      vi.mocked(apiClient.post).mockResolvedValue({
+        data: {
+          success: true,
+          statusCode: 200,
+          message: "Avatar uploaded",
+          data: { id: "1" },
+          timestamp: new Date().toISOString(),
+        },
+      });
+
+      await userService.uploadAvatar(makeFile());
+
+      const [, , config] = vi.mocked(apiClient.post).mock.calls[0];
+      // Service intentionally passes no config (or at least no Content-Type)
+      expect(config).toBeUndefined();
+    });
+
+    it("should throw error when upload fails", async () => {
+      vi.mocked(apiClient.post).mockResolvedValue({
+        data: {
+          success: false,
+          message: "Failed to upload avatar",
+        },
+      });
+
+      await expect(userService.uploadAvatar(makeFile())).rejects.toThrow(
+        "Failed to upload avatar",
+      );
+    });
+
+    it("should throw error when success is true but data is missing", async () => {
+      vi.mocked(apiClient.post).mockResolvedValue({
+        data: {
+          success: true,
+          statusCode: 200,
+          message: "Success",
+          data: null,
+          timestamp: new Date().toISOString(),
+        },
+      });
+
+      await expect(userService.uploadAvatar(makeFile())).rejects.toThrow(
+        "Failed to upload avatar",
+      );
+    });
+
+    it("should throw fallback message when message is empty", async () => {
+      vi.mocked(apiClient.post).mockResolvedValue({
+        data: { success: false, message: "" },
+      });
+
+      await expect(userService.uploadAvatar(makeFile())).rejects.toThrow(
+        "Failed to upload avatar",
+      );
+    });
+  });
+
+  // ---------------------------------------------------------------
+  // changePassword
+  // ---------------------------------------------------------------
   describe("changePassword", () => {
     const currentPassword = "oldPassword123";
     const newPassword = "newPassword456";
 
-    it("should change password successfully", async () => {
+    it("should change password successfully and resolve with undefined", async () => {
       vi.mocked(apiClient.patch).mockResolvedValue({
         data: {
           success: true,
@@ -112,8 +283,12 @@ describe("userService", () => {
         },
       });
 
-      await userService.changePassword(currentPassword, newPassword);
+      const result = await userService.changePassword(
+        currentPassword,
+        newPassword,
+      );
 
+      expect(result).toBeUndefined();
       expect(apiClient.patch).toHaveBeenCalledWith("/users/change-password", {
         currentPassword,
         newPassword,
@@ -131,6 +306,16 @@ describe("userService", () => {
       await expect(
         userService.changePassword(currentPassword, newPassword),
       ).rejects.toThrow("Current password is incorrect");
+    });
+
+    it("should throw fallback message when message is empty", async () => {
+      vi.mocked(apiClient.patch).mockResolvedValue({
+        data: { success: false, message: "" },
+      });
+
+      await expect(
+        userService.changePassword(currentPassword, newPassword),
+      ).rejects.toThrow("Failed to change password");
     });
   });
 });

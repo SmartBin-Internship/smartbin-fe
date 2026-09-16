@@ -12,12 +12,16 @@ interface ProfileResponse {
 export const userService = {
   getProfile: async (): Promise<User> => {
     const response = await apiClient.get<ProfileResponse>("/users/profile");
+    const body = response.data;
 
-    if (!response.data.success || !response.data.data) {
-      throw new Error(response.data.message || "Failed to fetch profile");
+    if (!body.success) {
+      throw new Error(body.message || "Failed to fetch profile");
+    }
+    if (!body.data) {
+      throw new Error("Failed to fetch profile");
     }
 
-    return response.data.data;
+    return body.data;
   },
 
   updateProfile: async (data: Partial<User>): Promise<User> => {
@@ -25,12 +29,16 @@ export const userService = {
       "/users/profile",
       data,
     );
+    const body = response.data;
 
-    if (!response.data.success || !response.data.data) {
-      throw new Error(response.data.message || "Failed to update profile");
+    if (!body.success) {
+      throw new Error(body.message || "Failed to update profile");
+    }
+    if (!body.data) {
+      throw new Error("Failed to update profile");
     }
 
-    return response.data.data;
+    return body.data;
   },
 
   /** Upload avatar from local computer (multipart field name: file) */
@@ -43,12 +51,16 @@ export const userService = {
       "/users/profile/avatar",
       formData,
     );
+    const body = response.data;
 
-    if (!response.data.success || !response.data.data) {
-      throw new Error(response.data.message || "Failed to upload avatar");
+    if (!body.success) {
+      throw new Error(body.message || "Failed to upload avatar");
+    }
+    if (!body.data) {
+      throw new Error("Failed to upload avatar");
     }
 
-    return response.data.data;
+    return body.data;
   },
 
   changePassword: async (
