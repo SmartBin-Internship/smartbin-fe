@@ -386,7 +386,7 @@ export const SettingsPage: React.FC = () => {
 
       setTimeout(() => {
         authService.logout();
-        window.location.href = "/#/login";
+        window.location.replace("/login");
       }, 1500);
     } catch (err: unknown) {
       setMessage({

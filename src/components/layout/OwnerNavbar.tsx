@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import {
   Search,
   User,
@@ -36,6 +36,7 @@ interface OwnerNavbarProps {
 }
 
 const MAX_RECENT = 4;
+const MAX_NOTIF = 12;
 
 function loadSeenAlertIds(userId?: string | null): Set<string> {
   const key = userId
@@ -48,6 +49,34 @@ function loadSeenAlertIds(userId?: string | null): Set<string> {
     return new Set(Array.isArray(arr) ? arr : []);
   } catch {
     return new Set();
+  }
+}
+
+function dismissedNotifKey(userId?: string | null) {
+  return userId
+    ? `smartbin_dismissed_notif_${userId}`
+    : "smartbin_dismissed_notif_guest";
+}
+
+function loadDismissedNotifIds(userId?: string | null): Set<string> {
+  try {
+    const raw = localStorage.getItem(dismissedNotifKey(userId));
+    if (!raw) return new Set();
+    const arr = JSON.parse(raw) as string[];
+    return new Set(Array.isArray(arr) ? arr : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function saveDismissedNotifIds(
+  userId: string | null | undefined,
+  ids: Set<string>,
+) {
+  try {
+    localStorage.setItem(dismissedNotifKey(userId), JSON.stringify([...ids]));
+  } catch {
+    // ignore
   }
 }
 
@@ -140,16 +169,36 @@ const getAlertBadgeClass = (type: string) => {
     case "bin_offline":
       return "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300";
     case "battery_low":
-    case "sensor_fault":
       return "bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300";
+    case "sensor_fault":
     case "damage_reported":
+      return "bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300";
+    case "bin_collected":
+      return "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300";
     case "maintenance_updated":
     case "maintenance_requested":
       return "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300";
-    case "bin_collected":
-      return "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300";
     default:
       return "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300";
+  }
+};
+
+const getStripClass = (type: string) => {
+  switch (type) {
+    case "bin_full":
+    case "sensor_fault":
+    case "damage_reported":
+      return "bg-rose-500";
+    case "bin_warning":
+      return "bg-amber-500";
+    case "battery_low":
+      return "bg-orange-500";
+    case "bin_offline":
+      return "bg-slate-400";
+    case "bin_collected":
+      return "bg-emerald-500";
+    default:
+      return "bg-blue-500";
   }
 };
 
@@ -167,19 +216,34 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
   const [open, setOpen] = useState(false);
   const [recent, setRecent] = useState<string[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [recentAlerts, setRecentAlerts] = useState<Alert[]>([]);
+  const [notifAlerts, setNotifAlerts] = useState<Alert[]>([]);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [seenTick, setSeenTick] = useState(0);
 
   const wrapRef = useRef<HTMLDivElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
   const cachedUnresolvedRef = useRef<Alert[]>([]);
   const seenIdsRef = useRef<Set<string>>(loadSeenAlertIds(user?.id));
+  const dismissedNotifRef = useRef<Set<string>>(
+    loadDismissedNotifIds(user?.id),
+  );
 
   const recentKey = user?.id
     ? `smartbin_recent_searches_${user.id}`
     : "smartbin_recent_searches_guest";
 
   const avatarSrc = resolveAvatarUrl(user?.avatar_url);
+
+  const newAlerts = useMemo(
+    () => notifAlerts.filter((a) => !seenIdsRef.current.has(a.id)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: ref + tick
+    [notifAlerts, seenTick],
+  );
+  const earlierAlerts = useMemo(
+    () => notifAlerts.filter((a) => seenIdsRef.current.has(a.id)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: ref + tick
+    [notifAlerts, seenTick],
+  );
 
   useEffect(() => {
     try {
@@ -204,11 +268,16 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
 
     const applyFilter = (list: Alert[]) => {
       const prefs = getNotificationPrefs(user?.id);
-      const filtered = list.filter((a) => isAlertTypeEnabled(a.type, prefs));
-      const unseen = filtered.filter((a) => !seenIdsRef.current.has(a.id));
+      const filtered = list
+        .filter((a) => isAlertTypeEnabled(a.type, prefs))
+        .filter((a) => !dismissedNotifRef.current.has(a.id));
+      const sorted = [...filtered].sort(
+        (a, b) =>
+          new Date(b.triggeredAt).getTime() - new Date(a.triggeredAt).getTime(),
+      );
+      const unseen = sorted.filter((a) => !seenIdsRef.current.has(a.id));
       setUnreadCount(unseen.length);
-      // Only unseen items in the dropdown (no history after open/clear)
-      setRecentAlerts(unseen.slice(0, 5));
+      setNotifAlerts(sorted.slice(0, MAX_NOTIF));
     };
 
     const fetchUnread = async () => {
@@ -216,21 +285,17 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
         pending = true;
         return;
       }
-
       inFlight = true;
       try {
         do {
           pending = false;
-
           const unresolved = await Promise.race([
             alertService.getUnresolved(),
             new Promise<never>((_, reject) =>
               setTimeout(() => reject(new Error("alerts poll timeout")), 15000),
             ),
           ]);
-
           if (cancelled) return;
-
           cachedUnresolvedRef.current = unresolved;
           applyFilter(unresolved);
         } while (pending && !cancelled);
@@ -246,6 +311,7 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
     };
 
     seenIdsRef.current = loadSeenAlertIds(user?.id);
+    dismissedNotifRef.current = loadDismissedNotifIds(user?.id);
 
     void fetchUnread();
     const interval = setInterval(() => void fetchUnread(), 60_000);
@@ -258,6 +324,7 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
     const onSeenUpdated = () => {
       seenIdsRef.current = loadSeenAlertIds(user?.id);
       applyFilter(cachedUnresolvedRef.current);
+      setSeenTick((n) => n + 1);
     };
 
     window.addEventListener("alerts-updated", onAlertsUpdated);
@@ -289,7 +356,6 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
   const saveRecent = (term: string) => {
     const value = term.trim();
     if (!value) return;
-
     setRecent((prev) => {
       const next = [
         value,
@@ -301,7 +367,6 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
   };
 
   const q = query.trim().toLowerCase();
-
   const matchedNav =
     q.length === 0
       ? []
@@ -312,7 +377,6 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
             item.keywords.some((k) => k.toLowerCase().includes(q))
           );
         });
-
   const matchedBins =
     q.length === 0
       ? []
@@ -321,13 +385,11 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
             b.name.toLowerCase().includes(q) ||
             b.location.toLowerCase().includes(q),
         );
-
   const hasResults = matchedNav.length > 0 || matchedBins.length > 0;
 
   const go = (path: string, labelForRecent?: string) => {
     if (labelForRecent) saveRecent(labelForRecent);
     else if (query.trim()) saveRecent(query);
-
     setQuery("");
     setOpen(false);
     navigate(path);
@@ -335,17 +397,14 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
 
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-
     if (matchedBins.length === 1 && matchedNav.length === 0) {
       go(`/owner/bins/${matchedBins[0].id}`, matchedBins[0].name);
       return;
     }
-
     if (matchedNav.length === 1 && matchedBins.length === 0) {
       go(matchedNav[0].path, t(`nav.${matchedNav[0].key}`));
       return;
     }
-
     if (matchedBins.length > 0) {
       go(`/owner/bins?q=${encodeURIComponent(query.trim())}`, query.trim());
     }
@@ -370,18 +429,83 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
     }
   };
 
-  const clearNotifAlert = async (alert: Alert, e: React.MouseEvent) => {
+  /** × hides from dropdown only (local). Does not resolve on server. */
+  const clearNotifAlert = (alert: Alert, e: React.MouseEvent) => {
     e.stopPropagation();
-    // Local dismiss only — do not resolve on the server from the navbar.
-    // Resolve stays on Alerts page when the owner chooses to clear the incident.
+    dismissedNotifRef.current.add(alert.id);
+    saveDismissedNotifIds(user?.id, dismissedNotifRef.current);
     markAlertSeen(alert.id);
+
     const prefs = getNotificationPrefs(user?.id);
-    const filtered = cachedUnresolvedRef.current.filter((a) =>
-      isAlertTypeEnabled(a.type, prefs),
+    const filtered = cachedUnresolvedRef.current
+      .filter((a) => isAlertTypeEnabled(a.type, prefs))
+      .filter((a) => !dismissedNotifRef.current.has(a.id));
+    const sorted = [...filtered].sort(
+      (a, b) =>
+        new Date(b.triggeredAt).getTime() - new Date(a.triggeredAt).getTime(),
     );
-    const unseen = filtered.filter((a) => !seenIdsRef.current.has(a.id));
-    setUnreadCount(unseen.length);
-    setRecentAlerts(unseen.slice(0, 5));
+    setUnreadCount(sorted.filter((a) => !seenIdsRef.current.has(a.id)).length);
+    setNotifAlerts(sorted.slice(0, MAX_NOTIF));
+    setSeenTick((n) => n + 1);
+  };
+
+  const renderNotifRow = (alert: Alert, isNew: boolean) => {
+    const binName =
+      alert.bin?.name?.trim() || extractQuotedBinName(alert.message) || null;
+    const text = cleanAlertMessage(alert.message, binName);
+
+    return (
+      <div
+        key={alert.id}
+        className={`flex overflow-hidden rounded-xl border transition ${
+          isNew
+            ? "border-emerald-200/80 bg-emerald-50/40 dark:border-emerald-900/50 dark:bg-emerald-950/20"
+            : "border-slate-200/80 bg-white dark:border-slate-600 dark:bg-slate-800/80"
+        }`}
+      >
+        <div className={`w-1 shrink-0 ${getStripClass(alert.type)}`} />
+        <button
+          type="button"
+          onClick={() => {
+            markAlertSeen(alert.id);
+            setNotifOpen(false);
+            navigate("/owner/alerts");
+          }}
+          className="flex min-w-0 flex-1 cursor-pointer flex-col gap-0.5 border-none bg-transparent px-3 py-2.5 text-left"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span
+              className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${getAlertBadgeClass(alert.type)}`}
+            >
+              {getAlertLabel(alert.type)}
+            </span>
+            <span className="shrink-0 text-[10px] tabular-nums text-slate-400">
+              {new Date(alert.triggeredAt).toLocaleTimeString([], {
+                hour: "2-digit",
+                minute: "2-digit",
+              })}
+            </span>
+          </div>
+          {binName && (
+            <p className="m-0 truncate text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+              {binName}
+            </p>
+          )}
+          <p className="m-0 line-clamp-2 text-xs leading-snug text-slate-800 dark:text-slate-100">
+            {text}
+          </p>
+        </button>
+        <button
+          type="button"
+          title="Dismiss"
+          aria-label="Dismiss"
+          onClick={(e) => clearNotifAlert(alert, e)}
+          className="mr-1.5 mt-1.5 flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border-none bg-transparent text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-900/30"
+        >
+          ×
+        </button>
+      </div>
+    );
   };
 
   return (
@@ -449,7 +573,6 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
                       {t("common.noResults", { query })}
                     </p>
                   )}
-
                   {matchedNav.length > 0 && (
                     <div className="p-2">
                       <p className="m-0 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400">
@@ -472,7 +595,6 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
                       })}
                     </div>
                   )}
-
                   {matchedBins.length > 0 && (
                     <div className="border-t border-slate-100 p-2 dark:border-slate-700">
                       <p className="m-0 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400">
@@ -535,12 +657,11 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
                 <User className="h-5 w-5" />
               </div>
             )}
-
             <div className="hidden max-w-[130px] text-left md:block lg:max-w-[180px]">
               <p className="m-0 truncate text-sm font-bold leading-tight text-slate-900 dark:text-slate-100">
                 {user?.name || "User"}
               </p>
-              <p className="m-0 mt-0.5 truncate text-xs font-medium leading-tight capitalize text-slate-500 dark:text-slate-400">
+              <p className="m-0 mt-0.5 truncate text-xs font-medium capitalize leading-tight text-slate-500 dark:text-slate-400">
                 {user?.role || "Role"}
               </p>
             </div>
@@ -561,83 +682,49 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
             </button>
 
             {notifOpen && (
-              <div className="absolute right-0 top-full z-50 mt-2 max-h-96 w-80 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-xl dark:border-slate-700 dark:bg-[#1E293B]">
-                <div className="flex items-center justify-between border-b border-slate-100 px-3 py-2.5 dark:border-slate-700">
-                  <p className="m-0 text-sm font-bold text-slate-800 dark:text-slate-100">
+              <div className="absolute right-0 top-full z-50 mt-2 max-h-[28rem] w-[22rem] overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-[#1E293B]">
+                <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 bg-white px-3.5 py-3 dark:border-slate-700 dark:bg-[#1E293B]">
+                  <p className="m-0 text-sm font-bold text-slate-900 dark:text-slate-100">
                     Notifications
                   </p>
                   <button
+                    type="button"
                     onClick={() => {
                       setNotifOpen(false);
                       navigate("/owner/alerts");
                     }}
-                    className="cursor-pointer border-none bg-transparent text-xs font-semibold text-emerald-600 hover:underline"
+                    className="cursor-pointer border-none bg-transparent text-xs font-semibold text-emerald-600 hover:underline dark:text-emerald-400"
                   >
                     View all
                   </button>
                 </div>
 
-                {recentAlerts.length === 0 ? (
-                  <p className="m-0 px-3 py-6 text-center text-xs text-slate-500">
-                    No new notifications
+                {notifAlerts.length === 0 ? (
+                  <p className="m-0 px-3 py-8 text-center text-xs text-slate-500">
+                    No notifications
                   </p>
                 ) : (
-                  <div className="flex flex-col gap-1.5 py-1.5">
-                    {recentAlerts.map((alert) => {
-                      const binName =
-                        alert.bin?.name?.trim() ||
-                        extractQuotedBinName(alert.message) ||
-                        null;
-                      const text = cleanAlertMessage(alert.message, binName);
-
-                      return (
-                        <div
-                          key={alert.id}
-                          className="flex items-start gap-1 rounded-xl border border-slate-100 bg-slate-50/80 p-1 dark:border-slate-700 dark:bg-slate-800/60"
-                        >
-                          <button
-                            type="button"
-                            onClick={() => {
-                              markAlertSeen(alert.id);
-                              setNotifOpen(false);
-                              navigate("/owner/alerts");
-                            }}
-                            className="flex min-w-0 flex-1 cursor-pointer flex-col gap-1 rounded-lg border-none bg-transparent px-2.5 py-2 text-left transition hover:bg-emerald-50/60 dark:hover:bg-slate-800"
-                          >
-                            <div className="flex items-center justify-between gap-2">
-                              <span
-                                className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${getAlertBadgeClass(alert.type)}`}
-                              >
-                                {getAlertLabel(alert.type)}
-                              </span>
-                              <span className="shrink-0 text-[10px] text-slate-400">
-                                {new Date(
-                                  alert.triggeredAt,
-                                ).toLocaleTimeString()}
-                              </span>
-                            </div>
-                            {binName && (
-                              <p className="m-0 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                                {binName}
-                              </p>
-                            )}
-                            <p className="m-0 text-xs font-medium leading-snug text-slate-800 dark:text-slate-100">
-                              {text}
-                            </p>
-                          </button>
-
-                          <button
-                            type="button"
-                            title="Clear"
-                            aria-label="Clear"
-                            onClick={(e) => void clearNotifAlert(alert, e)}
-                            className="mr-1 mt-1 flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border-none bg-transparent text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-900/30 dark:hover:text-rose-400"
-                          >
-                            <span className="text-base leading-none">×</span>
-                          </button>
+                  <div className="flex flex-col gap-3 p-2.5">
+                    {newAlerts.length > 0 && (
+                      <div>
+                        <p className="m-0 mb-1.5 px-1 text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                          New
+                        </p>
+                        <div className="flex flex-col gap-1.5">
+                          {newAlerts.map((a) => renderNotifRow(a, true))}
                         </div>
-                      );
-                    })}
+                      </div>
+                    )}
+                    {earlierAlerts.length > 0 && (
+                      <div>
+                        <p className="m-0 mb-1.5 px-1 text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                          Earlier
+                        </p>
+                        <div className="flex flex-col gap-1.5">
+                          {earlierAlerts.map((a) => renderNotifRow(a, false))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>

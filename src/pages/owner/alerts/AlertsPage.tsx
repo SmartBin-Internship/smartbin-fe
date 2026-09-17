@@ -56,15 +56,25 @@ const typeConfig = {
 } as const;
 
 const mapBackendType = (alert: Alert): UiType => {
-  if (alert.type === "bin_offline") return "offline";
-  if (alert.type === "bin_collected") return "info";
+  switch (alert.type) {
+    case "bin_offline":
+      return "offline";
+    case "bin_full":
+    case "sensor_fault":
+    case "damage_reported":
+      return "critical";
+    case "bin_warning":
+    case "battery_low":
+      return "warning";
+    case "bin_collected":
+    case "maintenance_updated":
+    case "maintenance_requested":
+      return "info";
+    default:
+      break;
+  }
   if (alert.severity === "critical") return "critical";
   if (alert.severity === "high") return "warning";
-  if (alert.severity === "medium" || alert.severity === "low") return "info";
-  if (alert.type === "bin_full" || alert.type === "sensor_fault")
-    return "critical";
-  if (alert.type === "bin_warning" || alert.type === "battery_low")
-    return "warning";
   return "info";
 };
 
