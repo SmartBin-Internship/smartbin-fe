@@ -187,7 +187,6 @@
     "markAsRead": "标为已读",
     "viewBin": "查看垃圾桶",
     "binUnavailable": "此警报无法打开垃圾桶详情。",
-    "notice": "处理会从未读列表和通知中清除该警报。打开垃圾桶可查看完整详情。",
     "loadFailed": "加载警报失败",
     "confirmResolve": "确定要处理此警报吗？它将从未读列表和通知中清除。"
   },

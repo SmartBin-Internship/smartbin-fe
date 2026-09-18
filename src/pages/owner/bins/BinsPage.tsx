@@ -6,7 +6,6 @@ import {
   LayoutGrid,
   List,
   Eye,
-  Battery,
   Clock,
   MapPin,
   AlertTriangle,
@@ -48,10 +47,77 @@ const statusConfig = {
 } as const;
 
 const cardHover = {
-  whileHover: { y: -4, scale: 1.015 },
+  whileHover: { y: -3, scale: 1.01 },
   whileTap: { scale: 0.985 },
-  transition: { type: "spring" as const, stiffness: 320, damping: 22 },
+  transition: { type: "spring" as const, stiffness: 320, damping: 24 },
 };
+
+function BatteryLevelIcon({
+  level,
+  size = 18,
+}: {
+  level: number | null;
+  size?: number;
+}) {
+  const pct = level == null ? 0 : Math.max(0, Math.min(100, level));
+  const color =
+    level == null
+      ? "#94a3b8"
+      : pct >= 60
+        ? "#22c55e"
+        : pct >= 30
+          ? "#f59e0b"
+          : "#ef4444";
+  const showBolt = level != null && pct >= 85;
+  const bodyW = 17;
+  const innerW = bodyW - 4;
+  const fillW = (pct / 100) * innerW;
+
+  return (
+    <svg
+      viewBox="0 0 24 16"
+      width={size}
+      height={Math.round(size * (16 / 24))}
+      aria-hidden
+      className="shrink-0"
+    >
+      <rect x="20" y="6" width="2.5" height="4" rx="0.8" fill="#64748b" />
+      <rect
+        x="2"
+        y="2.5"
+        width={bodyW}
+        height="11"
+        rx="2.2"
+        fill="#fff"
+        stroke="#64748b"
+        strokeWidth="2"
+      />
+      {level != null && pct > 0 && (
+        <rect
+          x="4"
+          y="4.5"
+          width={Math.max(fillW, 0)}
+          height="7"
+          rx="1"
+          fill={color}
+        />
+      )}
+      {showBolt && (
+        <path
+          d="M13.5 4.2 L10.8 7.8 H12.7 L11.8 11.8 L15.2 7.2 H13.2 Z"
+          fill="#fff"
+        />
+      )}
+    </svg>
+  );
+}
+
+function batteryTextColor(battery: number | null): string {
+  if (battery === null) return "text-slate-500";
+  if (battery >= 60) return "text-emerald-600 dark:text-emerald-400";
+  if (battery >= 30) return "text-amber-600 dark:text-amber-400";
+  return "text-rose-600 dark:text-rose-400";
+}
 
 export const BinsPage: React.FC = () => {
   const { t } = useTranslation();
@@ -122,7 +188,8 @@ export const BinsPage: React.FC = () => {
     const textOk =
       !textQuery ||
       b.name.toLowerCase().includes(textQuery) ||
-      b.location.toLowerCase().includes(textQuery);
+      b.location.toLowerCase().includes(textQuery) ||
+      (b.district?.toLowerCase().includes(textQuery) ?? false);
     return statusOk && textOk;
   });
 
@@ -248,7 +315,7 @@ export const BinsPage: React.FC = () => {
                 }}
                 whileHover={cardHover.whileHover}
                 whileTap={cardHover.whileTap}
-                className={`flex flex-col justify-between rounded-2xl border ${cfg.border} bg-white p-4 shadow-sm dark:bg-[#1E293B]`}
+                className={`flex flex-col justify-between rounded-2xl border ${cfg.border} bg-white p-4 shadow-sm transition duration-300 ease-out hover:shadow-lg dark:bg-[#1E293B]`}
               >
                 <div>
                   <div className="mb-2 flex items-center justify-between gap-2">
@@ -266,17 +333,26 @@ export const BinsPage: React.FC = () => {
                       {t(cfg.labelKey)}
                     </span>
                   </div>
-                  <div className="mt-1">
-                    <p className="m-0 truncate text-sm font-bold text-slate-800 dark:text-slate-100">
-                      {bin.name}
-                    </p>
-                    <p className="m-0 mt-1 flex items-center gap-1 text-[11px] text-slate-500">
-                      <MapPin className="h-3 w-3 shrink-0 text-slate-400" />
+
+                  <p className="m-0 truncate text-sm font-bold text-slate-800 dark:text-slate-100">
+                    {bin.name}
+                  </p>
+
+                  {/* Location left · District right */}
+                  <div className="mt-1.5 flex items-start justify-between gap-2">
+                    <p className="m-0 flex min-w-0 flex-1 items-center gap-1 text-xs text-slate-600 dark:text-slate-300">
+                      <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                       <span className="truncate">{bin.location}</span>
                     </p>
+                    {bin.district ? (
+                      <span className="shrink-0 rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400">
+                        {bin.district}
+                      </span>
+                    ) : null}
                   </div>
+
                   <div className="mt-4">
-                    <div className="flex justify-between text-[10px] font-bold text-slate-500">
+                    <div className="flex justify-between text-[10px] font-bold text-slate-500 dark:text-slate-300">
                       <span>{t("bins.fillLevel")}</span>
                       <span>
                         {bin.fill !== null ? `${bin.fill}%` : t("common.na")}
@@ -291,15 +367,17 @@ export const BinsPage: React.FC = () => {
                       )}
                     </div>
                   </div>
-                  <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 text-[11px] text-slate-500 dark:border-slate-700/60">
-                    <span className="flex items-center gap-1">
-                      <Battery className="h-3.5 w-3.5 text-slate-400" />
+                  <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 text-[11px] dark:border-slate-700/60">
+                    <span
+                      className={`flex items-center gap-2 font-semibold ${batteryTextColor(bin.battery)}`}
+                    >
+                      <BatteryLevelIcon level={bin.battery} size={18} />
                       {bin.battery !== null
                         ? `${bin.battery}%`
                         : t("common.na")}
                     </span>
-                    <span className="flex items-center gap-1">
-                      <Clock className="h-3.5 w-3.5 text-slate-400" />{" "}
+                    <span className="flex items-center gap-1 text-slate-500">
+                      <Clock className="h-3.5 w-3.5 text-slate-400" />
                       {bin.lastUpdated}
                     </span>
                   </div>
@@ -351,6 +429,9 @@ export const BinsPage: React.FC = () => {
                     {t("common.location")}
                   </th>
                   <th className="px-4 py-3 font-semibold text-slate-500">
+                    {t("common.district", { defaultValue: "District" })}
+                  </th>
+                  <th className="px-4 py-3 font-semibold text-slate-500">
                     {t("common.status")}
                   </th>
                   <th className="px-4 py-3 font-semibold text-slate-500">
@@ -382,6 +463,9 @@ export const BinsPage: React.FC = () => {
                       <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
                         {bin.location}
                       </td>
+                      <td className="px-4 py-3 font-medium text-emerald-700 dark:text-emerald-400">
+                        {bin.district || "—"}
+                      </td>
                       <td className="px-4 py-3">
                         <span
                           className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${cfg.bg} ${cfg.text}`}
@@ -392,19 +476,18 @@ export const BinsPage: React.FC = () => {
                           {t(cfg.labelKey)}
                         </span>
                       </td>
-                      <td className="px-4 py-3 font-semibold">
+                      <td className="px-4 py-3 font-semibold text-slate-800 dark:text-slate-100">
                         {bin.fill !== null ? `${bin.fill}%` : t("common.na")}
                       </td>
-                      <td
-                        className={`px-4 py-3 font-semibold ${
-                          bin.battery !== null && bin.battery < 30
-                            ? "text-rose-600"
-                            : ""
-                        }`}
-                      >
-                        {bin.battery !== null
-                          ? `${bin.battery}%`
-                          : t("common.na")}
+                      <td className="px-4 py-3 font-semibold">
+                        <span
+                          className={`inline-flex items-center gap-1.5 ${batteryTextColor(bin.battery)}`}
+                        >
+                          <BatteryLevelIcon level={bin.battery} size={16} />
+                          {bin.battery !== null
+                            ? `${bin.battery}%`
+                            : t("common.na")}
+                        </span>
                       </td>
                       <td className="px-4 py-3 text-slate-500">
                         {bin.lastUpdated}

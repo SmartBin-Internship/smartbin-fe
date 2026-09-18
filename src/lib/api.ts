@@ -13,17 +13,21 @@ apiClient.interceptors.request.use((config) => {
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+
+  // Avatar upload (FormData) needs multipart boundary from the browser.
+  if (typeof FormData !== "undefined" && config.data instanceof FormData) {
+    delete config.headers["Content-Type"];
+  }
+
   return config;
 });
 
-// Clear session on 401
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
       clearAuthTokens();
-
-      window.location.href = `${window.location.pathname}#/login`;
+      window.location.replace("/login");
     }
     return Promise.reject(error);
   },

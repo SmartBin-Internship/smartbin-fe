@@ -159,6 +159,7 @@ export function isAlertTypeEnabled(
   type: string,
   prefs: NotificationPrefs = getNotificationPrefs(),
 ): boolean {
+  if (type === "bin_collected") return true;
   if (type === "bin_full") return prefs.binFull;
   if (type === "bin_offline") return prefs.deviceOffline;
   if (type === "battery_low") return prefs.lowBattery;

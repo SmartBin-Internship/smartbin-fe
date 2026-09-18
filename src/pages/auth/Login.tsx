@@ -57,26 +57,32 @@ export const Login: React.FC = () => {
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-100 p-4 transition-colors dark:bg-[#0B1220] sm:p-6 lg:p-8">
       <div className="flex w-full max-w-6xl overflow-hidden rounded-3xl bg-white shadow-xl ring-1 ring-slate-200/60 transition-colors dark:bg-[#111827] dark:ring-slate-700/80">
-        {/* Left hero */}
-        <div className="relative hidden w-[46%] overflow-hidden bg-emerald-800 lg:block">
+        {/* Left hero — always dark/brand, does NOT change with light/dark mode */}
+        <div className="relative hidden w-[46%] overflow-hidden bg-gradient-to-br from-emerald-950 via-emerald-900 to-slate-950 lg:block">
           <img
             src={heroImg}
             alt="Smart Bin"
-            className="absolute inset-0 h-full w-full object-cover object-center opacity-60"
+            className="absolute inset-0 h-full w-full object-cover object-center opacity-20"
           />
-          <div className="absolute inset-0 bg-emerald-900/70 dark:bg-emerald-950/75" />
+          {/* Vignette gradient instead of a flat color wash — gives depth instead of a bright green tint */}
+          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-emerald-950/60 to-emerald-900/30" />
+
           <div className="relative z-10 flex h-full flex-col justify-between p-10 text-white xl:p-12">
             <div>
-              <h1 className="m-0 text-4xl font-bold leading-tight xl:text-5xl">
+              <span className="inline-block rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-medium uppercase tracking-wide text-emerald-100 backdrop-blur-sm">
+                {t("login.badge", "Smart Waste Management")}
+              </span>
+
+              <h1 className="m-0 mt-5 text-4xl font-bold leading-tight xl:text-5xl">
                 {t("login.joinUs")}
                 <br />
                 {t("login.today")}
               </h1>
-              <p className="m-0 mt-4 max-w-sm text-base text-emerald-100 xl:text-lg">
+              <p className="m-0 mt-4 max-w-sm text-base text-emerald-100/90 xl:text-lg">
                 {t("login.tagline")}
               </p>
             </div>
-            <p className="m-0 text-sm text-emerald-200/80">
+            <p className="m-0 text-sm text-emerald-200/70">
               © 2026 SmartBin • SAAT R&D CENTER
             </p>
           </div>
@@ -90,10 +96,15 @@ export const Login: React.FC = () => {
 
           <div className="mx-auto w-full max-w-md">
             <div className="mb-8 flex justify-center">
+              {/* Fixed: saat.jpg has a baked-in white background. rounded-2xl
+                  + object-contain let that white square show plainly on
+                  dark mode's dark card background. rounded-full +
+                  object-cover crops out the square corners; the ring gives
+                  it a deliberate edge instead of looking like a mistake. */}
               <img
                 src={logoImg}
                 alt="SAAT"
-                className="h-16 w-16 rounded-2xl object-contain shadow-sm ring-1 ring-slate-200 dark:ring-slate-600"
+                className="h-16 w-16 rounded-full object-cover shadow-sm ring-1 ring-slate-200 dark:ring-slate-600"
               />
             </div>
 

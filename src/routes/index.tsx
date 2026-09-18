@@ -1,4 +1,8 @@
-import { createHashRouter, Navigate, type RouteObject } from "react-router-dom";
+import {
+  createBrowserRouter,
+  Navigate,
+  type RouteObject,
+} from "react-router-dom";
 import { ownerRoutes } from "./ownerRoutes";
 import { Login } from "../pages/auth/Login";
 import { publicRoutes } from "./public_web_route";
@@ -17,7 +21,7 @@ const effectivePublicRoutes: RouteObject[] = isOwnerDev
     })
   : publicRoutes;
 
-export const router = createHashRouter([
+export const router = createBrowserRouter([
   ...effectivePublicRoutes,
 
   ...(isOwnerDev

@@ -187,7 +187,6 @@
     "markAsRead": "Mark as Read",
     "viewBin": "View Bin",
     "binUnavailable": "Bin details are unavailable for this alert.",
-    "notice": "Resolve clears the alert from your unread list and notifications. Open the bin for full details.",
     "loadFailed": "Failed to load alerts",
     "confirmResolve": "Resolve this alert? It will be cleared from your unread list and notifications."
   },

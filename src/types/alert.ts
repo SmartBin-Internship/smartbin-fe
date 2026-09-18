@@ -1,6 +1,7 @@
 export type AlertType =
   | "bin_warning"
   | "bin_full"
+  | "bin_collected"
   | "bin_offline"
   | "battery_low"
   | "sensor_fault"

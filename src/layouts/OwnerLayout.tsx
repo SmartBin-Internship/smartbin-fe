@@ -25,7 +25,7 @@ export const OwnerLayout: React.FC = () => {
             setSidebarOpen={setSidebarOpen}
           />
 
-          <main className="flex-1 overflow-y-auto bg-slate-100 p-4 transition-colors sm:p-6 lg:p-8 dark:bg-[#0F172A]">
+          <main className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-slate-100 p-4 transition-colors sm:p-6 lg:p-8 dark:bg-[#0F172A]">
             <Outlet />
           </main>
         </div>

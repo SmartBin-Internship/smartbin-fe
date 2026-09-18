@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   Camera,
   Save,
@@ -11,9 +11,11 @@ import {
   EyeOff,
   CheckCircle2,
   AlertCircle,
+  Loader2,
+  X,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { useUser } from "../../../contexts/UserContext";
 import { authService } from "../../../services/auth.service";
 import { userService } from "../../../services/user.service";
@@ -27,10 +29,46 @@ import {
   type NotificationPrefs,
 } from "../../../utils/ownerPrefs";
 
+function resolveAvatarUrl(avatar: string | null | undefined): string | null {
+  if (!avatar) return null;
+  if (avatar.startsWith("http://") || avatar.startsWith("https://")) {
+    return avatar;
+  }
+  const apiBase = (
+    import.meta.env.VITE_API_URL || "http://localhost:3000"
+  ).replace(/\/$/, "");
+  return `${apiBase}${avatar.startsWith("/") ? avatar : `/${avatar}`}`;
+}
+
+function maskWithLastVisible(value: string, showLast: boolean): string {
+  if (!value) return "";
+  if (!showLast) return "•".repeat(value.length);
+  if (value.length === 1) return value;
+  return "•".repeat(value.length - 1) + value.slice(-1);
+}
+
+function getErrorMessage(err: unknown, fallback: string): string {
+  if (err && typeof err === "object" && "response" in err) {
+    const ax = err as {
+      response?: { data?: { message?: string } };
+      message?: string;
+    };
+    return ax.response?.data?.message || ax.message || fallback;
+  }
+  if (err instanceof Error) return err.message;
+  return fallback;
+}
+
+type PasswordFieldKey = "current" | "newPass" | "confirm";
+
 export const SettingsPage: React.FC = () => {
   const { t } = useTranslation();
   const { user, updateUser } = useUser();
   const userId = user?.id ?? null;
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const revealTimers = useRef<
+    Partial<Record<PasswordFieldKey, ReturnType<typeof setTimeout>>>
+  >({});
 
   const [form, setForm] = useState({
     fullName: "",
@@ -42,6 +80,9 @@ export const SettingsPage: React.FC = () => {
 
   const [showAvatarUrlInput, setShowAvatarUrlInput] = useState(false);
   const [avatarUrlDraft, setAvatarUrlDraft] = useState("");
+  const [pendingFile, setPendingFile] = useState<File | null>(null);
+  const [localPreview, setLocalPreview] = useState<string | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
 
   const [notifications, setNotifications] = useState<NotificationPrefs>(() =>
     getNotificationPrefs(userId),
@@ -67,14 +108,99 @@ export const SettingsPage: React.FC = () => {
     confirm: false,
   });
 
+  const [revealLast, setRevealLast] = useState({
+    current: false,
+    newPass: false,
+    confirm: false,
+  });
+
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+
   useEffect(() => {
     setNotifications(getNotificationPrefs(user?.id));
     setAutoRefreshState(getAutoRefresh(user?.id));
     setRefreshIntervalState(String(getRefreshIntervalMinutes(user?.id)));
   }, [user?.id]);
 
-  const toggleShowPassword = (field: keyof typeof showPassword) => {
+  useEffect(() => {
+    if (user) {
+      setForm({
+        fullName: user.name || "",
+        email: user.email || "",
+        phone: user.phone || "",
+        role: user.role || "Owner",
+        avatar: user.avatar_url || "",
+      });
+      setPendingFile(null);
+      setLocalPreview((prev) => {
+        if (prev) URL.revokeObjectURL(prev);
+        return null;
+      });
+    }
+  }, [user]);
+
+  useEffect(() => {
+    const timers = revealTimers.current;
+    return () => {
+      (
+        Object.values(timers) as Array<
+          ReturnType<typeof setTimeout> | undefined
+        >
+      ).forEach((timer) => {
+        if (timer) clearTimeout(timer);
+      });
+    };
+  }, []);
+
+  useEffect(() => {
+    const url = localPreview;
+    return () => {
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [localPreview]);
+
+  const baselineForm = {
+    fullName: user?.name || "",
+    email: user?.email || "",
+    phone: user?.phone || "",
+    role: user?.role || "Owner",
+    avatar: user?.avatar_url || "",
+  };
+
+  const isDirty =
+    form.fullName !== baselineForm.fullName ||
+    form.phone !== baselineForm.phone ||
+    form.avatar !== baselineForm.avatar ||
+    pendingFile !== null;
+
+  const canUpdatePassword =
+    password.current.length > 0 &&
+    password.newPass.length >= 8 &&
+    password.newPass === password.confirm &&
+    password.current !== password.newPass;
+
+  const toggleShowPassword = (field: PasswordFieldKey) => {
     setShowPassword((prev) => ({ ...prev, [field]: !prev[field] }));
+    setRevealLast((prev) => ({ ...prev, [field]: false }));
+  };
+
+  const handlePasswordChange = (field: PasswordFieldKey, value: string) => {
+    setPassword((prev) => ({ ...prev, [field]: value }));
+
+    if (showPassword[field]) return;
+
+    setRevealLast((prev) => ({ ...prev, [field]: true }));
+
+    if (revealTimers.current[field]) {
+      clearTimeout(revealTimers.current[field]);
+    }
+    revealTimers.current[field] = setTimeout(() => {
+      setRevealLast((prev) => ({ ...prev, [field]: false }));
+    }, 800);
   };
 
   const toggleNotification = (key: keyof NotificationPrefs) => {
@@ -98,48 +224,59 @@ export const SettingsPage: React.FC = () => {
     setRefreshIntervalMinutes(Number(value), user?.id);
   };
 
-  const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState<{
-    type: "success" | "error";
-    text: string;
-  } | null>(null);
-
-  const baselineForm = {
-    fullName: user?.name || "",
-    email: user?.email || "",
-    phone: user?.phone || "",
-    role: user?.role || "Owner",
-    avatar: user?.avatar_url || "",
-  };
-
-  const isDirty =
-    form.fullName !== baselineForm.fullName ||
-    form.phone !== baselineForm.phone ||
-    form.avatar !== baselineForm.avatar;
-
-  useEffect(() => {
-    if (user) {
-      setForm({
-        fullName: user.name || "",
-        email: user.email || "",
-        phone: user.phone || "",
-        role: user.role || "Owner",
-        avatar: user.avatar_url || "",
-      });
-    }
-  }, [user]);
-
   const handleOpenAvatarUrlInput = () => {
     setAvatarUrlDraft(form.avatar || "");
     setShowAvatarUrlInput(true);
   };
 
   const handleConfirmAvatarUrl = () => {
+    if (localPreview) URL.revokeObjectURL(localPreview);
+    setLocalPreview(null);
+    setPendingFile(null);
     setForm((prev) => ({ ...prev, avatar: avatarUrlDraft.trim() }));
     setShowAvatarUrlInput(false);
   };
 
+  const handlePickFile = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      setMessage({
+        type: "error",
+        text: t("settings.avatarInvalidType", {
+          defaultValue: "Please choose an image file (JPEG, PNG, WebP, GIF)",
+        }),
+      });
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      setMessage({
+        type: "error",
+        text: t("settings.avatarTooLarge", {
+          defaultValue: "Image must be 2MB or smaller",
+        }),
+      });
+      return;
+    }
+
+    if (localPreview) URL.revokeObjectURL(localPreview);
+    const preview = URL.createObjectURL(file);
+    setLocalPreview(preview);
+    setPendingFile(file);
+    setShowAvatarUrlInput(false);
+    setMessage(null);
+  };
+
   const resetForm = () => {
+    if (localPreview) URL.revokeObjectURL(localPreview);
+    setLocalPreview(null);
+    setPendingFile(null);
     setForm(baselineForm);
     setShowAvatarUrlInput(false);
     setAvatarUrlDraft("");
@@ -150,22 +287,70 @@ export const SettingsPage: React.FC = () => {
     setSaving(true);
     setMessage(null);
     try {
+      // Local file: upload first (saves avatar on server), then PATCH name/phone only
+      if (pendingFile) {
+        const uploaded = await userService.uploadAvatar(pendingFile);
+        if (localPreview) URL.revokeObjectURL(localPreview);
+        setLocalPreview(null);
+        setPendingFile(null);
+
+        const updatedUser = await userService.updateProfile({
+          name: form.fullName,
+          phone: form.phone.trim() ? form.phone.trim() : null,
+        });
+
+        const merged = {
+          ...updatedUser,
+          avatar_url: uploaded.avatar_url || updatedUser.avatar_url,
+        };
+        updateUser(merged);
+        setForm({
+          fullName: merged.name || form.fullName,
+          email: merged.email || form.email,
+          phone: merged.phone || "",
+          role: merged.role || form.role,
+          avatar: merged.avatar_url || "",
+        });
+        setMessage({ type: "success", text: t("settings.profileSuccess") });
+        return;
+      }
+
+      // Name / phone / external https URL only — never send relative /uploads paths
       const payload: {
         name: string;
         phone?: string | null;
         avatar_url?: string | null;
-      } = { name: form.fullName };
+      } = {
+        name: form.fullName,
+        phone: form.phone.trim() ? form.phone.trim() : null,
+      };
 
-      payload.phone = form.phone.trim() ? form.phone.trim() : null;
-      payload.avatar_url = form.avatar.trim() ? form.avatar.trim() : null;
+      if (form.avatar !== baselineForm.avatar) {
+        const trimmed = form.avatar.trim();
+        if (!trimmed) {
+          payload.avatar_url = null;
+        } else if (
+          trimmed.startsWith("http://") ||
+          trimmed.startsWith("https://")
+        ) {
+          payload.avatar_url = trimmed;
+        }
+      }
 
       const updatedUser = await userService.updateProfile(payload);
       updateUser(updatedUser);
+      setForm({
+        fullName: updatedUser.name || form.fullName,
+        email: updatedUser.email || form.email,
+        phone: updatedUser.phone || "",
+        role: updatedUser.role || form.role,
+        avatar: updatedUser.avatar_url || "",
+      });
       setMessage({ type: "success", text: t("settings.profileSuccess") });
-    } catch (err: any) {
+    } catch (err: unknown) {
       setMessage({
         type: "error",
-        text: err.message || t("settings.profileError"),
+        text: getErrorMessage(err, t("settings.profileError")),
       });
     } finally {
       setSaving(false);
@@ -179,9 +364,17 @@ export const SettingsPage: React.FC = () => {
       setMessage({ type: "error", text: t("settings.passwordsDoNotMatch") });
       return;
     }
-
     if (password.newPass.length < 8) {
       setMessage({ type: "error", text: t("settings.passwordMinLength") });
+      return;
+    }
+    if (password.current === password.newPass) {
+      setMessage({
+        type: "error",
+        text: t("settings.passwordSameAsCurrent", {
+          defaultValue: "New password must be different from current password",
+        }),
+      });
       return;
     }
 
@@ -189,20 +382,23 @@ export const SettingsPage: React.FC = () => {
     try {
       await userService.changePassword(password.current, password.newPass);
       setMessage({ type: "success", text: t("settings.passwordChanged") });
+      setPassword({ current: "", newPass: "", confirm: "" });
 
       setTimeout(() => {
         authService.logout();
-        window.location.href = "/#/login";
+        window.location.replace("/login");
       }, 1500);
-    } catch (err: any) {
+    } catch (err: unknown) {
       setMessage({
         type: "error",
-        text: err.message || t("settings.profileError"),
+        text: getErrorMessage(err, t("settings.profileError")),
       });
     } finally {
       setSaving(false);
     }
   };
+
+  const avatarSrc = localPreview || resolveAvatarUrl(form.avatar);
 
   const inputClass =
     "w-full rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-800/80 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition";
@@ -210,7 +406,6 @@ export const SettingsPage: React.FC = () => {
   const disabledInputClass =
     "w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/40 px-3.5 py-2.5 text-sm text-slate-500 dark:text-slate-400 cursor-not-allowed select-none";
 
-  /** Preference row — readable in light + dark */
   const prefRowClass =
     "flex items-center justify-between gap-4 rounded-xl border border-slate-200/80 bg-slate-50 p-3 transition hover:bg-slate-100/80 dark:border-slate-600/80 dark:bg-slate-800/50 dark:hover:bg-slate-800/80";
 
@@ -234,6 +429,15 @@ export const SettingsPage: React.FC = () => {
       label: t("settings.lowBatteryWarning"),
       desc: t("settings.lowBatteryDesc"),
     },
+  ];
+
+  const passwordFields: {
+    key: PasswordFieldKey;
+    label: string;
+  }[] = [
+    { key: "current", label: t("settings.currentPassword") },
+    { key: "newPass", label: t("settings.newPassword") },
+    { key: "confirm", label: t("settings.confirmPassword") },
   ];
 
   return (
@@ -271,7 +475,6 @@ export const SettingsPage: React.FC = () => {
         </motion.div>
       )}
 
-      {/* Personal Profile */}
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
@@ -290,13 +493,39 @@ export const SettingsPage: React.FC = () => {
         </div>
 
         <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
-          <div className="flex shrink-0 flex-col items-center gap-3 lg:w-48">
-            <div className="relative group">
-              <div className="flex h-28 w-28 items-center justify-center overflow-hidden rounded-full bg-slate-200 text-slate-500 shadow-inner ring-4 ring-slate-100 dark:bg-slate-700 dark:ring-slate-800">
-                {form.avatar ? (
+          <div className="flex shrink-0 flex-col items-center gap-3 lg:w-52">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              className="hidden"
+              onChange={handleFileChange}
+            />
+
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  if (avatarSrc) setPreviewOpen(true);
+                }}
+                disabled={!avatarSrc}
+                className={`flex h-36 w-36 items-center justify-center overflow-hidden rounded-full bg-slate-200 text-slate-500 shadow-inner ring-4 ring-slate-100 transition dark:bg-slate-700 dark:ring-slate-800 ${
+                  avatarSrc
+                    ? "cursor-pointer hover:ring-emerald-400/60"
+                    : "cursor-default"
+                }`}
+                title={
+                  avatarSrc
+                    ? t("settings.viewPhoto", {
+                        defaultValue: "View profile photo",
+                      })
+                    : undefined
+                }
+              >
+                {avatarSrc ? (
                   <img
-                    key={form.avatar}
-                    src={form.avatar}
+                    key={avatarSrc}
+                    src={avatarSrc}
                     alt="Avatar"
                     className="h-full w-full object-cover"
                     onError={(e) => {
@@ -307,16 +536,23 @@ export const SettingsPage: React.FC = () => {
                     }}
                   />
                 ) : (
-                  <User className="h-12 w-12" />
+                  <User className="h-16 w-16" />
                 )}
-              </div>
+              </button>
               <button
                 type="button"
-                onClick={handleOpenAvatarUrlInput}
-                className="absolute bottom-0 right-0 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-2 border-white bg-emerald-600 text-white shadow-md transition hover:scale-105 hover:bg-emerald-700 dark:border-[#1E293B]"
-                title={t("settings.clickCameraUrl")}
+                onClick={handlePickFile}
+                disabled={saving}
+                className="absolute bottom-1 right-1 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border-2 border-white bg-emerald-600 text-white shadow-md transition hover:scale-105 hover:bg-emerald-700 disabled:opacity-60 dark:border-[#1E293B]"
+                title={t("settings.uploadFromComputer", {
+                  defaultValue: "Upload from computer",
+                })}
               >
-                <Camera className="h-4 w-4" />
+                {saving && pendingFile ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Camera className="h-4 w-4" />
+                )}
               </button>
             </div>
 
@@ -355,9 +591,15 @@ export const SettingsPage: React.FC = () => {
                 </div>
               </div>
             ) : (
-              <p className="m-0 text-center text-[11px] text-slate-400">
-                {t("settings.clickCameraUrl")}
-              </p>
+              <button
+                type="button"
+                onClick={handleOpenAvatarUrlInput}
+                className="cursor-pointer border-none bg-transparent p-0 text-[11px] font-semibold text-emerald-600 underline transition hover:text-emerald-700"
+              >
+                {t("settings.useImageUrl", {
+                  defaultValue: "Or use image URL",
+                })}
+              </button>
             )}
           </div>
 
@@ -416,21 +658,26 @@ export const SettingsPage: React.FC = () => {
             disabled={saving || !isDirty}
             className="cursor-pointer rounded-xl border border-slate-200 bg-transparent px-5 py-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-800"
           >
-            {t("common.cancel")}
+            {t("settings.discardChanges", {
+              defaultValue: "Discard changes",
+            })}
           </button>
           <button
             type="button"
-            onClick={handleSaveProfile}
-            disabled={saving}
+            onClick={() => void handleSaveProfile()}
+            disabled={saving || !isDirty}
             className="flex cursor-pointer items-center gap-1.5 rounded-xl border-none bg-emerald-600 px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <Save className="h-3.5 w-3.5" />
+            {saving ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Save className="h-3.5 w-3.5" />
+            )}
             {saving ? t("settings.saving") : t("settings.saveChanges")}
           </button>
         </div>
       </motion.div>
 
-      {/* Notifications & Dashboard Preferences */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <motion.div
           initial={{ opacity: 0, y: 8 }}
@@ -561,7 +808,6 @@ export const SettingsPage: React.FC = () => {
         </motion.div>
       </div>
 
-      {/* Security */}
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
@@ -579,52 +825,132 @@ export const SettingsPage: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-          {(["current", "newPass", "confirm"] as const).map((field) => (
-            <div key={field}>
-              <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                {field === "current"
-                  ? t("settings.currentPassword")
-                  : field === "newPass"
-                    ? t("settings.newPassword")
-                    : t("settings.confirmPassword")}
-              </label>
-              <div className="relative">
-                <input
-                  type={showPassword[field] ? "text" : "password"}
-                  value={password[field]}
-                  onChange={(e) =>
-                    setPassword({ ...password, [field]: e.target.value })
-                  }
-                  className={`${inputClass} pr-10`}
-                  placeholder="••••••••"
-                />
-                <button
-                  type="button"
-                  onClick={() => toggleShowPassword(field)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer border-none bg-transparent p-0 text-slate-400 transition hover:text-slate-600 dark:hover:text-slate-200"
-                >
-                  {showPassword[field] ? (
-                    <EyeOff className="h-4 w-4" />
-                  ) : (
-                    <Eye className="h-4 w-4" />
-                  )}
-                </button>
+          {passwordFields.map(({ key, label }) => {
+            const realValue = password[key];
+            const isFullVisible = showPassword[key];
+            const displayValue = isFullVisible
+              ? realValue
+              : maskWithLastVisible(realValue, revealLast[key]);
+
+            return (
+              <div key={key}>
+                <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  {label}
+                </label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    inputMode="text"
+                    autoComplete={
+                      key === "current" ? "current-password" : "new-password"
+                    }
+                    value={displayValue}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      if (isFullVisible) {
+                        handlePasswordChange(key, next);
+                        return;
+                      }
+
+                      const prevLen = realValue.length;
+                      const nextLen = next.length;
+
+                      if (nextLen > prevLen) {
+                        const added = next.slice(prevLen);
+                        handlePasswordChange(key, realValue + added);
+                      } else if (nextLen < prevLen) {
+                        handlePasswordChange(key, realValue.slice(0, nextLen));
+                      } else {
+                        handlePasswordChange(key, realValue);
+                      }
+                    }}
+                    onBlur={() =>
+                      setRevealLast((prev) => ({ ...prev, [key]: false }))
+                    }
+                    className={`${inputClass} pr-10 font-mono tracking-wide`}
+                    placeholder="••••••••"
+                    spellCheck={false}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => toggleShowPassword(key)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer border-none bg-transparent p-0 text-slate-400 transition hover:text-slate-600 dark:hover:text-slate-200"
+                    title={
+                      isFullVisible
+                        ? t("settings.hidePassword", {
+                            defaultValue: "Hide password",
+                          })
+                        : t("settings.showPassword", {
+                            defaultValue: "Show password",
+                          })
+                    }
+                  >
+                    {isFullVisible ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
-        <div className="mt-6 flex justify-end border-t border-slate-100 pt-4 dark:border-slate-700">
+        <div className="mt-6 flex justify-end border-t border-slate-100 pt-4 dark:border-slate-800">
           <button
             type="button"
-            onClick={handleUpdatePassword}
-            disabled={saving}
+            onClick={() => void handleUpdatePassword()}
+            disabled={saving || !canUpdatePassword}
             className="cursor-pointer rounded-xl border-none bg-emerald-600 px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {saving ? t("settings.updating") : t("settings.updatePassword")}
           </button>
         </div>
       </motion.div>
+
+      <AnimatePresence>
+        {previewOpen && avatarSrc && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+            onClick={() => setPreviewOpen(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.92, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.92, opacity: 0 }}
+              transition={{ type: "spring", stiffness: 320, damping: 26 }}
+              className="relative max-h-[85vh] max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-slate-900"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                type="button"
+                onClick={() => setPreviewOpen(false)}
+                className="absolute right-3 top-3 z-10 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-none bg-black/50 text-white transition hover:bg-black/70"
+                aria-label="Close"
+              >
+                <X className="h-4 w-4" />
+              </button>
+              <img
+                src={avatarSrc}
+                alt={form.fullName || "Profile"}
+                className="max-h-[85vh] w-full object-contain"
+              />
+              <div className="border-t border-slate-100 px-4 py-3 dark:border-slate-800">
+                <p className="m-0 text-sm font-semibold text-slate-800 dark:text-slate-100">
+                  {form.fullName || user?.name || "Owner"}
+                </p>
+                <p className="m-0 mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                  {form.email}
+                </p>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </motion.div>
   );
 };

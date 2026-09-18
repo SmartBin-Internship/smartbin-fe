@@ -9,7 +9,7 @@ import {
   AlertCircle,
   WifiOff,
   ArrowUpRight,
-  Battery,
+  ArrowRight,
   Loader2,
   Clock,
   MapPin,
@@ -29,38 +29,38 @@ const statusConfig = {
     badge:
       "bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400",
     bar: "bg-emerald-500",
-    border: "border-emerald-200/80 dark:border-emerald-800/60",
+    border: "border-emerald-300/80 dark:border-emerald-700/60",
     textColor: "text-emerald-600 dark:text-emerald-400",
     iconBg: "bg-emerald-100 dark:bg-emerald-900/30",
-    softBg: "bg-emerald-50/50 dark:bg-emerald-950/20",
+    softBg: "bg-emerald-50/70 dark:bg-emerald-950/25",
   },
   warning: {
     labelKey: "common.warning",
     badge:
       "bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-400",
     bar: "bg-amber-500",
-    border: "border-amber-200/80 dark:border-amber-800/60",
+    border: "border-amber-300 dark:border-amber-700",
     textColor: "text-amber-600 dark:text-amber-400",
     iconBg: "bg-amber-100 dark:bg-amber-900/30",
-    softBg: "bg-amber-50/50 dark:bg-amber-950/20",
+    softBg: "bg-amber-50 dark:bg-amber-950/30",
   },
   full: {
     labelKey: "common.full",
     badge: "bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-400",
     bar: "bg-rose-500",
-    border: "border-rose-200/80 dark:border-rose-800/60",
+    border: "border-rose-300 dark:border-rose-700",
     textColor: "text-rose-600 dark:text-rose-400",
     iconBg: "bg-rose-100 dark:bg-rose-900/30",
-    softBg: "bg-rose-50/50 dark:bg-rose-950/20",
+    softBg: "bg-rose-50 dark:bg-rose-950/30",
   },
   offline: {
     labelKey: "common.offline",
     badge: "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300",
     bar: "bg-slate-400",
-    border: "border-slate-200 dark:border-slate-700",
+    border: "border-slate-300 dark:border-slate-600",
     textColor: "text-slate-500 dark:text-slate-400",
     iconBg: "bg-slate-100 dark:bg-slate-800",
-    softBg: "bg-slate-50 dark:bg-slate-800/40",
+    softBg: "bg-slate-50 dark:bg-slate-800/50",
   },
 } as const;
 
@@ -71,6 +71,67 @@ const cardHover = {
   whileTap: { scale: 0.98 },
   transition: { type: "spring" as const, stiffness: 320, damping: 22 },
 };
+
+function BatteryLevelIcon({
+  level,
+  size = 16,
+}: {
+  level: number | null;
+  size?: number;
+}) {
+  const pct = level == null ? 0 : Math.max(0, Math.min(100, level));
+  const color =
+    level == null
+      ? "#94a3b8"
+      : pct >= 60
+        ? "#22c55e"
+        : pct >= 30
+          ? "#f59e0b"
+          : "#ef4444";
+  const fillWidth = (pct / 100) * 13;
+
+  return (
+    <svg
+      viewBox="0 0 24 16"
+      width={size}
+      height={Math.round(size * (16 / 24))}
+      aria-hidden
+      className="shrink-0"
+    >
+      <rect x="20" y="6" width="2.5" height="4" rx="0.8" fill="#64748b" />
+      <rect
+        x="2"
+        y="2.5"
+        width="17"
+        height="11"
+        rx="2.2"
+        fill="#fff"
+        stroke="#64748b"
+        strokeWidth="2"
+      />
+      {level != null && pct > 0 && (
+        <rect x="4" y="4.5" width={fillWidth} height="7" rx="1" fill={color} />
+      )}
+    </svg>
+  );
+}
+
+/** Location left + district badge right (same as BinsPage) */
+function LocationDistrictRow({ bin }: { bin: BinCard }) {
+  return (
+    <div className="mt-1.5 flex items-start justify-between gap-2">
+      <p className="m-0 flex min-w-0 flex-1 items-center gap-1 text-xs text-slate-600 dark:text-slate-300">
+        <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+        <span className="truncate">{bin.location}</span>
+      </p>
+      {bin.district ? (
+        <span className="shrink-0 rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400">
+          {bin.district}
+        </span>
+      ) : null}
+    </div>
+  );
+}
 
 export const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
@@ -300,7 +361,7 @@ export const DashboardPage: React.FC = () => {
               transition={{ ...cardHover.transition, delay: i * 0.04 }}
               whileHover={cardHover.whileHover}
               whileTap={cardHover.whileTap}
-              className={`flex cursor-default items-center justify-between rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm transition ${s.ring} dark:border-slate-700 dark:bg-[#1E293B]`}
+              className={`flex cursor-default items-center justify-between rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm transition-all duration-300 ease-out hover:shadow-md ${s.ring} dark:border-slate-700 dark:bg-[#1E293B]`}
             >
               <div className="min-w-0">
                 <p
@@ -320,8 +381,8 @@ export const DashboardPage: React.FC = () => {
         })}
       </div>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3 lg:items-stretch">
-        <div className="relative h-[320px] overflow-hidden rounded-2xl border border-slate-200 shadow-sm dark:border-slate-700 sm:h-[400px] lg:col-span-2 lg:h-auto lg:min-h-[420px]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-5 lg:items-stretch">
+        <div className="relative h-[380px] overflow-hidden rounded-2xl border border-slate-200 shadow-sm dark:border-slate-700 sm:h-[460px] lg:col-span-3 lg:h-auto lg:min-h-[480px]">
           <OSMMap bins={bins} />
           <div className="pointer-events-none absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-semibold text-slate-600 shadow-sm backdrop-blur dark:bg-slate-900/90 dark:text-slate-300">
             <MapPin className="h-3 w-3 text-emerald-600" />
@@ -329,7 +390,7 @@ export const DashboardPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex h-[320px] flex-col rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-[#1E293B] sm:h-[400px] lg:h-auto lg:min-h-[420px]">
+        <div className="flex h-[380px] flex-col rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-[#1E293B] sm:h-[460px] lg:col-span-2 lg:h-auto lg:min-h-[480px]">
           <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-slate-700">
             <h3 className="m-0 flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-slate-100">
               <span className="relative flex h-2 w-2">
@@ -381,23 +442,19 @@ export const DashboardPage: React.FC = () => {
                       whileHover={cardHover.whileHover}
                       whileTap={cardHover.whileTap}
                       onClick={() => navigate(`/owner/bins/${bin.id}`)}
-                      className={`w-full shrink-0 cursor-pointer rounded-xl border ${cfg.border} ${cfg.softBg} p-3 text-left shadow-sm transition hover:shadow-md`}
+                      className={`w-full shrink-0 cursor-pointer rounded-2xl border ${cfg.border} ${cfg.softBg} p-3.5 text-left transition hover:brightness-[0.98] dark:hover:brightness-110`}
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0 flex-1">
-                          <p className="m-0 truncate text-xs font-bold text-slate-800 dark:text-slate-100">
-                            {bin.name}
-                          </p>
-                          <p className="m-0 mt-0.5 truncate text-[11px] text-slate-500">
-                            {bin.location}
-                          </p>
-                        </div>
+                        <p className="m-0 min-w-0 flex-1 truncate text-xs font-bold text-slate-800 dark:text-slate-100">
+                          {bin.name}
+                        </p>
                         <span
                           className={`shrink-0 rounded-md px-2 py-0.5 text-[9px] font-bold uppercase ${cfg.badge}`}
                         >
                           {t(cfg.labelKey)}
                         </span>
                       </div>
+                      <LocationDistrictRow bin={bin} />
                       <div className="mt-2 flex items-center gap-1 text-[10px] text-slate-400">
                         <Clock className="h-3 w-3" />
                         <span>
@@ -439,7 +496,7 @@ export const DashboardPage: React.FC = () => {
             onClick={() => navigate("/owner/bins")}
             className="cursor-pointer border-none bg-transparent text-xs font-semibold text-emerald-600 transition hover:underline"
           >
-            {t("common.viewAll")} →
+            {t("common.viewAll")} <ArrowRight className="inline h-3.5 w-3.5" />
           </button>
         </div>
 
@@ -472,20 +529,17 @@ export const DashboardPage: React.FC = () => {
                   className={`cursor-pointer rounded-2xl border ${cfg.border} bg-white p-4 text-left shadow-sm transition hover:shadow-md dark:bg-[#1E293B]`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="m-0 truncate text-xs font-bold text-slate-800 dark:text-slate-100">
-                        {bin.name}
-                      </p>
-                      <p className="m-0 mt-0.5 truncate text-[11px] text-slate-500">
-                        {bin.location}
-                      </p>
-                    </div>
+                    <p className="m-0 min-w-0 flex-1 truncate text-xs font-bold text-slate-800 dark:text-slate-100">
+                      {bin.name}
+                    </p>
                     <span
                       className={`shrink-0 rounded-md px-2 py-0.5 text-[9px] font-bold uppercase ${cfg.badge}`}
                     >
                       {t(cfg.labelKey)}
                     </span>
                   </div>
+
+                  <LocationDistrictRow bin={bin} />
 
                   <div className="mt-4">
                     <div className="flex justify-between text-[10px] font-bold uppercase tracking-wide text-slate-400">
@@ -506,7 +560,7 @@ export const DashboardPage: React.FC = () => {
 
                   <div className="mt-3 flex items-center justify-between text-[11px] text-slate-500">
                     <span className="flex items-center gap-1">
-                      <Battery className="h-3.5 w-3.5" />
+                      <BatteryLevelIcon level={bin.battery} />
                       {bin.battery !== null
                         ? `${bin.battery}%`
                         : t("common.na")}
