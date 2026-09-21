@@ -143,13 +143,19 @@ export const DashboardPage: React.FC = () => {
   const [refreshError, setRefreshError] = useState("");
   const requestIdRef = useRef(0);
   const inFlightRef = useRef(false);
+  const pendingRefreshRef = useRef(false);
 
   const load = useCallback(
     async (silent = false) => {
-      if (silent && inFlightRef.current) return;
+      // Silent path: if already fetching, mark dirty and exit
+      if (silent && inFlightRef.current) {
+        pendingRefreshRef.current = true;
+        return;
+      }
 
       const myId = ++requestIdRef.current;
       inFlightRef.current = true;
+      if (silent) pendingRefreshRef.current = false;
 
       const controller = new AbortController();
       const timeoutMs = silent ? 20_000 : 30_000;
@@ -198,6 +204,11 @@ export const DashboardPage: React.FC = () => {
         if (myId === requestIdRef.current) {
           inFlightRef.current = false;
           setLoading(false);
+          // Event arrived during this request -> one trailing silent refresh
+          if (pendingRefreshRef.current) {
+            pendingRefreshRef.current = false;
+            void load(true);
+          }
         }
       }
     },
@@ -242,6 +253,15 @@ export const DashboardPage: React.FC = () => {
       window.removeEventListener("storage", onStorage);
     };
   }, [load, user?.id]);
+
+  // Live WebSocket -> refresh bins without full-page loading spinner
+  useEffect(() => {
+    const onBinUpdated = () => {
+      void load(true);
+    };
+    window.addEventListener("bin-updated", onBinUpdated);
+    return () => window.removeEventListener("bin-updated", onBinUpdated);
+  }, [load]);
 
   const stats = {
     total: bins.length,
