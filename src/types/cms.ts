@@ -65,7 +65,7 @@ export interface CmsFaq {
   updatedAt: string;
 }
 
-export type CmsContentType = "page" | "news" | "announcement";
+export type CmsContentType = "page";
 export type CmsPublishPage =
   "home" | "about" | "products" | "contact" | "livemap";
 
