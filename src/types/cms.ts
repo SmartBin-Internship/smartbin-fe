@@ -51,15 +51,21 @@ export interface Product {
   applications: string[];
 }
 
-export type FaqCategory =
-  "General" | "SmartBin Usage" | "Collection" | "Billing" | "Troubleshooting";
+/** Mirrors `CmsFaqType` in smartbin-be. */
+export type FaqType =
+  | "general"
+  | "products"
+  | "installation"
+  | "monitoring"
+  | "collection"
+  | "support";
 
 export interface CmsFaq {
   id: string;
   order: number;
   question: string;
   answer: string;
-  category: FaqCategory;
+  type: FaqType;
   status: CmsStatus;
   createdAt: string;
   updatedAt: string;
@@ -83,8 +89,28 @@ export interface CmsContent {
   buttonLabel?: string | null;
   buttonUrl?: string | null;
   publishDate?: string | null;
+  /**
+   * The per-section field map the admin's page editor writes, keyed exactly as
+   * that section's schema names them — e.g. the Home hero's
+   * `{ eyebrow, title, subtitle, slides }`. `heading`/`body`/`image` above are
+   * only the summary derived from these, so a section that renders more than a
+   * headline and a paragraph reads this instead. Media references are already
+   * resolved to public URLs by `GET /public/content`.
+   */
+  fields?: Record<string, string> | null;
   createdAt: string;
   updatedAt: string;
+}
+
+/** Separator the admin editor joins a `gallery` field's images with. */
+const GALLERY_SEPARATOR = "|";
+
+/** Split a `gallery` field value (e.g. the hero's `slides`) into image URLs. */
+export function parseGallery(value: string | undefined | null): string[] {
+  return (value ?? "")
+    .split(GALLERY_SEPARATOR)
+    .map((entry) => entry.trim())
+    .filter(Boolean);
 }
 
 function formatReleaseDate(value: string | null): string {

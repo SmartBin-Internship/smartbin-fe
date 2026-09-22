@@ -9,6 +9,13 @@ export interface SectionContent {
   imageUrl: string | null;
   buttonLabel: string | null;
   buttonUrl: string | null;
+  /**
+   * The section's raw editor fields (see `CmsContent.fields`), empty when the
+   * API is unreachable or the section predates the schema-driven editor.
+   * Sections that render more than a heading and a paragraph read these
+   * through `field()`/`getFields()` rather than the derived summary above.
+   */
+  fields: Record<string, string>;
 }
 
 export interface SectionFallback {
@@ -40,12 +47,20 @@ export function usePageContent(page: CmsPublishPage) {
         imageUrl: match?.imageUrl ?? match?.image ?? fallback.imageUrl ?? null,
         buttonLabel: match?.buttonLabel ?? fallback.buttonLabel ?? null,
         buttonUrl: match?.buttonUrl ?? fallback.buttonUrl ?? null,
+        fields: match?.fields ?? {},
       };
     },
     [data],
   );
 
-  return { getSection, loading, error, sections: data ?? [] };
+  /** A section's editor fields on their own, for callers with no summary fallback. */
+  const getFields = useCallback(
+    (key: string): Record<string, string> =>
+      data?.find((section) => section.section === key)?.fields ?? {},
+    [data],
+  );
+
+  return { getSection, getFields, loading, error, sections: data ?? [] };
 }
 
 export default usePageContent;

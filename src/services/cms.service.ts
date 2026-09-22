@@ -5,7 +5,7 @@ import {
   type CmsFaq,
   type CmsProduct,
   type CmsPublishPage,
-  type FaqCategory,
+  type FaqType,
   type Product,
   type ProductCapacity,
 } from "../types/cms";
@@ -37,7 +37,7 @@ export const cmsService = {
   },
 
   getFaqs: async (
-    params?: { category?: FaqCategory },
+    params?: { type?: FaqType },
     signal?: AbortSignal,
   ): Promise<CmsFaq[]> => {
     const res = await publicApi.get<ApiEnvelope<CmsFaq[]>>("/public/faqs", {

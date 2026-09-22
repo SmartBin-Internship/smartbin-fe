@@ -90,7 +90,7 @@ describe("cmsService", () => {
           order: 1,
           question: "Q",
           answer: "A",
-          category: "General",
+          type: "general",
           status: "published",
           createdAt: "",
           updatedAt: "",
@@ -98,10 +98,10 @@ describe("cmsService", () => {
       ];
       respond(faqs);
 
-      const result = await cmsService.getFaqs({ category: "General" });
+      const result = await cmsService.getFaqs({ type: "general" });
 
       expect(mockGet).toHaveBeenCalledWith("/public/faqs", {
-        params: { category: "General" },
+        params: { type: "general" },
         signal: undefined,
       });
       expect(result).toEqual(faqs);
