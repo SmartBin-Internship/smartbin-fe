@@ -29,7 +29,6 @@ const STAT_LABELS = [
  * misrepresent the deployment. Matches the admin preview's own fallback.
  */
 const STAT_PLACEHOLDER = "—";
-
 type BannerProps = {
   eyebrow?: string;
   heading?: string;
