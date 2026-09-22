@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useRef } from "react";
 import {
   MapContainer,
   TileLayer,
@@ -41,9 +41,11 @@ const icons = {
   offline: createIcon("#64748b"),
 };
 
-function FitBounds({ bins }: { bins: BinCard[] }) {
+/** Fit map only when enabled (initial load / filter change) — not on live data refresh */
+function FitBounds({ bins, enabled }: { bins: BinCard[]; enabled: boolean }) {
   const map = useMap();
   useEffect(() => {
+    if (!enabled) return;
     const pts = bins.filter((b) => b.latitude != null && b.longitude != null);
     if (pts.length === 0) return;
     if (pts.length === 1) {
@@ -54,7 +56,7 @@ function FitBounds({ bins }: { bins: BinCard[] }) {
       pts.map((b) => [b.latitude!, b.longitude!] as [number, number]),
     );
     map.fitBounds(bounds, { padding: [40, 40], maxZoom: 15 });
-  }, [bins, map]);
+  }, [bins, map, enabled]);
   return null;
 }
 
@@ -67,23 +69,86 @@ export const MapPage: React.FC = () => {
   const [bins, setBins] = useState<BinCard[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const requestIdRef = useRef(0);
+  const debounceTimerRef = useRef<number | null>(null);
+  const inFlightRef = useRef(false);
+  const pendingRefreshRef = useRef(false);
+  // true only for first successful load and when user changes filter
+  const [shouldFitBounds, setShouldFitBounds] = useState(true);
 
-  const load = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError("");
-      const data = await binService.getCards();
-      setBins(data.filter((b) => b.latitude != null && b.longitude != null));
-    } catch (err: unknown) {
-      setBins([]);
-      setError(err instanceof Error ? err.message : t("map.failedLoadMap"));
-    } finally {
-      setLoading(false);
-    }
-  }, [t]);
+  const load = useCallback(
+    async (silent = false) => {
+      if (silent && inFlightRef.current) {
+        pendingRefreshRef.current = true;
+        return;
+      }
+
+      const requestId = ++requestIdRef.current;
+      inFlightRef.current = true;
+      if (silent) pendingRefreshRef.current = false;
+
+      try {
+        if (!silent) {
+          setLoading(true);
+          setError("");
+        }
+        const data = await binService.getCards();
+        if (requestId !== requestIdRef.current) return;
+        setBins(data.filter((b) => b.latitude != null && b.longitude != null));
+        setError("");
+        setLoading(false);
+        // First non-silent load: allow FitBounds once, then lock viewport
+        if (!silent) {
+          setShouldFitBounds(true);
+        }
+      } catch (err: unknown) {
+        if (requestId !== requestIdRef.current) return;
+        if (!silent) {
+          setBins([]);
+          setError(err instanceof Error ? err.message : t("map.failedLoadMap"));
+        }
+        setLoading(false);
+      } finally {
+        inFlightRef.current = false;
+        if (pendingRefreshRef.current) {
+          pendingRefreshRef.current = false;
+          void load(true);
+        }
+      }
+    },
+    [t],
+  );
 
   useEffect(() => {
-    void load();
+    void load(false);
+  }, [load]);
+
+  // After FitBounds runs once for initial data, stop auto-fitting on later bin array updates
+  useEffect(() => {
+    if (!shouldFitBounds || bins.length === 0) return;
+    const id = window.setTimeout(() => setShouldFitBounds(false), 0);
+    return () => window.clearTimeout(id);
+  }, [shouldFitBounds, bins]);
+
+  useEffect(() => {
+    const onBinUpdated = () => {
+      if (debounceTimerRef.current != null) {
+        window.clearTimeout(debounceTimerRef.current);
+      }
+      debounceTimerRef.current = window.setTimeout(() => {
+        debounceTimerRef.current = null;
+        void load(true); // silent → does not set shouldFitBounds
+      }, 400);
+    };
+
+    window.addEventListener("bin-updated", onBinUpdated);
+    return () => {
+      window.removeEventListener("bin-updated", onBinUpdated);
+      if (debounceTimerRef.current != null) {
+        window.clearTimeout(debounceTimerRef.current);
+        debounceTimerRef.current = null;
+      }
+    };
   }, [load]);
 
   const filtered =
@@ -100,6 +165,11 @@ export const MapPage: React.FC = () => {
 
   const filterLabel = (s: "all" | BinStatusType) =>
     s === "all" ? t("common.all") : t(`common.${s}`);
+
+  const setFilter = (s: "all" | BinStatusType) => {
+    setStatusFilter(s);
+    setShouldFitBounds(true); // user changed filter → re-fit once
+  };
 
   return (
     <motion.div
@@ -130,14 +200,13 @@ export const MapPage: React.FC = () => {
         }
       `}</style>
 
-      {/* Map */}
       <div className="relative h-[42vh] min-h-[240px] w-full overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-[#1E293B] sm:h-[48vh] lg:h-auto lg:min-h-0 lg:flex-1">
         {error && (
           <div className="absolute left-3 right-3 top-3 z-[500] flex items-center justify-between rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-800 dark:bg-rose-900/30 dark:text-rose-300">
             <span>{error}</span>
             <button
               type="button"
-              onClick={() => void load()}
+              onClick={() => void load(false)}
               className="cursor-pointer border-none bg-transparent font-semibold underline"
             >
               {t("common.retry")}
@@ -145,7 +214,7 @@ export const MapPage: React.FC = () => {
           </div>
         )}
 
-        {loading ? (
+        {loading && bins.length === 0 ? (
           <div className="flex h-full items-center justify-center gap-2 text-slate-500">
             <Loader2 className="h-5 w-5 animate-spin" /> {t("map.loadingMap")}
           </div>
@@ -162,7 +231,7 @@ export const MapPage: React.FC = () => {
               url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
             />
             <ZoomControl position="bottomright" />
-            <FitBounds bins={filtered} />
+            <FitBounds bins={filtered} enabled={shouldFitBounds} />
             {filtered.map((bin) => (
               <Marker
                 key={bin.id}
@@ -215,7 +284,6 @@ export const MapPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Filters + high priority */}
       <div className="flex w-full flex-col gap-3 lg:h-full lg:w-80 lg:shrink-0">
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-[#1E293B]">
           <div className="mb-3 flex items-center justify-between">
@@ -224,7 +292,7 @@ export const MapPage: React.FC = () => {
             </h3>
             <button
               type="button"
-              onClick={() => setStatusFilter("all")}
+              onClick={() => setFilter("all")}
               className="flex cursor-pointer items-center gap-1 border-none bg-transparent text-xs text-slate-500 transition hover:text-emerald-600"
             >
               <RotateCcw className="h-3 w-3" /> {t("map.reset")}
@@ -236,7 +304,7 @@ export const MapPage: React.FC = () => {
                 <button
                   key={s}
                   type="button"
-                  onClick={() => setStatusFilter(s)}
+                  onClick={() => setFilter(s)}
                   className={`cursor-pointer rounded-full border-none px-2.5 py-1 text-[11px] font-semibold transition active:scale-[0.97] ${
                     statusFilter === s
                       ? "bg-emerald-700 text-white shadow-sm"
@@ -259,7 +327,7 @@ export const MapPage: React.FC = () => {
               {t("map.highPriorityBins", { count: highPriority.length })}
             </span>
           </div>
-          {error ? (
+          {error && bins.length === 0 ? (
             <p className="m-0 text-xs text-rose-600">{t("map.loadError")}</p>
           ) : highPriority.length === 0 ? (
             <p className="m-0 text-xs text-slate-500">

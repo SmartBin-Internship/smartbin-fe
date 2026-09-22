@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
@@ -87,24 +87,35 @@ export const BinDetailsPage: React.FC = () => {
   const [recentAlerts, setRecentAlerts] = useState<BinAlertRow[]>([]);
   const [alertsLoading, setAlertsLoading] = useState(false);
   const [alertsError, setAlertsError] = useState("");
+  const binRequestIdRef = useRef(0);
+  const alertsRequestIdRef = useRef(0);
+  const debounceTimerRef = useRef<number | null>(null);
 
   const loadBin = useCallback(
-    async (signal?: AbortSignal) => {
+    async (signal?: AbortSignal, silent = false) => {
       if (!id) return;
+      const requestId = ++binRequestIdRef.current;
       try {
-        setLoading(true);
-        setError("");
+        if (!silent) {
+          setLoading(true);
+          setError("");
+        }
         const data = await binService.getById(id, signal);
+        if (requestId !== binRequestIdRef.current) return;
         setRaw(data);
         setBin(toBinCard(data));
+        setError("");
+        setLoading(false);
       } catch (err: any) {
         if (err?.name === "CanceledError" || err?.code === "ERR_CANCELED") {
           return;
         }
-        setError(err.message || t("binDetails.binNotFound"));
-        setRaw(null);
-        setBin(null);
-      } finally {
+        if (requestId !== binRequestIdRef.current) return;
+        if (!silent) {
+          setError(err.message || t("binDetails.binNotFound"));
+          setRaw(null);
+          setBin(null);
+        }
         setLoading(false);
       }
     },
@@ -113,10 +124,12 @@ export const BinDetailsPage: React.FC = () => {
 
   const loadAlerts = useCallback(async () => {
     if (!id) return;
+    const requestId = ++alertsRequestIdRef.current;
     setAlertsLoading(true);
     setAlertsError("");
     try {
       const all = await alertService.getUnresolved();
+      if (requestId !== alertsRequestIdRef.current) return;
       const forBin = (all as BinAlertRow[])
         .filter((a) => a.binId === id)
         .sort(
@@ -128,23 +141,69 @@ export const BinDetailsPage: React.FC = () => {
       setRecentAlerts(forBin);
       setAlertsError("");
     } catch {
+      if (requestId !== alertsRequestIdRef.current) return;
       setAlertsError(
         t("binDetails.alertsLoadFailed", {
           defaultValue: "Could not load alerts.",
         }),
       );
     } finally {
-      setAlertsLoading(false);
+      if (requestId === alertsRequestIdRef.current) {
+        setAlertsLoading(false);
+      }
     }
   }, [id, t]);
 
   useEffect(() => {
     if (!id) return;
     const controller = new AbortController();
-    void loadBin(controller.signal);
+    void loadBin(controller.signal, false);
     void loadAlerts();
     return () => controller.abort();
   }, [id, loadBin, loadAlerts]);
+
+  useEffect(() => {
+    if (!id) return;
+
+    const onBinUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<{ binId?: string }>).detail;
+      if (detail?.binId && detail.binId !== id) return;
+
+      if (debounceTimerRef.current != null) {
+        window.clearTimeout(debounceTimerRef.current);
+      }
+      debounceTimerRef.current = window.setTimeout(() => {
+        debounceTimerRef.current = null;
+        void loadBin(undefined, true);
+        void loadAlerts();
+      }, 400);
+    };
+
+    window.addEventListener("bin-updated", onBinUpdated);
+    return () => {
+      window.removeEventListener("bin-updated", onBinUpdated);
+      if (debounceTimerRef.current != null) {
+        window.clearTimeout(debounceTimerRef.current);
+        debounceTimerRef.current = null;
+      }
+    };
+  }, [id, loadBin, loadAlerts]);
+
+  useEffect(() => {
+    let timer: number | null = null;
+    const onAlertsUpdated = () => {
+      if (timer != null) window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        timer = null;
+        void loadAlerts();
+      }, 400);
+    };
+    window.addEventListener("alerts-updated", onAlertsUpdated);
+    return () => {
+      window.removeEventListener("alerts-updated", onAlertsUpdated);
+      if (timer != null) window.clearTimeout(timer);
+    };
+  }, [loadAlerts]);
 
   const copyText = async (key: string, value: string) => {
     try {
