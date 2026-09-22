@@ -34,38 +34,38 @@ export default function ContactDetails({
   intro,
 }: ContactDetailsProps) {
   return (
-    <div className="rounded-[2rem] border border-slate-200 bg-gradient-to-br from-white via-slate-50 to-cyan-50 p-6 shadow-lg shadow-slate-200/60 sm:p-8 dark:border-slate-700 dark:from-slate-900 dark:via-slate-800 dark:to-slate-700 dark:text-slate-100">
-      <p className="text-sm font-semibold uppercase tracking-[0.3em] text-blue-600 dark:text-cyan-300">
-        Why Contact Us?
-      </p>
-      <h2 className="mt-3 text-2xl font-bold tracking-tight text-slate-950 dark:text-white">
-        {heading}
-      </h2>
-      {intro && (
-        <p className="mt-3 whitespace-pre-line text-sm leading-6 text-slate-600 dark:text-slate-300">
-          {intro}
+    <div className="rounded-[2rem] border border-slate-200 bg-gradient-to-br from-white via-slate-50 to-cyan-50 p-6 shadow-lg shadow-slate-200/60 sm:p-8 lg:p-10 dark:border-slate-700 dark:from-slate-900 dark:via-slate-800 dark:to-slate-700 dark:text-slate-100">
+      <div className="text-center">
+        <p className="text-sm font-semibold uppercase tracking-[0.3em] text-blue-600 dark:text-cyan-300">
+          Why Contact Us?
         </p>
-      )}
+        <h2 className="mt-3 text-2xl font-bold tracking-tight text-slate-950 dark:text-white">
+          {heading}
+        </h2>
+        {intro && (
+          <p className="mx-auto mt-3 max-w-2xl whitespace-pre-line text-sm leading-6 text-slate-600 dark:text-slate-300">
+            {intro}
+          </p>
+        )}
+      </div>
 
-      <div className="mt-6 grid gap-4">
+      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {details.map((detail) => {
           const Icon = detail.icon;
           return (
             <div
               key={detail.title}
-              className="rounded-[1.5rem] border border-slate-200 bg-gradient-to-br from-white via-slate-50 to-cyan-50 p-5 shadow-sm shadow-slate-200/40 dark:border-slate-700 dark:from-slate-800 dark:via-slate-800 dark:to-slate-700 dark:bg-slate-950"
+              className="rounded-[1.5rem] border border-slate-200 bg-white p-6 text-center shadow-sm shadow-slate-200/40 dark:border-slate-700 dark:bg-slate-950 dark:shadow-slate-950/20"
             >
-              <div className="flex items-center gap-3">
-                <div
-                  className={`flex h-10 w-10 items-center justify-center rounded-full ${detail.colorClass}`}
-                >
-                  <Icon size={18} />
-                </div>
-                <h3 className="font-semibold text-slate-900 dark:text-white">
-                  {detail.title}
-                </h3>
+              <div
+                className={`mx-auto flex h-12 w-12 items-center justify-center rounded-full ${detail.colorClass}`}
+              >
+                <Icon size={22} />
               </div>
-              <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+              <h3 className="mt-4 text-lg font-semibold text-slate-950 dark:text-white">
+                {detail.title}
+              </h3>
+              <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
                 {detail.description}
               </p>
             </div>
