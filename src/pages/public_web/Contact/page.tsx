@@ -18,12 +18,10 @@ export function Contact() {
       <ContactInfo />
 
       <section className="pb-16">
-        <div className="max-w-3xl">
-          <ContactDetails
-            heading={details.heading}
-            intro={details.body || undefined}
-          />
-        </div>
+        <ContactDetails
+          heading={details.heading}
+          intro={details.body || undefined}
+        />
       </section>
     </>
   );
