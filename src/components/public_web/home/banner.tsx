@@ -5,39 +5,96 @@ import { Link as RouterLink } from "react-router-dom";
 import banner from "../../../assets/images/banner.jpg";
 import banner2 from "../../../assets/images/banner2.jpg";
 import banner3 from "../../../assets/images/banner3.jpg";
-const slides = [banner, banner2, banner3];
-const stats = [
-  { value: "98%", label: "Live operational visibility" },
-  { value: "24/7", label: "Smart alerts and monitoring" },
-  { value: "40%", label: "Less overflow and waste delay" },
+import { useAsync } from "../../../hooks/useAsync";
+import { publicStatsService } from "../../../services/public-stats.service";
+
+/** Shown until the CMS hero section supplies its own `slides`. */
+const FALLBACK_SLIDES = [banner, banner2, banner3];
+
+/**
+ * Labels for the three hero tiles, in the order the admin content preview
+ * renders them. The numbers are real platform figures from `/public/stats`,
+ * not CMS copy, so only the labels live here.
+ */
+const STAT_LABELS = [
+  "Live operational visibility",
+  "Alerts resolved on time",
+  "Less overflow and waste delay",
 ];
 
+/**
+ * Placeholder shown while the stats request is in flight or after it fails.
+ * A dash rather than an invented figure: these tiles claim to be live platform
+ * numbers, so showing a plausible-looking constant when we have none would
+ * misrepresent the deployment. Matches the admin preview's own fallback.
+ */
+const STAT_PLACEHOLDER = "—";
 type BannerProps = {
+  eyebrow?: string;
   heading?: string;
   body?: string;
+  /** Carousel image URLs from the CMS hero's `slides` field. */
+  slides?: string[];
 };
 
+const DEFAULT_EYEBROW = "Smart Bin Management";
 const DEFAULT_HEADING = "Cleaner, smarter flows.";
 const DEFAULT_BODY =
   "Smart Bin connects every collection point with live monitoring, predictive insights, and efficient service planning for modern cities.";
 
 export default function Banner({
-  heading = DEFAULT_HEADING,
-  body = DEFAULT_BODY,
+  eyebrow,
+  heading,
+  body,
+  slides: cmsSlides,
 }: BannerProps) {
+  // A CMS field the admin left empty arrives as "", so fall back on blanks as
+  // well as on the props being absent entirely.
+  const eyebrowText = eyebrow?.trim() || DEFAULT_EYEBROW;
+  const headingText = heading?.trim() || DEFAULT_HEADING;
+  const bodyText = body?.trim() || DEFAULT_BODY;
+  const slides =
+    cmsSlides && cmsSlides.length > 0 ? cmsSlides : FALLBACK_SLIDES;
+
+  /*
+   * Same three figures the admin content preview shows, from the same
+   * `getPlatformStats` aggregation behind `/public/stats`. `useAsync` surfaces
+   * a failed request as `data: null`, which is exactly the placeholder case —
+   * a visitor should never be told the platform is at 0% because the API blipped.
+   */
+  const { data: platformStats } = useAsync(
+    (signal) => publicStatsService.getPublicStats(signal),
+    [],
+  );
+
+  const percentages = platformStats
+    ? [
+        platformStats.gatewayOnlineRatePct,
+        platformStats.alertResolutionRatePct,
+        platformStats.overflowsTrendPct,
+      ]
+    : [];
+
+  const statTiles = STAT_LABELS.map((label, index) => {
+    const percentage = percentages[index];
+    return {
+      label,
+      value:
+        percentage == null ? STAT_PLACEHOLDER : `${Math.round(percentage)}%`,
+    };
+  });
+
   const [current, setCurrent] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
 
-  const handlePrevious = () => {
-    setCurrent((prev) => (prev - 1 + slides.length) % slides.length);
-    setIsPaused(true);
-  };
-
-  const handleNext = () => {
-    setCurrent((prev) => (prev + 1) % slides.length);
-    setIsPaused(true);
-  };
+  /*
+   * The slide list changes underneath us once the CMS hero section loads — the
+   * fallback images render first, then however many `slides` the admin picked.
+   * Wrapping here keeps a `current` set against the longer list from pointing
+   * past the end of a shorter one (which would show no slide at all).
+   */
+  const activeSlide = current % slides.length;
 
   useEffect(() => {
     const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -60,7 +117,7 @@ export default function Banner({
     }, 10000);
 
     return () => clearInterval(timer);
-  }, [prefersReducedMotion, isPaused]);
+  }, [prefersReducedMotion, isPaused, slides.length]);
 
   return (
     <section className="relative overflow-hidden rounded-[2rem] border border-white/15 bg-slate-900/60 shadow-sm">
@@ -70,12 +127,12 @@ export default function Banner({
           <div className="relative min-h-125 overflow-hidden bg-slate-950">
             {slides.map((src, index) => (
               <img
-                key={index}
+                key={`${src}-${index}`}
                 src={src}
                 alt="Smart city and Smart Bin technology"
-                aria-hidden={index !== current}
+                aria-hidden={index !== activeSlide}
                 className={`absolute inset-0 h-full w-full object-cover transition-all duration-1000 ease-in-out ${
-                  index === current ? "opacity-100" : "opacity-0"
+                  index === activeSlide ? "opacity-100" : "opacity-0"
                 }`}
               />
             ))}
@@ -84,13 +141,13 @@ export default function Banner({
             <div className="relative flex items-center pb-16 pt-8 sm:pb-20 sm:pt-10 lg:pb-24 lg:pt-12">
               <div className="max-w-2xl px-8 py-4 sm:px-10 sm:py-6 lg:px-14 lg:py-8">
                 <p className="text-sm font-semibold uppercase tracking-[0.35em] text-blue-200">
-                  Smart Bin Management
+                  {eyebrowText}
                 </p>
                 <h1 className="mt-4 max-w-xl text-4xl font-black leading-[0.95] tracking-tight text-white sm:text-5xl lg:text-6xl">
-                  {heading}
+                  {headingText}
                 </h1>
                 <p className="mt-5 max-w-lg text-base leading-7 text-slate-200 sm:text-lg">
-                  {body}
+                  {bodyText}
                 </p>
                 <div className="mt-8 flex flex-wrap gap-3">
                   <RouterLink
@@ -109,48 +166,34 @@ export default function Banner({
               </div>
             </div>
 
-            <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-3">
-              <button
-                type="button"
-                onClick={handlePrevious}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/30 bg-white/10 text-white transition hover:bg-white/20"
-                aria-label="Previous slide"
-              >
-                ←
-              </button>
-
-              <div className="flex gap-2">
-                {slides.map((_, index) => (
-                  <button
-                    key={index}
-                    onClick={() => {
-                      setCurrent(index);
-                      setIsPaused(true);
-                    }}
-                    className={`h-2 rounded-full transition-all ${
-                      index === current
-                        ? "w-6 bg-white"
-                        : "w-2 bg-white/60 hover:bg-white/80"
-                    }`}
-                    aria-label={`Go to slide ${index + 1}`}
-                  />
-                ))}
-              </div>
-
-              <button
-                type="button"
-                onClick={handleNext}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/30 bg-white/10 text-white transition hover:bg-white/20"
-                aria-label="Next slide"
-              >
-                →
-              </button>
+            {/* A hero with one CMS slide has nothing to page between. */}
+            <div
+              className={`absolute bottom-4 left-1/2 -translate-x-1/2 gap-2 ${
+                slides.length > 1 ? "flex" : "hidden"
+              }`}
+            >
+              {slides.map((_, index) => (
+                <button
+                  key={index}
+                  type="button"
+                  onClick={() => {
+                    setCurrent(index);
+                    setIsPaused(true);
+                  }}
+                  className={`h-2 rounded-full transition-all ${
+                    index === activeSlide
+                      ? "w-6 bg-white"
+                      : "w-2 bg-white/60 hover:bg-white/80"
+                  }`}
+                  aria-label={`Go to slide ${index + 1}`}
+                />
+              ))}
             </div>
           </div>
         </div>
 
         <div className="mt-6 grid gap-3 md:grid-cols-3">
-          {stats.map((item) => (
+          {statTiles.map((item) => (
             <div
               key={item.label}
               className="rounded-2xl border border-white/15 bg-slate-950/30 p-4 text-white shadow-sm backdrop-blur-sm"
