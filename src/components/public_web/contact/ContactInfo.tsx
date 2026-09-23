@@ -1,35 +1,51 @@
 import { HelpCircle, Phone, MapPin, Clock, ArrowDown } from "lucide-react";
 import { Link } from "react-router-dom";
 
-const contactInfo = [
-  {
-    icon: HelpCircle,
-    title: "FAQs",
-    value: "Browse common questions",
-    description: "Find quick answers before reaching out",
-    href: "/faqs",
-  },
-  {
-    icon: Phone,
-    title: "Phone",
-    value: "+855 12 345 678",
-    description: "Call us during business hours",
-  },
-  {
-    icon: MapPin,
-    title: "Location",
-    value: "Phnom Penh, Cambodia",
-    description: "Our main office location",
-  },
-  {
-    icon: Clock,
-    title: "Hours",
-    value: "Mon-Fri: 8AM - 5PM",
-    description: "Business hours",
-  },
-];
+type ContactInfoProps = {
+  phone?: string;
+  location?: string;
+  hours?: string;
+};
 
-export default function ContactInfo() {
+/**
+ * The row of cards under the banner. Only the three values are CMS-edited (the
+ * `contact/info` section); each card's icon, title and caption are fixed, and
+ * the FAQs card is a link to the FAQ page rather than contact information, so
+ * the admin editor deliberately offers no fields for it.
+ */
+export default function ContactInfo({
+  phone = "+855 12 345 678",
+  location = "Phnom Penh, Cambodia",
+  hours = "Mon-Fri: 8AM - 5PM",
+}: ContactInfoProps) {
+  const contactInfo = [
+    {
+      icon: HelpCircle,
+      title: "FAQs",
+      value: "Browse common questions",
+      description: "Find quick answers before reaching out",
+      href: "/faqs",
+    },
+    {
+      icon: Phone,
+      title: "Phone",
+      value: phone,
+      description: "Call us during business hours",
+    },
+    {
+      icon: MapPin,
+      title: "Location",
+      value: location,
+      description: "Our main office location",
+    },
+    {
+      icon: Clock,
+      title: "Hours",
+      value: hours,
+      description: "Business hours",
+    },
+  ];
+
   return (
     <section className="pb-16">
       <div className="rounded-[2rem] border border-slate-200 bg-gradient-to-br from-white via-slate-50 to-cyan-50 p-6 shadow-lg shadow-slate-200/60 dark:border-slate-700 dark:from-slate-900 dark:via-slate-800 dark:to-slate-700 dark:text-slate-100 sm:p-8 lg:p-10">

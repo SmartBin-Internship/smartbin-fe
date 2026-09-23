@@ -1,44 +1,62 @@
-import { Clock, MapPin, MessageSquare } from "lucide-react";
+import { getCardIcon } from "../../../lib/cardIcons";
+import type { CmsCardItem } from "../../../types/cms";
 
-const details = [
+/** Card copy the section falls back to when the CMS has none. */
+const DEFAULT_CARDS: CmsCardItem[] = [
   {
-    icon: MessageSquare,
+    icon: "MessageSquare",
     title: "Product Inquiries",
     description:
       "Learn more about our Smart Bin products and find the right solution for your needs.",
-    colorClass: "bg-blue-100 text-blue-700",
   },
   {
-    icon: MapPin,
+    icon: "MapPin",
     title: "Installation Support",
     description:
       "Get assistance with deployment, setup, and integration of Smart Bin systems.",
-    colorClass: "bg-emerald-100 text-emerald-700",
   },
   {
-    icon: Clock,
+    icon: "Clock",
     title: "Technical Support",
     description:
       "Our team is ready to help with any technical questions or issues.",
-    colorClass: "bg-cyan-100 text-cyan-700",
   },
 ];
 
+/**
+ * Icon tints, applied by position rather than stored per card: editors pick a
+ * card's icon, not its colour, so the palette stays consistent however many
+ * cards they add.
+ */
+const CARD_TINTS = [
+  "bg-blue-100 text-blue-700",
+  "bg-emerald-100 text-emerald-700",
+  "bg-cyan-100 text-cyan-700",
+];
+
 type ContactDetailsProps = {
+  eyebrow?: string;
   heading?: string;
   intro?: string;
+  cards?: CmsCardItem[];
 };
 
 export default function ContactDetails({
+  eyebrow = "Why Contact Us?",
   heading = "Let's build something great together",
   intro,
+  cards,
 }: ContactDetailsProps) {
+  const details = cards?.length ? cards : DEFAULT_CARDS;
+
   return (
     <div className="rounded-[2rem] border border-slate-200 bg-gradient-to-br from-white via-slate-50 to-cyan-50 p-6 shadow-lg shadow-slate-200/60 sm:p-8 lg:p-10 dark:border-slate-700 dark:from-slate-900 dark:via-slate-800 dark:to-slate-700 dark:text-slate-100">
       <div className="text-center">
-        <p className="text-sm font-semibold uppercase tracking-[0.3em] text-blue-600 dark:text-cyan-300">
-          Why Contact Us?
-        </p>
+        {eyebrow && (
+          <p className="text-sm font-semibold uppercase tracking-[0.3em] text-blue-600 dark:text-cyan-300">
+            {eyebrow}
+          </p>
+        )}
         <h2 className="mt-3 text-2xl font-bold tracking-tight text-slate-950 dark:text-white">
           {heading}
         </h2>
@@ -50,15 +68,17 @@ export default function ContactDetails({
       </div>
 
       <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {details.map((detail) => {
-          const Icon = detail.icon;
+        {details.map((detail, index) => {
+          const Icon = getCardIcon(detail.icon);
           return (
             <div
-              key={detail.title}
+              key={`${detail.title}-${index}`}
               className="rounded-[1.5rem] border border-slate-200 bg-white p-6 text-center shadow-sm shadow-slate-200/40 dark:border-slate-700 dark:bg-slate-950 dark:shadow-slate-950/20"
             >
               <div
-                className={`mx-auto flex h-12 w-12 items-center justify-center rounded-full ${detail.colorClass}`}
+                className={`mx-auto flex h-12 w-12 items-center justify-center rounded-full ${
+                  CARD_TINTS[index % CARD_TINTS.length]
+                }`}
               >
                 <Icon size={22} />
               </div>
