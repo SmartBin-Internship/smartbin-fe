@@ -113,6 +113,43 @@ export function parseGallery(value: string | undefined | null): string[] {
     .filter(Boolean);
 }
 
+/**
+ * One icon + title + description card, as the admin's `cards` field stores it
+ * (e.g. the Contact page's "Why Contact Us" support cards). `icon` is the name
+ * of a `lucide-react` icon — resolve it with `getCardIcon` in `lib/cardIcons`.
+ */
+export interface CmsCardItem {
+  icon: string;
+  title: string;
+  description: string;
+}
+
+/**
+ * Parse a `cards` field value, which the admin editor serializes as a JSON
+ * array. Returns `[]` for anything unparseable so a malformed value falls back
+ * to the caller's hardcoded cards rather than breaking the page.
+ */
+export function parseCards(value: string | undefined | null): CmsCardItem[] {
+  if (!value) return [];
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((entry): entry is Record<string, unknown> =>
+        Boolean(entry && typeof entry === "object"),
+      )
+      .map((entry) => ({
+        icon: typeof entry.icon === "string" ? entry.icon : "",
+        title: typeof entry.title === "string" ? entry.title : "",
+        description:
+          typeof entry.description === "string" ? entry.description : "",
+      }))
+      .filter((card) => card.title || card.description);
+  } catch {
+    return [];
+  }
+}
+
 function formatReleaseDate(value: string | null): string {
   if (!value) return "";
   const parsed = new Date(value);
