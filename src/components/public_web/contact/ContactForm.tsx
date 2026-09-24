@@ -1,32 +1,73 @@
 import { useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
-import { Send } from "lucide-react";
-
-const API_BASE_URL = (import.meta.env.VITE_API_URL || "http://localhost:3000")
-  .trim()
-  .replace(/\/+$/, "");
+import axios from "axios";
+import { AtSign, Loader2, Mail, Send } from "lucide-react";
+import {
+  CONTACT_INBOX,
+  sendContactMessage,
+} from "../../../services/contact.service";
 
 const HAS_CONTACT_ENDPOINT = import.meta.env.VITE_HAS_CONTACT === "true";
+
+const MAX_MESSAGE_LENGTH = 2000;
+
+/** Quick-picks that fill the subject so most visitors never type one. */
+const SUBJECT_SUGGESTIONS = [
+  "General enquiry",
+  "Product & pricing",
+  "Technical support",
+  "Partnership",
+  "Other",
+];
 
 type FormStatus = "idle" | "loading" | "handoff" | "success" | "error";
 
 type ContactFormData = {
-  name: string;
   email: string;
   subject: string;
   message: string;
 };
 
-type ContactResponse = {
-  message?: string;
-};
-
 const INITIAL_FORM_DATA: ContactFormData = {
-  name: "",
   email: "",
   subject: "",
   message: "",
 };
+
+const FIELD_CLASSNAME =
+  "w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:disabled:bg-slate-900 dark:disabled:text-slate-500";
+
+function describeError(error: unknown): string {
+  if (axios.isAxiosError(error)) {
+    if (!error.response) {
+      return (
+        "Could not reach the server. " +
+        `Please try again, or email ${CONTACT_INBOX} directly. ` +
+        "Your form details have been kept."
+      );
+    }
+
+    if (error.response.status === 404) {
+      return (
+        "The contact service is currently unavailable. " +
+        `Please email ${CONTACT_INBOX} directly. ` +
+        "Your form details have been kept."
+      );
+    }
+
+    const body = error.response.data as { message?: string } | undefined;
+
+    if (body?.message) {
+      return body.message;
+    }
+  }
+
+  if (error instanceof Error && error.message) {
+    return error.message;
+  }
+
+  return "Unable to send your message.";
+}
 
 export default function ContactForm() {
   const [formData, setFormData] = useState<ContactFormData>(INITIAL_FORM_DATA);
@@ -54,21 +95,19 @@ export default function ContactForm() {
      * before either the mailto fallback or API request.
      */
     const submissionData: ContactFormData = {
-      name: formData.name.trim(),
       email: formData.email.trim(),
       subject: formData.subject.trim(),
       message: formData.message.trim(),
     };
 
     if (
-      !submissionData.name ||
       !submissionData.email ||
       !submissionData.subject ||
       !submissionData.message
     ) {
       setStatus("error");
       setMessage(
-        "Please complete all fields. Name, email, subject, and message cannot contain only spaces.",
+        "Please complete all fields. Email, subject, and message cannot contain only spaces.",
       );
 
       return;
@@ -83,14 +122,12 @@ export default function ContactForm() {
       const emailSubject = encodeURIComponent(submissionData.subject);
 
       const emailBodyText =
-        `Name: ${submissionData.name}\n` +
-        `Email: ${submissionData.email}\n\n` +
-        submissionData.message;
+        `Reply to: ${submissionData.email}\n\n` + submissionData.message;
 
       const emailBody = encodeURIComponent(emailBodyText);
 
       const mailtoUrl =
-        `mailto:info@smartbin.com.kh` +
+        `mailto:${CONTACT_INBOX}` +
         `?subject=${emailSubject}` +
         `&body=${emailBody}`;
 
@@ -101,7 +138,7 @@ export default function ContactForm() {
 
         setMessage(
           "Your message is too long for the email fallback. " +
-            "Please shorten it or email info@smartbin.com.kh directly. " +
+            `Please shorten it or email ${CONTACT_INBOX} directly. ` +
             "Your form details have been kept.",
         );
 
@@ -123,64 +160,12 @@ export default function ContactForm() {
     setStatus("loading");
 
     try {
-      const response = await fetch(`${API_BASE_URL}/contact`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-
-        // Send the trimmed values, not the raw form values.
-        body: JSON.stringify(submissionData),
-      });
-
-      let result: ContactResponse | null = null;
-
-      if (response.status !== 204) {
-        const contentType = response.headers.get("content-type") || "";
-
-        if (contentType.includes("application/json")) {
-          try {
-            result = (await response.json()) as ContactResponse;
-          } catch {
-            result = null;
-          }
-        } else {
-          try {
-            const responseText = await response.text();
-
-            result = responseText
-              ? {
-                  message: responseText,
-                }
-              : null;
-          } catch {
-            result = null;
-          }
-        }
-      }
-
-      if (response.status === 404) {
-        setStatus("error");
-
-        setMessage(
-          result?.message ||
-            "The contact service is currently unavailable. " +
-              "Please email info@smartbin.com.kh. " +
-              "Your form details have been kept.",
-        );
-
-        return;
-      }
-
-      if (!response.ok) {
-        throw new Error(result?.message || "Unable to send your message.");
-      }
+      await sendContactMessage(submissionData);
 
       setStatus("success");
 
       setMessage(
-        result?.message ||
-          "Your message has been received. We will contact you shortly.",
+        `Your message is on its way to ${CONTACT_INBOX}. We will reply to ${submissionData.email}.`,
       );
 
       // Clear only after confirmed API success.
@@ -188,9 +173,7 @@ export default function ContactForm() {
     } catch (error) {
       setStatus("error");
 
-      setMessage(
-        error instanceof Error ? error.message : "Unable to send your message.",
-      );
+      setMessage(describeError(error));
     }
   };
 
@@ -210,6 +193,17 @@ export default function ContactForm() {
     }
   };
 
+  const pickSubject = (subject: string) => {
+    setFormData((currentData) => ({ ...currentData, subject }));
+
+    if (status !== "idle" && status !== "loading") {
+      setStatus("idle");
+      setMessage("");
+    }
+  };
+
+  const remaining = MAX_MESSAGE_LENGTH - formData.message.length;
+
   return (
     <div className="rounded-[2rem] border border-slate-200 bg-gradient-to-br from-white via-slate-50 to-cyan-50 p-6 shadow-lg shadow-slate-200/60 dark:border-slate-700 dark:from-slate-900 dark:via-slate-800 dark:to-slate-700 dark:text-slate-100 sm:p-8">
       <p className="text-sm font-semibold uppercase tracking-[0.3em] text-blue-600 dark:text-cyan-300">
@@ -221,39 +215,42 @@ export default function ContactForm() {
       </h2>
       <p className="mt-3 text-sm leading-6 text-slate-600 dark:text-slate-300">
         Tell us what you need and we'll connect you with the right person.
-        Fields marked with{" "}
-        <span className="font-semibold text-slate-900 dark:text-white">*</span>{" "}
-        are required.
       </p>
+
+      {/* Where the message lands — stated before the visitor types anything. */}
+      <div className="mt-5 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-blue-200 bg-blue-50/80 px-4 py-3 dark:border-cyan-900 dark:bg-cyan-950/40">
+        <Mail
+          size={16}
+          aria-hidden="true"
+          className="shrink-0 text-blue-600 dark:text-cyan-300"
+        />
+        <span className="text-sm text-blue-900 dark:text-cyan-100">
+          Delivered to
+        </span>
+        <a
+          href={`mailto:${CONTACT_INBOX}`}
+          className="text-sm font-semibold text-blue-700 underline-offset-2 hover:underline dark:text-cyan-200"
+        >
+          {CONTACT_INBOX}
+        </a>
+      </div>
 
       <form
         id="contact-form"
         onSubmit={handleSubmit}
-        className="mt-6 scroll-mt-24 space-y-4"
+        className="mt-6 scroll-mt-24 space-y-5"
       >
-        <div className="grid gap-4 sm:grid-cols-2">
-          <label className="block">
-            <span className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-300">
-              Name <span aria-hidden="true">*</span>
-            </span>
+        <label className="block">
+          <span className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-300">
+            Your email
+          </span>
 
-            <input
-              type="text"
-              name="name"
-              value={formData.name}
-              onChange={handleChange}
-              placeholder="Your name"
-              autoComplete="name"
-              required
-              disabled={isSubmitting}
-              className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900 outline-none transition focus:border-blue-500 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:disabled:bg-slate-900 dark:disabled:text-slate-500"
+          <div className="relative">
+            <AtSign
+              size={16}
+              aria-hidden="true"
+              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500"
             />
-          </label>
-
-          <label className="block">
-            <span className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-300">
-              Email <span aria-hidden="true">*</span>
-            </span>
 
             <input
               type="email"
@@ -262,16 +259,25 @@ export default function ContactForm() {
               onChange={handleChange}
               placeholder="your@email.com"
               autoComplete="email"
+              maxLength={180}
               required
               disabled={isSubmitting}
-              className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900 outline-none transition focus:border-blue-500 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:disabled:bg-slate-900 dark:disabled:text-slate-500"
+              aria-describedby="contact-email-hint"
+              className={`${FIELD_CLASSNAME} pl-10`}
             />
-          </label>
-        </div>
+          </div>
+
+          <span
+            id="contact-email-hint"
+            className="mt-2 block text-xs text-slate-500 dark:text-slate-400"
+          >
+            We reply to this address — please double-check it.
+          </span>
+        </label>
 
         <label className="block">
           <span className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-300">
-            Subject <span aria-hidden="true">*</span>
+            Subject
           </span>
 
           <input
@@ -280,15 +286,39 @@ export default function ContactForm() {
             value={formData.subject}
             onChange={handleChange}
             placeholder="How can we help?"
+            maxLength={150}
             required
             disabled={isSubmitting}
-            className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900 outline-none transition focus:border-blue-500 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:disabled:bg-slate-900 dark:disabled:text-slate-500"
+            className={FIELD_CLASSNAME}
           />
         </label>
 
+        <div className="flex flex-wrap gap-2">
+          {SUBJECT_SUGGESTIONS.map((suggestion) => {
+            const isActive = formData.subject === suggestion;
+
+            return (
+              <button
+                key={suggestion}
+                type="button"
+                onClick={() => pickSubject(suggestion)}
+                disabled={isSubmitting}
+                aria-pressed={isActive}
+                className={`rounded-full border px-3 py-1.5 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                  isActive
+                    ? "border-blue-600 bg-blue-600 text-white dark:border-cyan-400 dark:bg-cyan-500 dark:text-slate-950"
+                    : "border-slate-200 bg-white text-slate-600 hover:border-blue-400 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300 dark:hover:border-cyan-400 dark:hover:text-cyan-200"
+                }`}
+              >
+                {suggestion}
+              </button>
+            );
+          })}
+        </div>
+
         <label className="block">
           <span className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-300">
-            Message <span aria-hidden="true">*</span>
+            Message
           </span>
 
           <textarea
@@ -296,24 +326,19 @@ export default function ContactForm() {
             value={formData.message}
             onChange={handleChange}
             placeholder="Tell us how we can help..."
-            rows={5}
+            rows={6}
+            maxLength={MAX_MESSAGE_LENGTH}
             required
             disabled={isSubmitting}
-            className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900 outline-none transition focus:border-blue-500 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:disabled:bg-slate-900 dark:disabled:text-slate-500"
+            className={`${FIELD_CLASSNAME} resize-y`}
           />
+
+          <span className="mt-2 block text-right text-xs text-slate-500 dark:text-slate-400">
+            {remaining} characters left
+          </span>
         </label>
 
-        {status === "loading" && (
-          <div
-            role="status"
-            aria-live="polite"
-            className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-          >
-            Sending your message...
-          </div>
-        )}
-
-        {status !== "idle" && status !== "loading" && message && (
+        {status !== "idle" && message && (
           <div
             role={status === "error" ? "alert" : "status"}
             aria-live="polite"
@@ -329,15 +354,33 @@ export default function ContactForm() {
           </div>
         )}
 
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="inline-flex items-center gap-2 rounded-full bg-blue-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-70"
-        >
-          {isSubmitting ? "Sending..." : "Send Message"}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="inline-flex items-center justify-center gap-2 rounded-full bg-blue-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-70"
+          >
+            {isSubmitting ? (
+              <>
+                Sending...
+                <Loader2
+                  size={16}
+                  aria-hidden="true"
+                  className="animate-spin"
+                />
+              </>
+            ) : (
+              <>
+                Send Message
+                <Send size={16} aria-hidden="true" />
+              </>
+            )}
+          </button>
 
-          <Send size={16} aria-hidden="true" />
-        </button>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Your details are used only to answer this message.
+          </p>
+        </div>
       </form>
     </div>
   );
