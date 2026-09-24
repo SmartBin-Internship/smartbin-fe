@@ -111,7 +111,7 @@ export const OSMMap: React.FC<OSMMapProps> = ({ bins = [] }) => {
       <MapContainer
         center={center}
         zoom={13}
-        scrollWheelZoom={false}
+        scrollWheelZoom={true}
         zoomControl={false}
         className="z-0 h-full w-full"
       >

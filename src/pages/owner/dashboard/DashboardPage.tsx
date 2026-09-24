@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Trash2,
   CheckCircle2,
@@ -10,9 +10,13 @@ import {
   WifiOff,
   ArrowUpRight,
   ArrowRight,
+  ArrowDownUp,
   Loader2,
   Clock,
   MapPin,
+  Radio,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 import { OSMMap } from "../../../components/map/OSMMap";
 import { binService } from "../../../services/bin.service";
@@ -22,10 +26,12 @@ import {
   getRefreshIntervalMinutes,
 } from "../../../utils/ownerPrefs";
 import { useUser } from "../../../contexts/UserContext";
+import { useTheme } from "../../../contexts/themeContext";
 
 const statusConfig = {
   available: {
     labelKey: "common.available",
+    icon: CheckCircle2,
     badge:
       "bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400",
     bar: "bg-emerald-500",
@@ -36,6 +42,7 @@ const statusConfig = {
   },
   warning: {
     labelKey: "common.warning",
+    icon: AlertTriangle,
     badge:
       "bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-400",
     bar: "bg-amber-500",
@@ -46,6 +53,7 @@ const statusConfig = {
   },
   full: {
     labelKey: "common.full",
+    icon: AlertCircle,
     badge: "bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-400",
     bar: "bg-rose-500",
     border: "border-rose-300 dark:border-rose-700",
@@ -55,6 +63,7 @@ const statusConfig = {
   },
   offline: {
     labelKey: "common.offline",
+    icon: WifiOff,
     badge: "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300",
     bar: "bg-slate-400",
     border: "border-slate-300 dark:border-slate-600",
@@ -64,8 +73,7 @@ const statusConfig = {
   },
 } as const;
 
-const MAX_ATTENTION = 3;
-
+const MAX_ATTENTION = 5;
 const cardHover = {
   whileHover: { y: -4, scale: 1.02 },
   whileTap: { scale: 0.98 },
@@ -116,19 +124,13 @@ function BatteryLevelIcon({
   );
 }
 
-/** Location left + district badge right (same as BinsPage) */
-function LocationDistrictRow({ bin }: { bin: BinCard }) {
+function LocationRow({ bin }: { bin: BinCard }) {
   return (
-    <div className="mt-1.5 flex items-start justify-between gap-2">
+    <div className="mt-1.5 flex items-center gap-1">
       <p className="m-0 flex min-w-0 flex-1 items-center gap-1 text-xs text-slate-600 dark:text-slate-300">
         <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" />
         <span className="truncate">{bin.location}</span>
       </p>
-      {bin.district ? (
-        <span className="shrink-0 rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400">
-          {bin.district}
-        </span>
-      ) : null}
     </div>
   );
 }
@@ -137,17 +139,20 @@ export const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const { user } = useUser();
+  const { theme } = useTheme();
   const [bins, setBins] = useState<BinCard[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [refreshError, setRefreshError] = useState("");
+  const [sortFillDescending, setSortFillDescending] = useState(true);
+  // Collapse state for the Live Telemetry card (default collapsed)
+  const [telemetryOpen, setTelemetryOpen] = useState(false);
   const requestIdRef = useRef(0);
   const inFlightRef = useRef(false);
   const pendingRefreshRef = useRef(false);
 
   const load = useCallback(
     async (silent = false) => {
-      // Silent path: if already fetching, mark dirty and exit
       if (silent && inFlightRef.current) {
         pendingRefreshRef.current = true;
         return;
@@ -204,7 +209,6 @@ export const DashboardPage: React.FC = () => {
         if (myId === requestIdRef.current) {
           inFlightRef.current = false;
           setLoading(false);
-          // Event arrived during this request -> one trailing silent refresh
           if (pendingRefreshRef.current) {
             pendingRefreshRef.current = false;
             void load(true);
@@ -254,7 +258,6 @@ export const DashboardPage: React.FC = () => {
     };
   }, [load, user?.id]);
 
-  // Live WebSocket -> refresh bins without full-page loading spinner
   useEffect(() => {
     const onBinUpdated = () => {
       void load(true);
@@ -276,7 +279,34 @@ export const DashboardPage: React.FC = () => {
   );
   const needsAttention = needsAttentionAll.slice(0, MAX_ATTENTION);
   const attentionExtra = Math.max(0, needsAttentionAll.length - MAX_ATTENTION);
-  const individualBins = bins.slice(0, 4);
+  const individualBins = [...bins]
+    .sort((a, b) => {
+      const firstFill = a.fill ?? -1;
+      const secondFill = b.fill ?? -1;
+      return sortFillDescending
+        ? secondFill - firstFill
+        : firstFill - secondFill;
+    })
+    .slice(0, 4);
+  const fullBins = bins.filter((bin) => bin.status === "full");
+  const offlineBins = bins.filter((bin) => bin.status === "offline");
+  const warningBins = bins.filter((bin) => bin.status === "warning");
+
+  const formatLocations = (affectedBins: BinCard[]) => {
+    const locations = affectedBins.slice(0, 2).map((bin) => bin.location);
+    return affectedBins.length > 2
+      ? `${locations.join(", ")} +${affectedBins.length - 2} more`
+      : locations.join(", ");
+  };
+  const telemetryMessage = loading
+    ? "Checking the latest bin status..."
+    : fullBins.length > 0
+      ? `Collection needed: ${formatLocations(fullBins)} ${fullBins.length === 1 ? "is" : "are"} full.`
+      : offlineBins.length > 0
+        ? `Connection issue: ${formatLocations(offlineBins)} ${offlineBins.length === 1 ? "is" : "are"} not reporting.`
+        : warningBins.length > 0
+          ? `Heads up: ${formatLocations(warningBins)} ${warningBins.length === 1 ? "is" : "are"} nearing capacity.`
+          : "All bins are online and operating normally.";
 
   return (
     <motion.div
@@ -337,6 +367,8 @@ export const DashboardPage: React.FC = () => {
             icon: Trash2,
             textColor: "text-slate-600 dark:text-slate-300",
             iconBg: "bg-slate-100 dark:bg-slate-800",
+            accent: "bg-slate-400",
+            surface: "from-slate-50/90 dark:from-slate-800/80",
             ring: "hover:border-slate-300 dark:hover:border-slate-600",
           },
           {
@@ -345,6 +377,8 @@ export const DashboardPage: React.FC = () => {
             icon: CheckCircle2,
             textColor: statusConfig.available.textColor,
             iconBg: statusConfig.available.iconBg,
+            accent: "bg-emerald-500",
+            surface: "from-emerald-50/80 dark:from-emerald-950/35",
             ring: "hover:border-emerald-300 dark:hover:border-emerald-700",
           },
           {
@@ -353,6 +387,8 @@ export const DashboardPage: React.FC = () => {
             icon: AlertTriangle,
             textColor: statusConfig.warning.textColor,
             iconBg: statusConfig.warning.iconBg,
+            accent: "bg-amber-500",
+            surface: "from-amber-50/80 dark:from-amber-950/35",
             ring: "hover:border-amber-300 dark:hover:border-amber-700",
           },
           {
@@ -361,6 +397,8 @@ export const DashboardPage: React.FC = () => {
             icon: AlertCircle,
             textColor: statusConfig.full.textColor,
             iconBg: statusConfig.full.iconBg,
+            accent: "bg-rose-500",
+            surface: "from-rose-50/80 dark:from-rose-950/35",
             ring: "hover:border-rose-300 dark:hover:border-rose-700",
           },
           {
@@ -369,6 +407,8 @@ export const DashboardPage: React.FC = () => {
             icon: WifiOff,
             textColor: statusConfig.offline.textColor,
             iconBg: statusConfig.offline.iconBg,
+            accent: "bg-slate-400",
+            surface: "from-slate-50/90 dark:from-slate-800/80",
             ring: "hover:border-slate-300 dark:hover:border-slate-600",
           },
         ].map((s, i) => {
@@ -381,36 +421,130 @@ export const DashboardPage: React.FC = () => {
               transition={{ ...cardHover.transition, delay: i * 0.04 }}
               whileHover={cardHover.whileHover}
               whileTap={cardHover.whileTap}
-              className={`flex cursor-default items-center justify-between rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm transition-all duration-300 ease-out hover:shadow-md ${s.ring} dark:border-slate-700 dark:bg-[#1E293B]`}
+              className={`relative min-h-[116px] cursor-default overflow-hidden rounded-2xl border border-slate-200/90 bg-gradient-to-br ${s.surface} via-white to-white p-3.5 shadow-sm transition-all duration-300 ease-out hover:shadow-lg ${s.ring} dark:border-slate-700 dark:via-[#1E293B] dark:to-[#1E293B]`}
             >
-              <div className="min-w-0">
-                <p
-                  className={`m-0 text-[10px] font-bold uppercase tracking-wider ${s.textColor}`}
+              <div className={`absolute inset-x-0 top-0 h-1 ${s.accent}`} />
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p
+                    className={`m-0 truncate text-sm font-bold uppercase tracking-[0.14em] ${s.textColor}`}
+                  >
+                    {s.label}
+                  </p>
+                  <p className="m-0 mt-1.5 text-4xl font-extrabold leading-none tabular-nums tracking-tight text-slate-900 dark:text-slate-50">
+                    {loading ? "—" : s.value}
+                  </p>
+                </div>
+                <div
+                  className={`shrink-0 rounded-lg p-2 shadow-sm ${s.iconBg}`}
                 >
-                  {s.label}
-                </p>
-                <p className="m-0 mt-1 text-2xl font-bold tabular-nums text-slate-900 dark:text-slate-50">
-                  {loading ? "—" : s.value}
-                </p>
-              </div>
-              <div className={`shrink-0 rounded-xl p-2.5 ${s.iconBg}`}>
-                <Icon className={`h-4 w-4 ${s.textColor}`} />
+                  <Icon className={`h-3.5 w-3.5 ${s.textColor}`} />
+                </div>
               </div>
             </motion.div>
           );
         })}
       </div>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-5 lg:items-stretch">
-        <div className="relative h-[380px] overflow-hidden rounded-2xl border border-slate-200 shadow-sm dark:border-slate-700 sm:h-[460px] lg:col-span-3 lg:h-auto lg:min-h-[480px]">
-          <OSMMap bins={bins} />
-          <div className="pointer-events-none absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-semibold text-slate-600 shadow-sm backdrop-blur dark:bg-slate-900/90 dark:text-slate-300">
-            <MapPin className="h-3 w-3 text-emerald-600" />
-            {loading ? "…" : `${stats.total} ${t("common.bins")}`}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-6 lg:items-stretch">
+        <div className="flex h-[380px] flex-col overflow-hidden rounded-2xl border border-slate-200 shadow-sm dark:border-slate-700 sm:h-[460px] lg:col-span-4 lg:h-auto lg:min-h-[560px]">
+          <div
+            className={`flex shrink-0 flex-col gap-2 border-b px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5 ${
+              theme === "dark"
+                ? "border-slate-800 bg-slate-900"
+                : "border-slate-200 bg-white"
+            }`}
+          >
+            <div>
+              <h3
+                className={`m-0 flex items-center gap-2 text-sm font-bold sm:text-base ${
+                  theme === "dark" ? "text-white" : "text-slate-800"
+                }`}
+              >
+                <MapPin className="h-4 w-4 text-emerald-500" />
+                Cambodia Smartbin Map
+              </h3>
+              <p
+                className={`m-0 mt-0.5 text-[11px] ${
+                  theme === "dark" ? "text-slate-400" : "text-slate-500"
+                }`}
+              >
+                Live status of your bins across the network
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              {[
+                { label: t("common.available"), color: "bg-emerald-500" },
+                { label: t("common.warning"), color: "bg-amber-500" },
+                { label: t("common.full"), color: "bg-rose-500" },
+                { label: t("common.offline"), color: "bg-slate-400" },
+              ].map((item) => (
+                <span
+                  key={item.label}
+                  className={`flex items-center gap-1.5 text-xs font-semibold ${
+                    theme === "dark" ? "text-slate-300" : "text-slate-600"
+                  }`}
+                >
+                  <span className={`h-2 w-2 rounded-full ${item.color}`} />
+                  {item.label}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div className="relative min-h-0 flex-1">
+            <OSMMap bins={bins} />
+            <div className="absolute left-3 top-3 w-[min(250px,calc(100%-1.5rem))] rounded-xl border border-slate-200 bg-white p-3 text-slate-900 shadow-lg backdrop-blur-md dark:border-slate-700 dark:bg-black dark:text-white">
+              <button
+                type="button"
+                onClick={() => setTelemetryOpen((v) => !v)}
+                className="flex w-full cursor-pointer items-center justify-between gap-3 border-none bg-transparent p-0 text-left"
+                aria-expanded={telemetryOpen}
+              >
+                <p className="m-0 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-red-600 dark:text-red-400">
+                  <span className="relative flex h-2 w-2">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-300 opacity-70" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-red-500" />
+                  </span>
+                  Live telemetry
+                </p>
+                <span className="flex items-center gap-1.5 text-slate-700 dark:text-slate-200">
+                  <Radio className="h-3.5 w-3.5" />
+                  {telemetryOpen ? (
+                    <ChevronUp className="h-3.5 w-3.5" />
+                  ) : (
+                    <ChevronDown className="h-3.5 w-3.5" />
+                  )}
+                </span>
+              </button>
+              <AnimatePresence initial={false}>
+                {telemetryOpen && (
+                  <motion.div
+                    key="telemetry-body"
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: "auto", opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.2, ease: "easeOut" }}
+                    className="overflow-hidden"
+                  >
+                    <div className="mt-2.5 border-t border-slate-200 pt-2.5 dark:border-slate-800">
+                      <p className="m-0 text-xs font-semibold leading-relaxed text-slate-700 dark:text-slate-200">
+                        {telemetryMessage}
+                      </p>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+              {!telemetryOpen && (
+                <p className="m-0 mt-1.5 truncate text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                  {telemetryMessage}
+                </p>
+              )}
+            </div>
           </div>
         </div>
 
-        <div className="flex h-[380px] flex-col rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-[#1E293B] sm:h-[460px] lg:col-span-2 lg:h-auto lg:min-h-[480px]">
+        <div className="flex h-[380px] flex-col rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-[#1E293B] sm:h-[460px] lg:col-span-2 lg:h-auto lg:min-h-[560px]">
           <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-slate-700">
             <h3 className="m-0 flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-slate-100">
               <span className="relative flex h-2 w-2">
@@ -419,14 +553,9 @@ export const DashboardPage: React.FC = () => {
               </span>
               {t("dashboard.needsAttention")}
             </h3>
-            {needsAttentionAll.length > 0 && (
-              <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-600 dark:bg-rose-900/30 dark:text-rose-300">
-                {needsAttentionAll.length}
-              </span>
-            )}
           </div>
 
-          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 py-3">
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2.5 py-2.5">
             {loading && (
               <div className="flex flex-1 items-center justify-center gap-2 text-xs text-slate-500">
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -449,6 +578,7 @@ export const DashboardPage: React.FC = () => {
               <div className="flex flex-col gap-2">
                 {needsAttention.map((bin, i) => {
                   const cfg = statusConfig[bin.status];
+                  const StatusIcon = cfg.icon;
                   return (
                     <motion.button
                       key={bin.id}
@@ -462,24 +592,37 @@ export const DashboardPage: React.FC = () => {
                       whileHover={cardHover.whileHover}
                       whileTap={cardHover.whileTap}
                       onClick={() => navigate(`/owner/bins/${bin.id}`)}
-                      className={`w-full shrink-0 cursor-pointer rounded-2xl border ${cfg.border} ${cfg.softBg} p-3.5 text-left transition hover:brightness-[0.98] dark:hover:brightness-110`}
+                      className="w-full shrink-0 cursor-pointer rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-left transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800/50 dark:hover:bg-slate-800"
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <p className="m-0 min-w-0 flex-1 truncate text-xs font-bold text-slate-800 dark:text-slate-100">
-                          {bin.name}
-                        </p>
+                      <div className="flex items-start gap-2">
                         <span
-                          className={`shrink-0 rounded-md px-2 py-0.5 text-[9px] font-bold uppercase ${cfg.badge}`}
+                          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${cfg.iconBg}`}
                         >
-                          {t(cfg.labelKey)}
+                          <StatusIcon
+                            className={`h-3.5 w-3.5 ${cfg.textColor}`}
+                          />
                         </span>
-                      </div>
-                      <LocationDistrictRow bin={bin} />
-                      <div className="mt-2 flex items-center gap-1 text-[10px] text-slate-400">
-                        <Clock className="h-3 w-3" />
-                        <span>
-                          {t("common.updated")}: {bin.lastUpdated}
-                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-start justify-between gap-2">
+                            <p className="m-0 flex min-w-0 flex-1 items-center gap-1.5 truncate text-sm font-bold text-slate-800 dark:text-slate-100">
+                              <span className="truncate">{bin.name}</span>
+                            </p>
+                            <span
+                              className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-bold uppercase ${cfg.badge}`}
+                            >
+                              {t(cfg.labelKey)}
+                            </span>
+                          </div>
+                          <LocationRow bin={bin} />
+                          <div
+                            className={`mt-1.5 flex items-center gap-1 text-[10px] ${cfg.textColor}`}
+                          >
+                            <Clock className="h-3 w-3" />
+                            <span>
+                              {t("common.updated")}: {bin.lastUpdated}
+                            </span>
+                          </div>
+                        </div>
                       </div>
                     </motion.button>
                   );
@@ -494,11 +637,11 @@ export const DashboardPage: React.FC = () => {
             )}
           </div>
 
-          <div className="shrink-0 border-t border-slate-100 p-3 dark:border-slate-700">
+          <div className="shrink-0 border-t border-slate-100 p-2.5 dark:border-slate-700">
             <button
               type="button"
               onClick={() => navigate("/owner/alerts")}
-              className="w-full cursor-pointer rounded-xl border-none bg-slate-900 py-2.5 text-xs font-semibold text-white transition hover:bg-slate-800 active:scale-[0.98] dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
+              className="w-full cursor-pointer rounded-xl border border-emerald-700 bg-emerald-700 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-800 active:scale-[0.98] dark:border-emerald-500 dark:bg-emerald-600 dark:text-white dark:hover:bg-emerald-500"
             >
               {t("dashboard.viewAllAlerts")}
             </button>
@@ -511,13 +654,25 @@ export const DashboardPage: React.FC = () => {
           <h3 className="m-0 text-sm font-bold text-slate-800 dark:text-slate-100">
             {t("dashboard.individualStatus")}
           </h3>
-          <button
-            type="button"
-            onClick={() => navigate("/owner/bins")}
-            className="cursor-pointer border-none bg-transparent text-xs font-semibold text-emerald-600 transition hover:underline"
-          >
-            {t("common.viewAll")} <ArrowRight className="inline h-3.5 w-3.5" />
-          </button>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setSortFillDescending((current) => !current)}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-[#1E293B] dark:text-slate-300 dark:hover:bg-slate-800"
+              aria-label={`Sort by fill level, ${sortFillDescending ? "highest first" : "lowest first"}`}
+            >
+              Sort by: Fill level
+              <ArrowDownUp className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate("/owner/bins")}
+              className="cursor-pointer border-none bg-transparent text-xs font-semibold text-emerald-600 transition hover:underline"
+            >
+              {t("common.viewAll")}{" "}
+              <ArrowRight className="inline h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
 
         {loading ? (
@@ -549,17 +704,17 @@ export const DashboardPage: React.FC = () => {
                   className={`cursor-pointer rounded-2xl border ${cfg.border} bg-white p-4 text-left shadow-sm transition hover:shadow-md dark:bg-[#1E293B]`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <p className="m-0 min-w-0 flex-1 truncate text-xs font-bold text-slate-800 dark:text-slate-100">
+                    <p className="m-0 min-w-0 flex-1 truncate text-sm font-bold text-slate-800 dark:text-slate-100">
                       {bin.name}
                     </p>
                     <span
-                      className={`shrink-0 rounded-md px-2 py-0.5 text-[9px] font-bold uppercase ${cfg.badge}`}
+                      className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-bold uppercase ${cfg.badge}`}
                     >
                       {t(cfg.labelKey)}
                     </span>
                   </div>
 
-                  <LocationDistrictRow bin={bin} />
+                  <LocationRow bin={bin} />
 
                   <div className="mt-4">
                     <div className="flex justify-between text-[10px] font-bold uppercase tracking-wide text-slate-400">
@@ -585,7 +740,9 @@ export const DashboardPage: React.FC = () => {
                         ? `${bin.battery}%`
                         : t("common.na")}
                     </span>
-                    <span>{bin.lastUpdated}</span>
+                    <span className="flex items-center gap-1">
+                      {bin.lastUpdated}
+                    </span>
                   </div>
                 </motion.button>
               );

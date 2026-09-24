@@ -357,7 +357,7 @@ export const BinsPage: React.FC = () => {
               >
                 <div>
                   <div className="mb-2 flex items-center justify-between gap-2">
-                    {bin.actionRequired ? (
+                    {bin.status === "full" ? (
                       <span className="inline-flex items-center gap-1 rounded-md bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-600 dark:bg-rose-900/30 dark:text-rose-400">
                         <AlertTriangle className="h-3 w-3" />{" "}
                         {t("bins.actionRequired")}
@@ -366,19 +366,19 @@ export const BinsPage: React.FC = () => {
                       <span />
                     )}
                     <span
-                      className={`shrink-0 rounded-md px-2 py-0.5 text-[9px] font-bold ${cfg.bg} ${cfg.text}`}
+                      className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-bold ${cfg.bg} ${cfg.text}`}
                     >
                       {t(cfg.labelKey)}
                     </span>
                   </div>
 
-                  <p className="m-0 truncate text-sm font-bold text-slate-800 dark:text-slate-100">
+                  <p className="m-0 truncate text-base font-bold text-slate-800 dark:text-slate-100">
                     {bin.name}
                   </p>
 
                   {/* Location left · District right */}
                   <div className="mt-1.5 flex items-start justify-between gap-2">
-                    <p className="m-0 flex min-w-0 flex-1 items-center gap-1 text-xs text-slate-600 dark:text-slate-300">
+                    <p className="m-0 flex min-w-0 flex-1 items-center gap-1 text-sm text-slate-600 dark:text-slate-300">
                       <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                       <span className="truncate">{bin.location}</span>
                     </p>
@@ -390,7 +390,7 @@ export const BinsPage: React.FC = () => {
                   </div>
 
                   <div className="mt-4">
-                    <div className="flex justify-between text-[10px] font-bold text-slate-500 dark:text-slate-300">
+                    <div className="flex justify-between text-xs font-bold text-slate-500 dark:text-slate-300">
                       <span>{t("bins.fillLevel")}</span>
                       <span>
                         {bin.fill !== null ? `${bin.fill}%` : t("common.na")}
@@ -405,7 +405,7 @@ export const BinsPage: React.FC = () => {
                       )}
                     </div>
                   </div>
-                  <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 text-[11px] dark:border-slate-700/60">
+                  <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 text-xs dark:border-slate-700/60">
                     <span
                       className={`flex items-center gap-2 font-semibold ${batteryTextColor(bin.battery)}`}
                     >
@@ -427,7 +427,7 @@ export const BinsPage: React.FC = () => {
                     whileTap={{ scale: 0.97 }}
                     transition={{ duration: 0.15 }}
                     onClick={() => goDetails(bin.id)}
-                    className="w-full cursor-pointer rounded-xl border-none bg-emerald-700 py-2 text-xs font-semibold text-white shadow-sm transition-colors duration-200 hover:bg-emerald-800 dark:bg-emerald-600"
+                    className="w-full cursor-pointer rounded-xl border-none bg-emerald-700 py-2 text-sm font-semibold text-white shadow-sm transition-colors duration-200 hover:bg-emerald-800 dark:bg-emerald-600"
                   >
                     {t("bins.viewDetails")}
                   </motion.button>
@@ -438,7 +438,7 @@ export const BinsPage: React.FC = () => {
                     transition={{ duration: 0.15 }}
                     disabled={reporting}
                     onClick={() => goReportIssue(bin.id)}
-                    className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-transparent py-2 text-xs font-medium text-slate-600 transition-all duration-200 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800 disabled:cursor-wait disabled:opacity-70 dark:border-slate-700 dark:text-slate-300 dark:hover:border-emerald-700 dark:hover:bg-emerald-950/30 dark:hover:text-emerald-300"
+                    className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-transparent py-2 text-sm font-medium text-slate-600 transition-all duration-200 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800 disabled:cursor-wait disabled:opacity-70 dark:border-slate-700 dark:text-slate-300 dark:hover:border-emerald-700 dark:hover:bg-emerald-950/30 dark:hover:text-emerald-300"
                   >
                     {reporting ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -457,7 +457,7 @@ export const BinsPage: React.FC = () => {
       {view === "table" && filtered.length > 0 && (
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-[#1E293B]">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full text-left text-sm">
               <thead className="border-b border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800/50">
                 <tr>
                   <th className="px-4 py-3 font-semibold text-slate-500">
@@ -506,7 +506,7 @@ export const BinsPage: React.FC = () => {
                       </td>
                       <td className="px-4 py-3">
                         <span
-                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${cfg.bg} ${cfg.text}`}
+                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold ${cfg.bg} ${cfg.text}`}
                         >
                           <span
                             className={`h-1.5 w-1.5 rounded-full ${cfg.bar}`}

@@ -18,6 +18,12 @@ import {
   Cpu,
   Settings2,
   HelpCircle,
+  ChevronLeft,
+  ChevronRight,
+  ChevronDown,
+  Search,
+  UserRound,
+  Gauge,
 } from "lucide-react";
 import { maintenanceService } from "../../../services/maintenance.service";
 import { binService } from "../../../services/bin.service";
@@ -69,6 +75,7 @@ const cardHover = {
 };
 
 const TIMELINE: MaintenanceStatus[] = ["pending", "in_progress", "completed"];
+const PAGE_SIZE = 7;
 
 function statusIndex(s: MaintenanceStatus) {
   return TIMELINE.indexOf(s);
@@ -82,16 +89,50 @@ const backdropMotion = {
 };
 
 const modalMotion = {
-  initial: { opacity: 0, y: 24, scale: 0.94 },
+  initial: { opacity: 0, y: 16, scale: 0.98 },
   animate: { opacity: 1, y: 0, scale: 1 },
-  exit: { opacity: 0, y: 16, scale: 0.96 },
+  exit: { opacity: 0 },
   transition: {
-    type: "spring" as const,
-    stiffness: 380,
-    damping: 28,
-    mass: 0.85,
+    duration: 0.24,
+    ease: "easeOut" as const,
   },
 };
+
+/** Small colored badge for a bin's status (available / warning / full / offline). */
+function binStatusBadge(status: string): { label: string; className: string } {
+  switch (status) {
+    case "available":
+      return {
+        label: "Available",
+        className:
+          "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300",
+      };
+    case "warning":
+      return {
+        label: "Warning",
+        className:
+          "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300",
+      };
+    case "full":
+      return {
+        label: "Full",
+        className:
+          "bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300",
+      };
+    case "offline":
+      return {
+        label: "Offline",
+        className:
+          "bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-300",
+      };
+    default:
+      return {
+        label: status,
+        className:
+          "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
+      };
+  }
+}
 
 export const MaintenancePage: React.FC = () => {
   const { t, i18n } = useTranslation();
@@ -104,6 +145,7 @@ export const MaintenancePage: React.FC = () => {
   const [error, setError] = useState("");
   const [binsError, setBinsError] = useState("");
   const [filter, setFilter] = useState<"all" | MaintenanceStatus>("all");
+  const [page, setPage] = useState(1);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -115,6 +157,13 @@ export const MaintenancePage: React.FC = () => {
     issueType: "battery" as MaintenanceIssueType,
     description: "",
   });
+
+  // Custom dropdown state for the Bin picker
+  const [binDropdownOpen, setBinDropdownOpen] = useState(false);
+  const [binSearch, setBinSearch] = useState("");
+  const [binActiveIndex, setBinActiveIndex] = useState(-1);
+  const binDropdownRef = useRef<HTMLDivElement>(null);
+  const binSearchRef = useRef<HTMLInputElement>(null);
 
   const [detail, setDetail] = useState<MaintenanceRequest | null>(null);
 
@@ -130,6 +179,9 @@ export const MaintenancePage: React.FC = () => {
     if (submitting) return;
     setModalOpen(false);
     clearBinIdParam();
+    setBinDropdownOpen(false);
+    setBinSearch("");
+    setBinActiveIndex(-1);
   }, [submitting, clearBinIdParam]);
 
   const load = useCallback(async () => {
@@ -197,8 +249,46 @@ export const MaintenancePage: React.FC = () => {
     return () => window.clearTimeout(timer);
   }, [bins, searchParams]);
 
+  // Close the Bin dropdown when clicking outside
+  useEffect(() => {
+    if (!binDropdownOpen) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (
+        binDropdownRef.current &&
+        !binDropdownRef.current.contains(e.target as Node)
+      ) {
+        setBinDropdownOpen(false);
+        setBinSearch("");
+        setBinActiveIndex(-1);
+      }
+    };
+    document.addEventListener("mousedown", onDocClick);
+    return () => document.removeEventListener("mousedown", onDocClick);
+  }, [binDropdownOpen]);
+
+  // Focus the search input when the dropdown opens
+  useEffect(() => {
+    if (binDropdownOpen) {
+      const id = window.setTimeout(() => binSearchRef.current?.focus(), 0);
+      return () => window.clearTimeout(id);
+    }
+  }, [binDropdownOpen]);
+
   const filtered =
     filter === "all" ? requests : requests.filter((r) => r.status === filter);
+
+  useEffect(() => {
+    setPage(1);
+  }, [filter, requests.length]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pageRequests = filtered.slice(
+    (safePage - 1) * PAGE_SIZE,
+    safePage * PAGE_SIZE,
+  );
+  const goPrev = () => setPage((current) => Math.max(1, current - 1));
+  const goNext = () => setPage((current) => Math.min(totalPages, current + 1));
 
   const counts = {
     pending: requests.filter((r) => r.status === "pending").length,
@@ -255,6 +345,8 @@ export const MaintenancePage: React.FC = () => {
     setFormError("");
     setFormSuccess(false);
     setSubmittedSuccessfully(false);
+    setBinSearch("");
+    setBinActiveIndex(-1);
     setModalOpen(true);
   };
 
@@ -296,6 +388,55 @@ export const MaintenancePage: React.FC = () => {
 
   const bannerError = error || binsError;
   const activeIdx = detail ? statusIndex(detail.status) : -1;
+
+  // Derived values for the custom Bin dropdown
+  const selectedBin = bins.find((b) => b.id === form.binId) || null;
+  const normalizedBinSearch = binSearch.trim().toLowerCase();
+  const filteredBins =
+    normalizedBinSearch.length === 0
+      ? bins
+      : bins.filter((b) =>
+          [b.name, b.location, b.district || ""].some((v) =>
+            v.toLowerCase().includes(normalizedBinSearch),
+          ),
+        );
+
+  const pickBin = (bin: BinCard) => {
+    setForm((prev) => ({ ...prev, binId: bin.id }));
+    setBinDropdownOpen(false);
+    setBinSearch("");
+    setBinActiveIndex(-1);
+  };
+
+  const onBinDropdownKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (filteredBins.length === 0) return;
+      setBinActiveIndex((i) => (i < 0 ? 0 : (i + 1) % filteredBins.length));
+      return;
+    }
+    if (e.key === "ArrowUp") {
+      e.preventDefault();
+      if (filteredBins.length === 0) return;
+      setBinActiveIndex((i) => (i <= 0 ? filteredBins.length - 1 : i - 1));
+      return;
+    }
+    if (e.key === "Enter") {
+      e.preventDefault();
+      if (binActiveIndex >= 0 && binActiveIndex < filteredBins.length) {
+        pickBin(filteredBins[binActiveIndex]);
+      } else if (filteredBins.length === 1) {
+        pickBin(filteredBins[0]);
+      }
+      return;
+    }
+    if (e.key === "Escape") {
+      e.preventDefault();
+      setBinDropdownOpen(false);
+      setBinSearch("");
+      setBinActiveIndex(-1);
+    }
+  };
 
   return (
     <motion.div
@@ -344,6 +485,9 @@ export const MaintenancePage: React.FC = () => {
             icon: AlertCircle,
             text: "text-rose-600 dark:text-rose-400",
             bg: "bg-rose-100 dark:bg-rose-900/30",
+            accent: "bg-rose-500",
+            surface: "from-rose-50/80 dark:from-rose-950/35",
+            ring: "hover:border-rose-300 dark:hover:border-rose-700",
           },
           {
             label: t("maintenance.activeRepairs"),
@@ -351,6 +495,9 @@ export const MaintenancePage: React.FC = () => {
             icon: Wrench,
             text: "text-amber-600 dark:text-amber-400",
             bg: "bg-amber-100 dark:bg-amber-900/30",
+            accent: "bg-amber-500",
+            surface: "from-amber-50/80 dark:from-amber-950/35",
+            ring: "hover:border-amber-300 dark:hover:border-amber-700",
           },
           {
             label: t("maintenance.resolved24h"),
@@ -358,6 +505,9 @@ export const MaintenancePage: React.FC = () => {
             icon: CheckCircle2,
             text: "text-emerald-600 dark:text-emerald-400",
             bg: "bg-emerald-100 dark:bg-emerald-900/30",
+            accent: "bg-emerald-500",
+            surface: "from-emerald-50/80 dark:from-emerald-950/35",
+            ring: "hover:border-emerald-300 dark:hover:border-emerald-700",
           },
           {
             label: t("maintenance.avgResponse"),
@@ -365,6 +515,9 @@ export const MaintenancePage: React.FC = () => {
             icon: Clock,
             text: "text-blue-600 dark:text-blue-400",
             bg: "bg-blue-100 dark:bg-blue-900/30",
+            accent: "bg-blue-500",
+            surface: "from-blue-50/80 dark:from-blue-950/35",
+            ring: "hover:border-blue-300 dark:hover:border-blue-700",
           },
         ].map((s, i) => {
           const Icon = s.icon;
@@ -375,20 +528,23 @@ export const MaintenancePage: React.FC = () => {
               animate={{ opacity: 1, y: 0 }}
               {...cardHover}
               transition={{ ...cardHover.transition, delay: i * 0.05 }}
-              className="flex cursor-default items-center justify-between rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-[#1E293B]"
+              className={`relative min-h-[116px] cursor-default overflow-hidden rounded-2xl border border-slate-200/90 bg-gradient-to-br ${s.surface} via-white to-white p-3.5 shadow-sm transition-all duration-300 ease-out hover:shadow-lg ${s.ring} dark:border-slate-700 dark:via-[#1E293B] dark:to-[#1E293B]`}
             >
-              <div>
-                <p
-                  className={`text-[11px] font-semibold uppercase tracking-wider ${s.text}`}
-                >
-                  {s.label}
-                </p>
-                <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">
-                  {loading ? "—" : s.value}
-                </p>
-              </div>
-              <div className={`rounded-xl p-2.5 ${s.bg}`}>
-                <Icon className={`h-5 w-5 ${s.text}`} />
+              <div className={`absolute inset-x-0 top-0 h-1 ${s.accent}`} />
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p
+                    className={`m-0 truncate text-xs font-bold uppercase tracking-[0.14em] ${s.text}`}
+                  >
+                    {s.label}
+                  </p>
+                  <p className="m-0 mt-1.5 text-4xl font-extrabold leading-none tabular-nums tracking-tight text-slate-900 dark:text-slate-50">
+                    {loading ? "—" : s.value}
+                  </p>
+                </div>
+                <div className={`shrink-0 rounded-lg p-2 shadow-sm ${s.bg}`}>
+                  <Icon className={`h-3.5 w-3.5 ${s.text}`} />
+                </div>
               </div>
             </motion.div>
           );
@@ -443,7 +599,7 @@ export const MaintenancePage: React.FC = () => {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full text-left text-sm">
               <thead className="bg-slate-50/80 dark:bg-slate-800/50">
                 <tr>
                   <th className="px-5 py-3 font-semibold text-slate-500">
@@ -467,7 +623,7 @@ export const MaintenancePage: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-700/80">
-                {filtered.map((r) => {
+                {pageRequests.map((r) => {
                   const cfg = statusConfig[r.status];
                   return (
                     <tr
@@ -478,7 +634,7 @@ export const MaintenancePage: React.FC = () => {
                         <p className="m-0 font-semibold text-slate-800 dark:text-slate-100">
                           {binName(r)}
                         </p>
-                        <p className="m-0 mt-0.5 flex items-center gap-1 text-[11px] text-slate-400">
+                        <p className="m-0 mt-0.5 flex items-center gap-1 text-xs text-slate-400">
                           <MapPin className="h-3 w-3 shrink-0" />
                           {binLoc(r)}
                         </p>
@@ -491,7 +647,7 @@ export const MaintenancePage: React.FC = () => {
                       </td>
                       <td className="px-5 py-3.5">
                         <span
-                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold ${cfg.bg} ${cfg.color}`}
+                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${cfg.bg} ${cfg.color}`}
                         >
                           <span
                             className={`h-1.5 w-1.5 rounded-full ${cfg.dot}`}
@@ -507,9 +663,11 @@ export const MaintenancePage: React.FC = () => {
                           type="button"
                           onClick={() => setDetail(r)}
                           aria-label={t("maintenance.detail.title")}
-                          className="cursor-pointer rounded-lg border-none bg-transparent p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-emerald-600 dark:hover:bg-slate-700 dark:hover:text-emerald-400"
+                          title={t("maintenance.detail.title")}
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-emerald-700 dark:hover:bg-emerald-900/20 dark:hover:text-emerald-400"
                         >
-                          <Eye className="h-4 w-4" aria-hidden />
+                          <Eye className="h-3.5 w-3.5" aria-hidden />
+                          {t("common.view", { defaultValue: "View" })}
                         </button>
                       </td>
                     </tr>
@@ -517,6 +675,47 @@ export const MaintenancePage: React.FC = () => {
                 })}
               </tbody>
             </table>
+          </div>
+        )}
+
+        {filtered.length > 0 && (
+          <div className="flex items-center justify-end gap-2 border-t border-slate-100 p-3 dark:border-slate-700">
+            <button
+              type="button"
+              onClick={goPrev}
+              disabled={safePage <= 1}
+              aria-label={t("common.previous", { defaultValue: "Previous" })}
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+
+            {Array.from({ length: totalPages }, (_, index) => index + 1).map(
+              (number) => (
+                <button
+                  key={number}
+                  type="button"
+                  onClick={() => setPage(number)}
+                  className={`flex h-8 min-w-8 cursor-pointer items-center justify-center rounded-lg border-none px-2 text-xs font-semibold transition ${
+                    number === safePage
+                      ? "bg-emerald-700 text-white shadow-sm"
+                      : "bg-white text-slate-600 hover:bg-slate-50 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                  }`}
+                >
+                  {number}
+                </button>
+              ),
+            )}
+
+            <button
+              type="button"
+              onClick={goNext}
+              disabled={safePage >= totalPages}
+              aria-label={t("common.next", { defaultValue: "Next" })}
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
           </div>
         )}
       </div>
@@ -584,26 +783,131 @@ export const MaintenancePage: React.FC = () => {
                     onSubmit={handleSubmit}
                     className="space-y-5"
                   >
-                    <div>
+                    {/* Custom Bin dropdown */}
+                    <div ref={binDropdownRef} className="relative">
                       <label className="mb-2 block text-xs font-semibold text-slate-600 dark:text-slate-300">
                         {t("maintenance.form.bin")}
                       </label>
-                      <select
-                        value={form.binId}
-                        onChange={(e) =>
-                          setForm({ ...form, binId: e.target.value })
-                        }
-                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-sm outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
+
+                      <button
+                        type="button"
+                        onClick={() => setBinDropdownOpen((v) => !v)}
+                        aria-haspopup="listbox"
+                        aria-expanded={binDropdownOpen}
+                        className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-left text-sm outline-none transition hover:border-slate-300 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
                       >
-                        <option value="">
-                          {t("maintenance.form.selectBin")}
-                        </option>
-                        {bins.map((b) => (
-                          <option key={b.id} value={b.id}>
-                            {b.name} — {b.location}
-                          </option>
-                        ))}
-                      </select>
+                        <span className="flex min-w-0 flex-1 flex-col">
+                          {selectedBin ? (
+                            <>
+                              <span className="truncate font-semibold text-slate-800 dark:text-slate-100">
+                                {selectedBin.name}
+                              </span>
+                              <span className="truncate text-xs text-slate-500 dark:text-slate-400">
+                                {selectedBin.location}
+                              </span>
+                            </>
+                          ) : (
+                            <span className="text-slate-400">
+                              {t("maintenance.form.selectBin")}
+                            </span>
+                          )}
+                        </span>
+                        <ChevronDown
+                          className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${
+                            binDropdownOpen ? "rotate-180" : ""
+                          }`}
+                        />
+                      </button>
+
+                      {binDropdownOpen && (
+                        <div className="absolute left-0 right-0 top-full z-50 mt-1 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl dark:border-slate-600 dark:bg-[#1E293B]">
+                          <div className="border-b border-slate-100 p-2 dark:border-slate-700">
+                            <div className="relative">
+                              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                              <input
+                                ref={binSearchRef}
+                                type="text"
+                                value={binSearch}
+                                onChange={(e) => {
+                                  setBinSearch(e.target.value);
+                                  setBinActiveIndex(-1);
+                                }}
+                                onKeyDown={onBinDropdownKeyDown}
+                                placeholder={t("common.search", {
+                                  defaultValue: "Search…",
+                                })}
+                                className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-8 pr-3 text-xs text-slate-700 outline-none transition focus:border-emerald-500 focus:bg-white dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
+                              />
+                            </div>
+                          </div>
+                          <div className="max-h-56 overflow-y-auto p-1.5">
+                            {filteredBins.length === 0 ? (
+                              <p className="m-0 px-3 py-4 text-center text-xs text-slate-500">
+                                {t("common.noResults", {
+                                  defaultValue: "No results",
+                                  query: binSearch,
+                                })}
+                              </p>
+                            ) : (
+                              filteredBins.map((b, i) => {
+                                const isActive = binActiveIndex === i;
+                                const isSelected = form.binId === b.id;
+                                return (
+                                  <button
+                                    key={b.id}
+                                    type="button"
+                                    onClick={() => pickBin(b)}
+                                    onMouseEnter={() => setBinActiveIndex(i)}
+                                    className={`flex w-full cursor-pointer flex-col items-start rounded-lg border-none px-3 py-2 text-left transition ${
+                                      isActive
+                                        ? "bg-emerald-50 dark:bg-emerald-900/30"
+                                        : isSelected
+                                          ? "bg-slate-50 dark:bg-slate-800"
+                                          : "bg-transparent hover:bg-slate-50 dark:hover:bg-slate-800"
+                                    }`}
+                                  >
+                                    <span className="truncate text-xs font-semibold text-slate-800 dark:text-slate-100">
+                                      {b.name}
+                                    </span>
+                                    <span className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                                      {b.location}
+                                    </span>
+                                  </button>
+                                );
+                              })
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Selected bin status strip */}
+                      {selectedBin && (
+                        <div className="mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2 text-[11px] dark:border-slate-700 dark:bg-slate-800/40">
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${binStatusBadge(selectedBin.status).className}`}
+                          >
+                            {binStatusBadge(selectedBin.status).label}
+                          </span>
+                          {selectedBin.fill != null && (
+                            <span className="flex items-center gap-1 font-semibold text-slate-600 dark:text-slate-300">
+                              <Gauge className="h-3 w-3" />
+                              {selectedBin.fill}%
+                            </span>
+                          )}
+                          {selectedBin.battery != null && (
+                            <span className="flex items-center gap-1 font-semibold text-slate-600 dark:text-slate-300">
+                              <Battery className="h-3 w-3" />
+                              {selectedBin.battery}%
+                            </span>
+                          )}
+                        </div>
+                      )}
+
+                      {!form.binId && (
+                        <p className="m-0 mt-1.5 text-[11px] text-amber-600 dark:text-amber-400">
+                          {t("maintenance.form.binRequired")}
+                        </p>
+                      )}
                     </div>
 
                     <div>
@@ -667,9 +971,11 @@ export const MaintenancePage: React.FC = () => {
                   <button
                     type="submit"
                     form="maintenance-report-form"
-                    disabled={submitting || submittedSuccessfully}
+                    disabled={
+                      submitting || submittedSuccessfully || !form.binId
+                    }
                     className={`cursor-pointer rounded-xl border-none px-5 py-2.5 text-xs font-semibold text-white transition active:scale-[0.98] ${
-                      submitting || submittedSuccessfully
+                      submitting || submittedSuccessfully || !form.binId
                         ? "bg-emerald-400 opacity-70"
                         : "bg-emerald-700 hover:bg-emerald-800"
                     }`}
@@ -725,7 +1031,7 @@ export const MaintenancePage: React.FC = () => {
 
               <div className="space-y-6 overflow-y-auto px-6 py-5">
                 <div>
-                  <p className="mb-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  <p className="mb-3 text-center text-[10px] font-bold uppercase tracking-wider text-slate-400">
                     {t("maintenance.detail.progress", {
                       defaultValue: "Progress",
                     })}
@@ -839,11 +1145,23 @@ export const MaintenancePage: React.FC = () => {
                     })}
                   </p>
                   <div className="rounded-xl border border-emerald-100 bg-emerald-50/80 px-4 py-3 dark:border-emerald-900/40 dark:bg-emerald-950/20">
-                    <p className="m-0 text-[10px] font-bold uppercase text-emerald-700/80 dark:text-emerald-400/80">
-                      {t("maintenance.detail.resolveNote", {
-                        defaultValue: "Resolution note",
-                      })}
-                    </p>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="m-0 text-[10px] font-bold uppercase text-emerald-700/80 dark:text-emerald-400/80">
+                        {t("maintenance.detail.resolveNote", {
+                          defaultValue: "Resolution note",
+                        })}
+                      </p>
+                      {/* Only render admin name if your MaintenanceRequest has resolvedBy */}
+                      {(detail as { resolvedBy?: string | null }).resolvedBy ? (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700/80 dark:text-emerald-400/80">
+                          <UserRound className="h-3 w-3" />
+                          {
+                            (detail as { resolvedBy?: string | null })
+                              .resolvedBy
+                          }
+                        </span>
+                      ) : null}
+                    </div>
                     <p className="m-0 mt-1 text-sm text-slate-700 dark:text-slate-300">
                       {detail.resolutionNotes?.trim()
                         ? detail.resolutionNotes

@@ -25,6 +25,22 @@ export const maintenanceService = {
     return res.data.data ?? [];
   },
 
+  /** Prefer server filter by binId; always bound client-side. */
+  getByBin: async (
+    binId: string,
+    limit = 20,
+  ): Promise<MaintenanceRequest[]> => {
+    const res = await apiClient.get<ApiListResponse>("/maintenance-requests", {
+      params: { binId },
+    });
+    if (!res.data.success) {
+      throw new Error(res.data.message || "Failed to load requests");
+    }
+    return (res.data.data ?? [])
+      .filter((r) => r.binId === binId)
+      .slice(0, limit);
+  },
+
   create: async (
     payload: CreateMaintenancePayload,
   ): Promise<MaintenanceRequest> => {

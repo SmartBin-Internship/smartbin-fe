@@ -9,15 +9,14 @@ import {
   Users,
   AlertCircle,
   Clock,
-  DollarSign,
   Loader2,
   X,
-  Receipt,
+  ChevronLeft,
+  ChevronRight,
+  Eye,
 } from "lucide-react";
 import { collectorService } from "../../../services/collector.service";
 import type { CollectionLog } from "../../../types/collection-log";
-// Adjust this path if CollectorsPage.tsx lives at a different depth —
-// should match however Login.tsx / OwnerSidebar.tsx import the same asset.
 import logoImg from "../../../assets/saat.jpg";
 
 const formatDate = (dateString: string, language: string) => {
@@ -31,11 +30,6 @@ const formatDate = (dateString: string, language: string) => {
     minute: "2-digit",
   }).format(date);
 };
-
-// Short, human-readable reference derived from the log id — gives the
-// receipt something to be identified/cited by, which it had none of before.
-const receiptRef = (log: CollectionLog) =>
-  `#COL-${log.id.replace(/-/g, "").slice(0, 8).toUpperCase()}`;
 
 const getStats = (logs: CollectionLog[]) => {
   const totalCollections = logs.length;
@@ -58,7 +52,9 @@ const cardHover = {
   transition: { type: "spring" as const, stiffness: 320, damping: 22 },
 };
 
-function ReceiptRow({
+const PAGE_SIZE = 7;
+
+function DetailRow({
   label,
   value,
   strong,
@@ -85,12 +81,30 @@ function ReceiptRow({
   );
 }
 
+function DetailSection({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="mb-4 last:mb-0">
+      <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+        {label}
+      </p>
+      <div>{children}</div>
+    </div>
+  );
+}
+
 export const CollectorsPage: React.FC = () => {
   const { t, i18n } = useTranslation();
   const [logs, setLogs] = useState<CollectionLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [receipt, setReceipt] = useState<CollectionLog | null>(null);
+  const [detail, setDetail] = useState<CollectionLog | null>(null);
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
     const fetchCollections = async () => {
@@ -125,7 +139,16 @@ export const CollectorsPage: React.FC = () => {
     void fetchCollections();
   }, [t]);
 
+  useEffect(() => {
+    setPage(1);
+  }, [logs.length]);
+
   const stats = getStats(logs);
+  const totalPages = Math.max(1, Math.ceil(logs.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pageLogs = logs.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const goPrev = () => setPage((current) => Math.max(1, current - 1));
+  const goNext = () => setPage((current) => Math.min(totalPages, current + 1));
 
   if (loading) {
     return (
@@ -174,6 +197,9 @@ export const CollectorsPage: React.FC = () => {
             icon: Truck,
             text: "text-emerald-600 dark:text-emerald-400",
             bg: "bg-emerald-100 dark:bg-emerald-900/30",
+            accent: "bg-emerald-500",
+            surface: "from-emerald-50/80 dark:from-emerald-950/35",
+            ring: "hover:border-emerald-300 dark:hover:border-emerald-700",
             display: String(stats.totalCollections),
             large: true,
           },
@@ -184,6 +210,9 @@ export const CollectorsPage: React.FC = () => {
             icon: Users,
             text: "text-blue-600 dark:text-blue-400",
             bg: "bg-blue-100 dark:bg-blue-900/30",
+            accent: "bg-blue-500",
+            surface: "from-blue-50/80 dark:from-blue-950/35",
+            ring: "hover:border-blue-300 dark:hover:border-blue-700",
             display: String(stats.distinctCollectors),
             large: true,
           },
@@ -194,6 +223,9 @@ export const CollectorsPage: React.FC = () => {
             icon: AlertCircle,
             text: "text-amber-600 dark:text-amber-400",
             bg: "bg-amber-100 dark:bg-amber-900/30",
+            accent: "bg-amber-500",
+            surface: "from-amber-50/80 dark:from-amber-950/35",
+            ring: "hover:border-amber-300 dark:hover:border-amber-700",
             display: String(stats.missingCollectorRecords),
             large: true,
           },
@@ -204,6 +236,9 @@ export const CollectorsPage: React.FC = () => {
             icon: Clock,
             text: "text-purple-600 dark:text-purple-400",
             bg: "bg-purple-100 dark:bg-purple-900/30",
+            accent: "bg-purple-500",
+            surface: "from-purple-50/80 dark:from-purple-950/35",
+            ring: "hover:border-purple-300 dark:hover:border-purple-700",
             display: stats.lastCollection
               ? formatDate(stats.lastCollection, i18n.language)
               : "N/A",
@@ -218,24 +253,29 @@ export const CollectorsPage: React.FC = () => {
               animate={{ opacity: 1, y: 0 }}
               {...cardHover}
               transition={{ ...cardHover.transition, delay: i * 0.05 }}
-              className="flex cursor-default items-center justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-[#1E293B]"
+              className={`relative min-h-[116px] cursor-default overflow-hidden rounded-2xl border border-slate-200/90 bg-gradient-to-br ${s.surface} via-white to-white p-3.5 shadow-sm transition-all duration-300 ease-out hover:shadow-lg ${s.ring} dark:border-slate-700 dark:via-[#1E293B] dark:to-[#1E293B]`}
             >
-              <div>
-                <p
-                  className={`text-xs font-semibold uppercase tracking-wider ${s.text}`}
-                >
-                  {s.label}
-                </p>
-                <p
-                  className={`mt-1 font-bold text-slate-900 dark:text-slate-100 ${
-                    s.large ? "text-2xl" : "max-w-[140px] truncate text-sm"
-                  }`}
-                >
-                  {s.display}
-                </p>
-              </div>
-              <div className={`rounded-lg p-2 ${s.bg}`}>
-                <Icon className={`h-5 w-5 ${s.text}`} />
+              <div className={`absolute inset-x-0 top-0 h-1 ${s.accent}`} />
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <p
+                    className={`m-0 truncate text-xs font-bold uppercase tracking-[0.14em] ${s.text}`}
+                  >
+                    {s.label}
+                  </p>
+                  {s.large ? (
+                    <p className="m-0 mt-1.5 text-4xl font-extrabold leading-none tabular-nums tracking-tight text-slate-900 dark:text-slate-50">
+                      {s.display}
+                    </p>
+                  ) : (
+                    <p className="m-0 mt-1.5 text-sm font-bold leading-snug text-slate-900 dark:text-slate-50">
+                      {s.display}
+                    </p>
+                  )}
+                </div>
+                <div className={`shrink-0 rounded-lg p-2 shadow-sm ${s.bg}`}>
+                  <Icon className={`h-3.5 w-3.5 ${s.text}`} />
+                </div>
               </div>
             </motion.div>
           );
@@ -245,7 +285,7 @@ export const CollectorsPage: React.FC = () => {
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-[#1E293B]">
         <div className="flex items-center gap-2 border-b border-slate-200 px-5 py-4 dark:border-slate-700">
           <Calendar className="h-4 w-4 text-slate-500" />
-          <h3 className="m-0 text-sm font-bold text-slate-800 dark:text-slate-100">
+          <h3 className="m-0 text-base font-bold text-slate-800 dark:text-slate-100">
             {t("collectors.historyTitle", {
               defaultValue: "Collection History",
             })}
@@ -253,8 +293,8 @@ export const CollectorsPage: React.FC = () => {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-xs">
-            <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:bg-slate-800/50 dark:text-slate-400">
+          <table className="w-full border-collapse text-left text-sm">
+            <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:bg-slate-800/50 dark:text-slate-400">
               <tr>
                 <th className="px-4 py-3">
                   {t("collectors.table.binName", { defaultValue: "Bin Name" })}
@@ -278,20 +318,17 @@ export const CollectorsPage: React.FC = () => {
                   })}
                 </th>
                 <th className="px-4 py-3">
-                  {t("collectors.table.paid", { defaultValue: "Paid" })}
-                </th>
-                <th className="px-4 py-3">
                   {t("collectors.table.collectedAt", {
                     defaultValue: "Collected At",
                   })}
                 </th>
                 <th className="px-4 py-3 text-center">
-                  {t("collectors.table.receipt", { defaultValue: "Receipt" })}
+                  {t("collectors.table.details", { defaultValue: "Details" })}
                 </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
-              {logs.map((log) => {
+              {pageLogs.map((log) => {
                 const binName = log.bin?.name || log.binId || "—";
                 const location = log.bin?.locationName || null;
                 const district = log.bin?.district || null;
@@ -307,7 +344,7 @@ export const CollectorsPage: React.FC = () => {
                     <td className="px-4 py-3.5">
                       {log.collector ? (
                         <div className="flex items-center gap-2">
-                          <div className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-100 text-[10px] font-bold text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400">
+                          <div className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400">
                             {log.collector.name.charAt(0)}
                           </div>
                           <span className="text-slate-700 dark:text-slate-300">
@@ -315,7 +352,7 @@ export const CollectorsPage: React.FC = () => {
                           </span>
                         </div>
                       ) : (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-600 dark:bg-amber-900/20 dark:text-amber-400">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-600 dark:bg-amber-900/20 dark:text-amber-400">
                           <AlertCircle className="h-3 w-3" />
                           {t("collectors.unassigned", {
                             defaultValue: "Unassigned",
@@ -345,7 +382,7 @@ export const CollectorsPage: React.FC = () => {
                             </div>
                           )}
                           {district && (
-                            <span className="pl-5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
+                            <span className="pl-5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
                               {district}
                             </span>
                           )}
@@ -357,21 +394,9 @@ export const CollectorsPage: React.FC = () => {
                       )}
                     </td>
                     <td className="px-4 py-3.5">
-                      <span className="inline-flex items-center rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700 dark:bg-blue-900/30 dark:text-blue-400">
+                      <span className="inline-flex items-center rounded-md bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700 dark:bg-blue-900/30 dark:text-blue-400">
                         {Number(log.fillLevelBefore)}%
                       </span>
-                    </td>
-                    <td className="px-4 py-3.5">
-                      {log.paidAmount != null && log.paidAmount !== "" ? (
-                        <div className="flex items-center gap-0.5 font-semibold text-emerald-600 dark:text-emerald-400">
-                          <DollarSign className="h-3.5 w-3.5" />
-                          {Number(log.paidAmount).toFixed(2)}
-                        </div>
-                      ) : (
-                        <span className="text-slate-300 dark:text-slate-600">
-                          —
-                        </span>
-                      )}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3.5 text-slate-500 dark:text-slate-400">
                       {formatDate(log.collectedAt, i18n.language)}
@@ -379,13 +404,14 @@ export const CollectorsPage: React.FC = () => {
                     <td className="px-4 py-3.5 text-center">
                       <button
                         type="button"
-                        onClick={() => setReceipt(log)}
-                        title={t("collectors.viewReceipt", {
-                          defaultValue: "View receipt",
+                        onClick={() => setDetail(log)}
+                        title={t("collectors.viewDetails", {
+                          defaultValue: "View details",
                         })}
-                        className="inline-flex cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 dark:border-slate-600 dark:bg-slate-800 dark:hover:border-emerald-700 dark:hover:bg-emerald-950/40 dark:hover:text-emerald-400"
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm font-semibold text-slate-600 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-emerald-700 dark:hover:bg-emerald-950/40 dark:hover:text-emerald-400"
                       >
-                        <Receipt className="h-4 w-4" />
+                        <Eye className="h-3.5 w-3.5" aria-hidden />
+                        {t("common.view", { defaultValue: "View" })}
                       </button>
                     </td>
                   </tr>
@@ -411,24 +437,67 @@ export const CollectorsPage: React.FC = () => {
             </p>
           </div>
         )}
+
+        {logs.length > 0 && (
+          <div className="flex items-center justify-end gap-2 border-t border-slate-100 p-3 dark:border-slate-700">
+            <button
+              type="button"
+              onClick={goPrev}
+              disabled={safePage <= 1}
+              aria-label={t("common.previous", { defaultValue: "Previous" })}
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+
+            {Array.from({ length: totalPages }, (_, index) => index + 1).map(
+              (number) => (
+                <button
+                  key={number}
+                  type="button"
+                  onClick={() => setPage(number)}
+                  className={`flex h-8 min-w-8 cursor-pointer items-center justify-center rounded-lg border-none px-2 text-xs font-semibold transition ${
+                    number === safePage
+                      ? "bg-emerald-700 text-white shadow-sm dark:bg-emerald-600"
+                      : "bg-white text-slate-600 hover:bg-slate-50 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                  }`}
+                >
+                  {number}
+                </button>
+              ),
+            )}
+
+            <button
+              type="button"
+              onClick={goNext}
+              disabled={safePage >= totalPages}
+              aria-label={t("common.next", { defaultValue: "Next" })}
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+        )}
       </div>
 
-      {/* Collection receipt — now a compact centered modal instead of a
-          full-height side drawer, since ~9 short fields don't need that
-          much vertical real estate. */}
+      {/*
+        Intentional: owner portal does not show paidAmount.
+        Payment is out of owner scope (no payment UI / no verified pay method).
+        CollectionLog may still include paidAmount from API; we do not render it.
+      */}
       <AnimatePresence>
-        {receipt && (
+        {detail && (
           <motion.div
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={() => setReceipt(null)}
+            onClick={() => setDetail(null)}
           >
             <motion.div
               role="dialog"
               aria-modal="true"
-              aria-labelledby="collection-receipt-title"
+              aria-labelledby="collection-detail-title"
               className="flex w-full max-w-sm flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-[#0F172A]"
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -436,7 +505,6 @@ export const CollectorsPage: React.FC = () => {
               transition={{ type: "spring", stiffness: 340, damping: 26 }}
               onClick={(e) => e.stopPropagation()}
             >
-              {/* Receipt header */}
               <div className="shrink-0 border-b border-emerald-600/30 bg-emerald-700 px-5 py-4 text-white dark:bg-emerald-800">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
@@ -446,97 +514,96 @@ export const CollectorsPage: React.FC = () => {
                       className="h-7 w-7 shrink-0 rounded-full object-cover ring-1 ring-white/40"
                     />
                     <p
-                      id="collection-receipt-title"
+                      id="collection-detail-title"
                       className="m-0 text-sm font-bold tracking-wide"
                     >
-                      {t("collectors.receiptTitle", {
-                        defaultValue: "Collection Receipt",
+                      {t("collectors.detailTitle", {
+                        defaultValue: "Collection details",
                       })}
                     </p>
                   </div>
                   <button
                     type="button"
-                    onClick={() => setReceipt(null)}
+                    onClick={() => setDetail(null)}
                     className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-none bg-white/15 text-white transition hover:bg-white/25"
                     aria-label={t("common.close", { defaultValue: "Close" })}
                   >
                     <X className="h-4 w-4" />
                   </button>
                 </div>
-                <p className="m-0 mt-1 text-[11px] text-emerald-100">
-                  {receiptRef(receipt)} ·{" "}
-                  {formatDate(receipt.collectedAt, i18n.language)}
-                </p>
               </div>
 
               <div className="max-h-[70vh] flex-1 overflow-y-auto px-5 py-4">
-                <ReceiptRow
-                  label={t("collectors.table.binName", {
-                    defaultValue: "Bin",
-                  })}
-                  value={receipt.bin?.name || receipt.binId}
-                  strong
-                />
-                <ReceiptRow
-                  label={t("collectors.table.binLocation", {
-                    defaultValue: "Location",
-                  })}
-                  value={
-                    receipt.bin?.locationName || receipt.bin?.district || "—"
-                  }
-                />
-                {receipt.bin?.district && receipt.bin?.locationName && (
-                  <ReceiptRow
-                    label={t("common.district", { defaultValue: "District" })}
-                    value={receipt.bin.district}
+                <DetailSection
+                  label={t("collectors.section.bin", { defaultValue: "Bin" })}
+                >
+                  <DetailRow
+                    label={t("collectors.table.binName", {
+                      defaultValue: "Name",
+                    })}
+                    value={detail.bin?.name || detail.binId}
+                    strong
                   />
-                )}
-                <ReceiptRow
-                  label={t("collectors.table.collector", {
+                  <DetailRow
+                    label={t("collectors.table.binLocation", {
+                      defaultValue: "Location",
+                    })}
+                    value={detail.bin?.locationName || "—"}
+                  />
+                  {detail.bin?.district && (
+                    <DetailRow
+                      label={t("common.district", {
+                        defaultValue: "District",
+                      })}
+                      value={detail.bin.district}
+                    />
+                  )}
+                </DetailSection>
+
+                <DetailSection
+                  label={t("collectors.section.collector", {
                     defaultValue: "Collector",
                   })}
-                  value={receipt.collector?.name || "—"}
-                  strong
-                />
-                <ReceiptRow
-                  label={t("collectors.table.phone", {
-                    defaultValue: "Phone",
-                  })}
-                  value={receipt.collector?.phone || "—"}
-                />
-                <ReceiptRow
-                  label={t("collectors.table.fillBefore", {
-                    defaultValue: "Fill before",
-                  })}
-                  value={`${Number(receipt.fillLevelBefore)}%`}
-                />
-                <ReceiptRow
-                  label={t("collectors.table.collectedAt", {
-                    defaultValue: "Collected at",
-                  })}
-                  value={formatDate(receipt.collectedAt, i18n.language)}
-                />
+                >
+                  <DetailRow
+                    label={t("collectors.row.name", { defaultValue: "Name" })}
+                    value={detail.collector?.name || "—"}
+                    strong
+                  />
+                  <DetailRow
+                    label={t("collectors.table.phone", {
+                      defaultValue: "Phone",
+                    })}
+                    value={detail.collector?.phone || "—"}
+                  />
+                </DetailSection>
 
-                {/* Emphasized total — separated with a heavier dashed rule
-                    instead of blending into the rest of the row list. */}
-                <div className="mt-2 flex items-baseline justify-between border-t-2 border-dashed border-slate-300 pt-3 dark:border-slate-600">
-                  <span className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                    {t("collectors.table.paid", { defaultValue: "Total Paid" })}
-                  </span>
-                  <span className="text-2xl font-extrabold text-emerald-700 dark:text-emerald-400">
-                    {receipt.paidAmount != null && receipt.paidAmount !== ""
-                      ? `$${Number(receipt.paidAmount).toFixed(2)}`
-                      : "—"}
-                  </span>
-                </div>
+                <DetailSection
+                  label={t("collectors.section.collection", {
+                    defaultValue: "Collection",
+                  })}
+                >
+                  <DetailRow
+                    label={t("collectors.row.fillBefore", {
+                      defaultValue: "Fill before",
+                    })}
+                    value={`${Number(detail.fillLevelBefore)}%`}
+                  />
+                  <DetailRow
+                    label={t("collectors.row.collectedAt", {
+                      defaultValue: "Collected at",
+                    })}
+                    value={formatDate(detail.collectedAt, i18n.language)}
+                  />
+                </DetailSection>
 
-                {receipt.notes?.trim() && (
-                  <div className="mt-3 rounded-xl bg-slate-50 p-3 dark:bg-slate-800/80">
+                {detail.notes?.trim() && (
+                  <div className="mt-1 rounded-xl bg-slate-50 p-3 dark:bg-slate-800/80">
                     <p className="m-0 text-[10px] font-bold uppercase tracking-wide text-slate-400">
                       {t("collectors.table.notes", { defaultValue: "Notes" })}
                     </p>
                     <p className="m-0 mt-1 whitespace-pre-wrap text-sm leading-relaxed text-slate-700 dark:text-slate-200">
-                      {receipt.notes}
+                      {detail.notes}
                     </p>
                   </div>
                 )}
@@ -545,7 +612,7 @@ export const CollectorsPage: React.FC = () => {
               <div className="shrink-0 border-t border-slate-100 px-5 py-3 dark:border-slate-700">
                 <button
                   type="button"
-                  onClick={() => setReceipt(null)}
+                  onClick={() => setDetail(null)}
                   className="w-full cursor-pointer rounded-xl border-none bg-emerald-700 py-2.5 text-xs font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-600"
                 >
                   {t("common.close", { defaultValue: "Close" })}
