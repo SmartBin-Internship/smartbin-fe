@@ -1,5 +1,13 @@
 import React, { useState, useEffect } from "react";
-import { Mail, Lock, Eye, EyeOff } from "lucide-react";
+import {
+  ArrowRight,
+  Eye,
+  EyeOff,
+  Leaf,
+  Lock,
+  Mail,
+  ShieldCheck,
+} from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { authService } from "../../services/auth.service";
@@ -55,60 +63,66 @@ export const Login: React.FC = () => {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-100 p-4 transition-colors dark:bg-[#0B1220] sm:p-6 lg:p-8">
-      <div className="flex w-full max-w-6xl overflow-hidden rounded-3xl bg-white shadow-xl ring-1 ring-slate-200/60 transition-colors dark:bg-[#111827] dark:ring-slate-700/80">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#eef5f0] p-4 transition-colors dark:bg-[#071511] sm:p-6 lg:p-10">
+      <div className="pointer-events-none absolute -left-24 top-[-12rem] h-[30rem] w-[30rem] rounded-full bg-emerald-200/40 blur-3xl dark:bg-emerald-950/30" />
+      <div className="pointer-events-none absolute -bottom-48 -right-32 h-[34rem] w-[34rem] rounded-full bg-lime-200/30 blur-3xl dark:bg-lime-950/20" />
+
+      <div className="relative flex min-h-[680px] w-full max-w-6xl overflow-hidden rounded-[2rem] bg-white shadow-[0_24px_80px_-24px_rgba(15,61,42,0.35)] ring-1 ring-emerald-950/10 transition-colors dark:bg-[#10221b] dark:ring-emerald-100/10 lg:min-h-[720px]">
         {/* Left hero — always dark/brand, does NOT change with light/dark mode */}
-        <div className="relative hidden w-[46%] overflow-hidden bg-gradient-to-br from-emerald-950 via-emerald-900 to-slate-950 lg:block">
+        <div className="relative hidden w-[48%] overflow-hidden bg-[#123d2e] lg:block">
           <img
             src={heroImg}
             alt="Smart Bin"
-            className="absolute inset-0 h-full w-full object-cover object-center opacity-20"
+            className="absolute inset-0 h-full w-full object-cover object-center opacity-35 mix-blend-screen"
           />
-          {/* Vignette gradient instead of a flat color wash — gives depth instead of a bright green tint */}
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-emerald-950/60 to-emerald-900/30" />
+          <div className="absolute inset-0 bg-[linear-gradient(145deg,rgba(6,32,23,0.9),rgba(18,61,46,0.4)_48%,rgba(3,20,16,0.96))]" />
 
-          <div className="relative z-10 flex h-full flex-col justify-between p-10 text-white xl:p-12">
+          <div className="relative z-10 flex h-full flex-col justify-between p-8 text-white sm:p-10 xl:p-12">
             <div>
-              <span className="inline-block rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-medium uppercase tracking-wide text-emerald-100 backdrop-blur-sm">
-                {t("login.badge", "Smart Waste Management")}
-              </span>
+              <div className="flex items-center gap-2 text-sm font-semibold tracking-wide text-emerald-100">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-lime-300 text-emerald-950">
+                  <Leaf size={16} strokeWidth={2.5} />
+                </span>
+                SmartBin
+              </div>
 
-              <h1 className="m-0 mt-5 text-4xl font-bold leading-tight xl:text-5xl">
+              <p className="m-0 mt-20 text-xs font-semibold uppercase tracking-[0.24em] text-lime-300/90">
+                {t("login.badge", "Smart Waste Management")}
+              </p>
+              <h1 className="!text-white m-0 mt-5 max-w-md text-4xl font-bold leading-[1.08] tracking-tight xl:text-6xl">
                 {t("login.joinUs")}
                 <br />
-                {t("login.today")}
+                <span className="text-lime-300">{t("login.today")}</span>
               </h1>
-              <p className="m-0 mt-4 max-w-sm text-base text-emerald-100/90 xl:text-lg">
+              <p className="m-0 mt-6 max-w-sm text-base leading-7 text-emerald-100/85 xl:text-lg">
                 {t("login.tagline")}
               </p>
             </div>
-            <p className="m-0 text-sm text-emerald-200/70">
-              © 2026 SmartBin • SAAT R&D CENTER
-            </p>
+            <div className="flex items-center justify-between gap-4 border-t border-white/15 pt-5 text-xs text-emerald-100/70">
+              <span>© 2026 SAAT R&D CENTER</span>
+              <span className="flex items-center gap-1.5 text-lime-200/90">
+                <ShieldCheck size={15} /> Built for cleaner cities
+              </span>
+            </div>
           </div>
         </div>
 
         {/* Right form */}
-        <div className="relative flex w-full flex-col justify-center px-8 py-12 sm:px-12 lg:w-[54%] lg:px-14 xl:px-16">
-          <div className="absolute right-6 top-6 sm:right-10">
+        <div className="relative flex w-full flex-col justify-center px-6 py-10 sm:px-12 lg:w-[52%] lg:px-16 xl:px-20">
+          <div className="absolute right-6 top-6 sm:right-10 sm:top-8">
             <LanguageSwitcher />
           </div>
 
           <div className="mx-auto w-full max-w-md">
-            <div className="mb-8 flex justify-center">
-              {/* Fixed: saat.jpg has a baked-in white background. rounded-2xl
-                  + object-contain let that white square show plainly on
-                  dark mode's dark card background. rounded-full +
-                  object-cover crops out the square corners; the ring gives
-                  it a deliberate edge instead of looking like a mistake. */}
+            <div className="mb-7 flex justify-center">
               <img
                 src={logoImg}
                 alt="SAAT"
-                className="h-16 w-16 rounded-full object-cover shadow-sm ring-1 ring-slate-200 dark:ring-slate-600"
+                className="h-20 w-20 rounded-full object-cover shadow-md ring-4 ring-emerald-50 dark:ring-emerald-900/40"
               />
             </div>
 
-            <h2 className="m-0 text-center text-3xl font-bold text-slate-900 dark:text-slate-50">
+            <h2 className="m-0 text-center text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
               {t("login.welcomeBack")}
             </h2>
             <p className="m-0 mt-2 text-center text-sm text-slate-500 dark:text-slate-400">
@@ -121,7 +135,7 @@ export const Login: React.FC = () => {
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+            <form onSubmit={handleSubmit} className="mt-9 space-y-5">
               <div>
                 <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
                   {t("login.email")}
@@ -135,7 +149,7 @@ export const Login: React.FC = () => {
                     onChange={(e) => setEmail(e.target.value)}
                     disabled={loading}
                     autoComplete="username"
-                    className="w-full rounded-xl border border-slate-200 bg-white py-3.5 pl-11 pr-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 disabled:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-emerald-500 dark:disabled:bg-slate-800/60"
+                    className="w-full rounded-2xl border border-slate-200 bg-slate-50/70 py-3.5 pl-11 pr-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:ring-4 focus:ring-emerald-600/10 disabled:bg-slate-50 dark:border-slate-600 dark:bg-slate-800/70 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-emerald-500 dark:focus:bg-slate-800 dark:disabled:bg-slate-800/60"
                     required
                   />
                 </div>
@@ -154,7 +168,7 @@ export const Login: React.FC = () => {
                     onChange={(e) => setPassword(e.target.value)}
                     disabled={loading}
                     autoComplete="current-password"
-                    className="w-full rounded-xl border border-slate-200 bg-white py-3.5 pl-11 pr-11 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 disabled:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-emerald-500 dark:disabled:bg-slate-800/60"
+                    className="w-full rounded-2xl border border-slate-200 bg-slate-50/70 py-3.5 pl-11 pr-11 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:ring-4 focus:ring-emerald-600/10 disabled:bg-slate-50 dark:border-slate-600 dark:bg-slate-800/70 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-emerald-500 dark:focus:bg-slate-800 dark:disabled:bg-slate-800/60"
                     required
                   />
                   <button
@@ -188,9 +202,15 @@ export const Login: React.FC = () => {
               <button
                 type="submit"
                 disabled={loading}
-                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border-none bg-emerald-800 py-3.5 text-sm font-semibold text-white transition hover:bg-emerald-900 disabled:opacity-70 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                className="group flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border-none bg-emerald-800 py-3.5 text-sm font-semibold text-white shadow-lg shadow-emerald-900/15 transition hover:bg-emerald-900 hover:shadow-xl hover:shadow-emerald-900/20 disabled:opacity-70 dark:bg-emerald-600 dark:hover:bg-emerald-500"
               >
                 {loading ? t("login.signingIn") : t("login.signIn")}
+                {!loading && (
+                  <ArrowRight
+                    size={17}
+                    className="transition-transform group-hover:translate-x-1"
+                  />
+                )}
               </button>
             </form>
           </div>

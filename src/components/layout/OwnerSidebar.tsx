@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   LayoutDashboard,
   Trash2,
@@ -6,6 +6,8 @@ import {
   Bell,
   Settings,
   LogOut,
+  UserRound,
+  ChevronDown,
   X,
   Users,
   Wrench,
@@ -14,6 +16,7 @@ import { NavLink, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { motion, AnimatePresence } from "framer-motion";
 import { authService } from "../../services/auth.service";
+import { useUser } from "../../contexts/UserContext";
 import logoImg from "../../assets/saat.jpg";
 
 interface OwnerSidebarProps {
@@ -31,12 +34,38 @@ const navItems = [
   { key: "settings", icon: Settings, path: "/owner/settings" },
 ] as const;
 
+function resolveAvatarUrl(avatar: string | null | undefined): string | null {
+  if (!avatar?.trim()) return null;
+  let value = avatar.trim();
+
+  if (
+    value.startsWith("http://") ||
+    value.startsWith("https://") ||
+    value.startsWith("blob:")
+  ) {
+    return value;
+  }
+
+  // Fix rare bad paths like "g/uploads/..."
+  value = value.replace(/^g\/uploads\//i, "/uploads/");
+  if (!value.startsWith("/")) value = `/${value}`;
+
+  const apiBase = (import.meta.env.VITE_API_URL || "http://localhost:3000")
+    .replace(/\/$/, "")
+    .replace(/\/api$/i, "");
+
+  return `${apiBase}${value}`;
+}
+
 export const OwnerSidebar: React.FC<OwnerSidebarProps> = ({
   sidebarOpen,
   setSidebarOpen,
 }) => {
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const { user } = useUser();
+  const avatarSrc = resolveAvatarUrl(user?.avatar_url);
+  const [profileOpen, setProfileOpen] = useState(false);
 
   const handleLogout = () => {
     authService.logout();
@@ -66,12 +95,6 @@ export const OwnerSidebar: React.FC<OwnerSidebarProps> = ({
         <div>
           <div className="mb-8 flex items-center justify-between px-2 pt-1">
             <div className="flex items-center gap-3.5">
-              {/* Stopgap fix: rounded-full + object-cover crops out the JPG's
-                  baked-in white square corners, which showed up against the
-                  dark sidebar background. This only hides the corners — if
-                  there's visible white padding *inside* the circle around the
-                  icon itself, the real fix is swapping in a transparent-
-                  background PNG/SVG version of the logo asset. */}
               <img
                 src={logoImg}
                 alt="SAAT"
@@ -119,14 +142,66 @@ export const OwnerSidebar: React.FC<OwnerSidebarProps> = ({
           </nav>
         </div>
 
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="flex cursor-pointer items-center gap-3.5 rounded-xl border-none bg-transparent px-4 py-3 text-sm font-semibold text-rose-600 transition hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-900/20"
-        >
-          <LogOut className="h-5 w-5" />
-          {t("nav.logout")}
-        </button>
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setProfileOpen((open) => !open)}
+            aria-expanded={profileOpen}
+            className="flex w-full cursor-pointer items-center gap-3 rounded-xl border-none bg-transparent px-3 py-2.5 text-left transition hover:bg-slate-100 dark:hover:bg-slate-700/70"
+            title="Profile actions"
+          >
+            {avatarSrc ? (
+              <img
+                key={avatarSrc}
+                src={avatarSrc}
+                alt=""
+                className="h-12 w-12 shrink-0 rounded-full border border-slate-200 object-cover dark:border-slate-600"
+              />
+            ) : (
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-slate-200 text-lg font-extrabold uppercase text-slate-700 dark:bg-slate-700 dark:text-slate-200">
+                {(user?.name || "User").trim().charAt(0)}
+              </div>
+            )}
+            <div className="min-w-0 text-left">
+              <p className="m-0 truncate text-sm font-bold text-slate-900 dark:text-slate-100">
+                {user?.name || "User"}
+              </p>
+              <p className="m-0 truncate text-xs font-medium capitalize text-slate-500 dark:text-slate-400">
+                {user?.role || "Role"}
+              </p>
+            </div>
+            <ChevronDown
+              className={`ml-auto h-4 w-4 shrink-0 text-slate-400 transition-transform ${
+                profileOpen ? "rotate-180" : ""
+              }`}
+            />
+          </button>
+
+          {profileOpen && (
+            <div className="absolute bottom-full left-0 right-0 mb-2 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg dark:border-slate-700 dark:bg-[#1E293B]">
+              <button
+                type="button"
+                onClick={() => {
+                  setProfileOpen(false);
+                  setSidebarOpen(false);
+                  navigate("/owner/settings");
+                }}
+                className="flex w-full cursor-pointer items-center gap-3 rounded-lg border-none bg-transparent px-3 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700"
+              >
+                <UserRound className="h-5 w-5" />
+                View profile
+              </button>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="flex w-full cursor-pointer items-center gap-3 rounded-lg border-none bg-transparent px-3 py-2.5 text-sm font-semibold text-rose-600 transition hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-900/20"
+              >
+                <LogOut className="h-5 w-5" />
+                {t("nav.logout")}
+              </button>
+            </div>
+          )}
+        </div>
       </aside>
     </>
   );

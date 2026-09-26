@@ -73,6 +73,8 @@
     "signingIn": "Signing In..."
   },
   "map": {
+    "title": "SmartBin Map",
+    "subtitle": "Live status of your bins across the network",
     "filters": "Filters",
     "reset": "Reset",
     "highPriority": "High Priority",
@@ -87,10 +89,12 @@
     "subtitle": "Manage your personal profile and preferences",
     "profileTitle": "Personal Profile",
     "profileSubtitle": "Manage your identity and account information",
+    "activeAccount": "Active",
     "saveChanges": "Save Changes",
     "saving": "Saving...",
-    "clickCameraUrl": "Click camera to set a photo URL",
+    "useImageUrl": "URL",
     "useThisUrl": "Use this URL",
+    "avatarHelp": "Click the camera to upload an image or use a URL",
     "fullName": "Full Name",
     "role": "Role",
     "emailAddress": "Email Address",

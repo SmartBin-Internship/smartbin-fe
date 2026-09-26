@@ -73,6 +73,8 @@
     "signingIn": "登录中..."
   },
   "map": {
+    "title": "SmartBin 地图",
+    "subtitle": "实时查看网络中垃圾桶的状态",
     "filters": "筛选",
     "reset": "重置",
     "highPriority": "高优先级",
@@ -87,10 +89,12 @@
     "subtitle": "管理您的个人资料和偏好设置",
     "profileTitle": "个人资料",
     "profileSubtitle": "管理您的身份和账户信息",
+    "activeAccount": "活跃",
     "saveChanges": "保存更改",
     "saving": "保存中...",
-    "clickCameraUrl": "点击相机设置头像图片 URL",
+    "useImageUrl": "URL",
     "useThisUrl": "使用此 URL",
+    "avatarHelp": "点击相机上传图片或使用 URL",
     "fullName": "全名",
     "role": "角色",
     "emailAddress": "邮箱地址",

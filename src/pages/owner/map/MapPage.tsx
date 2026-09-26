@@ -1,8 +1,9 @@
-import React, { useEffect, useState, useCallback, useRef } from "react";
+import React, { useEffect, useState } from "react";
 import {
   MapContainer,
   TileLayer,
   Marker,
+  Polyline,
   Tooltip,
   ZoomControl,
   useMap,
@@ -11,35 +12,21 @@ import L from "leaflet";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
-import { RotateCcw, Loader2 } from "lucide-react";
-import { binService } from "../../../services/bin.service";
+import { Loader2 } from "lucide-react";
 import type { BinCard, BinStatusType } from "../../../types/bin";
 import "leaflet/dist/leaflet.css";
-
-const createIcon = (color: string, pulse = false) =>
-  L.divIcon({
-    className: "",
-    html: `
-      <div style="position:relative;width:28px;height:28px;">
-        ${
-          pulse
-            ? `<span style="position:absolute;inset:0;border-radius:50%;background:${color};opacity:0.5;animation:bin-pulse 0.9s ease-out infinite;"></span>`
-            : ""
-        }
-        <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:${color};width:20px;height:20px;border-radius:50%;border:3px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.45);"></div>
-      </div>
-    `,
-    iconSize: [28, 28],
-    iconAnchor: [14, 14],
-    popupAnchor: [0, -14],
-  });
-
-const icons = {
-  available: createIcon("#059669"),
-  warning: createIcon("#d97706"),
-  full: createIcon("#dc2626", true),
-  offline: createIcon("#64748b"),
-};
+import { useMapBins } from "./hooks/useMapBins";
+import {
+  createEndIcon,
+  createStartIcon,
+  createStopIcon,
+  icons,
+} from "./utils/mapIcons";
+import { estimateRouteMinutes, totalRouteKm } from "./utils/routeStats";
+import { FiltersPanel } from "./components/FiltersPanel";
+import { HighPriorityList } from "./components/HighPriorityList";
+import { MapLegend } from "./components/MapLegend";
+import { RouteStatsChip } from "./components/RouteStatsChip";
 
 /** Fit map only when enabled (initial load / filter change) — not on live data refresh */
 function FitBounds({ bins, enabled }: { bins: BinCard[]; enabled: boolean }) {
@@ -66,109 +53,52 @@ export const MapPage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<"all" | BinStatusType>(
     "all",
   );
-  const [bins, setBins] = useState<BinCard[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const requestIdRef = useRef(0);
-  const debounceTimerRef = useRef<number | null>(null);
-  const inFlightRef = useRef(false);
-  const pendingRefreshRef = useRef(false);
-  // true only for first successful load and when user changes filter
-  const [shouldFitBounds, setShouldFitBounds] = useState(true);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [showRoute, setShowRoute] = useState(false);
 
-  const load = useCallback(
-    async (silent = false) => {
-      if (silent && inFlightRef.current) {
-        pendingRefreshRef.current = true;
-        return;
-      }
+  const { bins, loading, error, shouldFitBounds, setShouldFitBounds, load } =
+    useMapBins();
 
-      const requestId = ++requestIdRef.current;
-      inFlightRef.current = true;
-      if (silent) pendingRefreshRef.current = false;
-
-      try {
-        if (!silent) {
-          setLoading(true);
-          setError("");
-        }
-        const data = await binService.getCards();
-        if (requestId !== requestIdRef.current) return;
-        setBins(data.filter((b) => b.latitude != null && b.longitude != null));
-        setError("");
-        setLoading(false);
-        // First non-silent load: allow FitBounds once, then lock viewport
-        if (!silent) {
-          setShouldFitBounds(true);
-        }
-      } catch (err: unknown) {
-        if (requestId !== requestIdRef.current) return;
-        if (!silent) {
-          setBins([]);
-          setError(err instanceof Error ? err.message : t("map.failedLoadMap"));
-        }
-        setLoading(false);
-      } finally {
-        inFlightRef.current = false;
-        if (pendingRefreshRef.current) {
-          pendingRefreshRef.current = false;
-          void load(true);
-        }
-      }
-    },
-    [t],
-  );
-
-  useEffect(() => {
-    void load(false);
-  }, [load]);
-
-  // After FitBounds runs once for initial data, stop auto-fitting on later bin array updates
-  useEffect(() => {
-    if (!shouldFitBounds || bins.length === 0) return;
-    const id = window.setTimeout(() => setShouldFitBounds(false), 0);
-    return () => window.clearTimeout(id);
-  }, [shouldFitBounds, bins]);
-
-  useEffect(() => {
-    const onBinUpdated = () => {
-      if (debounceTimerRef.current != null) {
-        window.clearTimeout(debounceTimerRef.current);
-      }
-      debounceTimerRef.current = window.setTimeout(() => {
-        debounceTimerRef.current = null;
-        void load(true); // silent → does not set shouldFitBounds
-      }, 400);
-    };
-
-    window.addEventListener("bin-updated", onBinUpdated);
-    return () => {
-      window.removeEventListener("bin-updated", onBinUpdated);
-      if (debounceTimerRef.current != null) {
-        window.clearTimeout(debounceTimerRef.current);
-        debounceTimerRef.current = null;
-      }
-    };
-  }, [load]);
-
-  const filtered =
-    statusFilter === "all"
-      ? bins
-      : bins.filter((b) => b.status === statusFilter);
-  const highPriority = bins.filter(
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filtered = bins.filter((bin) => {
+    const matchesStatus = statusFilter === "all" || bin.status === statusFilter;
+    const matchesSearch =
+      normalizedQuery.length === 0 ||
+      [bin.name, bin.location, bin.district || ""].some((value) =>
+        value.toLowerCase().includes(normalizedQuery),
+      );
+    return matchesStatus && matchesSearch;
+  });
+  const highPriority = filtered.filter(
     (b) => b.status === "full" || b.status === "warning",
   );
+  const routeBins = highPriority
+    .filter((bin) => bin.latitude != null && bin.longitude != null)
+    .sort((a, b) => (b.fill ?? -1) - (a.fill ?? -1));
+  const routePositions = routeBins.map(
+    (bin) => [bin.latitude!, bin.longitude!] as [number, number],
+  );
+
+  // Route stats (distance + estimated time), computed only when route has ≥ 2 stops
+  const routeKm = routePositions.length > 1 ? totalRouteKm(routePositions) : 0;
+  const routeMinutes =
+    routePositions.length > 1
+      ? estimateRouteMinutes(routeKm, routeBins.length)
+      : 0;
+
   const center: [number, number] =
     bins.length > 0
       ? [bins[0].latitude!, bins[0].longitude!]
       : [11.5564, 104.9282];
 
-  const filterLabel = (s: "all" | BinStatusType) =>
-    s === "all" ? t("common.all") : t(`common.${s}`);
-
   const setFilter = (s: "all" | BinStatusType) => {
     setStatusFilter(s);
     setShouldFitBounds(true); // user changed filter → re-fit once
+  };
+
+  const onSearchChange = (value: string) => {
+    setSearchQuery(value);
+    setShouldFitBounds(true);
   };
 
   return (
@@ -214,6 +144,15 @@ export const MapPage: React.FC = () => {
           </div>
         )}
 
+        {/* Route stats chip — only shown when route is visible with ≥ 2 stops */}
+        {showRoute && routePositions.length > 1 && (
+          <RouteStatsChip
+            stops={routeBins.length}
+            km={routeKm}
+            minutes={routeMinutes}
+          />
+        )}
+
         {loading && bins.length === 0 ? (
           <div className="flex h-full items-center justify-center gap-2 text-slate-500">
             <Loader2 className="h-5 w-5 animate-spin" /> {t("map.loadingMap")}
@@ -232,6 +171,17 @@ export const MapPage: React.FC = () => {
             />
             <ZoomControl position="bottomright" />
             <FitBounds bins={filtered} enabled={shouldFitBounds} />
+            {showRoute && routePositions.length > 1 && (
+              <Polyline
+                positions={routePositions}
+                pathOptions={{
+                  color: "#0f766e",
+                  weight: 4,
+                  opacity: 0.85,
+                  dashArray: "10 8",
+                }}
+              />
+            )}
             {filtered.map((bin) => (
               <Marker
                 key={bin.id}
@@ -261,120 +211,85 @@ export const MapPage: React.FC = () => {
                 </Tooltip>
               </Marker>
             ))}
+
+            {/* Numbered stop markers — only when route is shown */}
+            {showRoute &&
+              routeBins.map((bin, idx) => {
+                const isStart = idx === 0;
+                const isEnd = idx === routeBins.length - 1;
+                const color =
+                  bin.status === "full"
+                    ? "#dc2626"
+                    : bin.status === "warning"
+                      ? "#d97706"
+                      : "#0f766e";
+                const icon = isStart
+                  ? createStartIcon()
+                  : isEnd
+                    ? createEndIcon()
+                    : createStopIcon(idx + 1, color);
+                return (
+                  <Marker
+                    key={`route-stop-${bin.id}`}
+                    position={[bin.latitude!, bin.longitude!]}
+                    icon={icon}
+                    zIndexOffset={1000}
+                    eventHandlers={{
+                      click: () => navigate(`/owner/bins/${bin.id}`),
+                    }}
+                  >
+                    <Tooltip
+                      direction="top"
+                      offset={[0, -16]}
+                      opacity={1}
+                      className="map-bin-tip"
+                    >
+                      <div>
+                        <div className="font-bold text-white">
+                          {isStart
+                            ? `Start · 1 of ${routeBins.length}`
+                            : isEnd
+                              ? `End · ${routeBins.length} of ${routeBins.length}`
+                              : `Stop ${idx + 1} of ${routeBins.length}`}
+                        </div>
+                        <div className="text-slate-300">{bin.name}</div>
+                        <div className="text-slate-300">{bin.location}</div>
+                        <div className="mt-0.5 font-semibold capitalize text-slate-100">
+                          {t(`common.${bin.status}`)}
+                          {bin.fill !== null ? ` · ${bin.fill}%` : ""}
+                        </div>
+                      </div>
+                    </Tooltip>
+                  </Marker>
+                );
+              })}
           </MapContainer>
         )}
 
-        <div className="absolute bottom-3 left-3 z-[500] flex max-w-[calc(100%-1.5rem)] flex-wrap gap-2 rounded-xl bg-white/95 px-3 py-2 text-[11px] shadow-md dark:bg-[#1E293B]/95">
-          <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-emerald-600" />
-            {t("common.available")}
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-amber-600" />
-            {t("common.warning")}
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-rose-600" />
-            {t("common.full")}
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-slate-500" />
-            {t("common.offline")}
-          </span>
-        </div>
+        <MapLegend />
       </div>
 
       <div className="flex w-full flex-col gap-3 lg:h-full lg:w-80 lg:shrink-0">
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-[#1E293B]">
-          <div className="mb-3 flex items-center justify-between">
-            <h3 className="m-0 text-sm font-bold text-slate-800 dark:text-slate-100">
-              {t("map.filters")}
-            </h3>
-            <button
-              type="button"
-              onClick={() => setFilter("all")}
-              className="flex cursor-pointer items-center gap-1 border-none bg-transparent text-xs text-slate-500 transition hover:text-emerald-600"
-            >
-              <RotateCcw className="h-3 w-3" /> {t("map.reset")}
-            </button>
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {(["all", "available", "warning", "full", "offline"] as const).map(
-              (s) => (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => setFilter(s)}
-                  className={`cursor-pointer rounded-full border-none px-2.5 py-1 text-[11px] font-semibold transition active:scale-[0.97] ${
-                    statusFilter === s
-                      ? "bg-emerald-700 text-white shadow-sm"
-                      : "bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300"
-                  }`}
-                >
-                  {filterLabel(s)}
-                </button>
-              ),
-            )}
-          </div>
-        </div>
+        <FiltersPanel
+          searchQuery={searchQuery}
+          onSearchChange={onSearchChange}
+          statusFilter={statusFilter}
+          onFilterChange={setFilter}
+          showRoute={showRoute}
+          onToggleRoute={() => setShowRoute((visible) => !visible)}
+          routeBinsCount={routeBins.length}
+          routePositionsLength={routePositions.length}
+          routeKm={routeKm}
+          routeMinutes={routeMinutes}
+        />
 
-        <div className="max-h-[38vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-[#1E293B] lg:max-h-none lg:flex-1">
-          <div className="mb-3 flex items-center justify-between">
-            <h3 className="m-0 text-sm font-bold text-slate-800 dark:text-slate-100">
-              {t("map.highPriority")}
-            </h3>
-            <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-600 dark:bg-rose-900/40 dark:text-rose-400">
-              {t("map.highPriorityBins", { count: highPriority.length })}
-            </span>
-          </div>
-          {error && bins.length === 0 ? (
-            <p className="m-0 text-xs text-rose-600">{t("map.loadError")}</p>
-          ) : highPriority.length === 0 ? (
-            <p className="m-0 text-xs text-slate-500">
-              {t("map.noHighPriority")}
-            </p>
-          ) : (
-            <div className="space-y-2">
-              {highPriority.map((bin) => (
-                <button
-                  key={bin.id}
-                  type="button"
-                  onClick={() => navigate(`/owner/bins/${bin.id}`)}
-                  className={`w-full cursor-pointer rounded-xl border p-3 text-left shadow-sm transition hover:shadow-md active:scale-[0.99] ${
-                    bin.status === "full"
-                      ? "border-rose-200 bg-rose-50/80 dark:border-rose-800 dark:bg-rose-950/30"
-                      : "border-amber-200 bg-amber-50/80 dark:border-amber-800 dark:bg-amber-950/30"
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="m-0 text-xs font-bold text-slate-800 dark:text-slate-100">
-                      {bin.name}
-                    </p>
-                    <span
-                      className={`text-[10px] font-bold ${
-                        bin.status === "full"
-                          ? "text-rose-600"
-                          : "text-amber-600"
-                      }`}
-                    >
-                      {bin.fill !== null
-                        ? `${bin.fill}%`
-                        : t(`common.${bin.status}`)}
-                    </span>
-                  </div>
-                  <p className="m-0 mt-0.5 text-[11px] text-slate-500">
-                    {bin.location}
-                  </p>
-                  {bin.district ? (
-                    <p className="m-0 mt-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
-                      {bin.district}
-                    </p>
-                  ) : null}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+        <HighPriorityList
+          highPriority={highPriority}
+          routeBins={routeBins}
+          showRoute={showRoute}
+          hasError={!!error}
+          binsEmpty={bins.length === 0}
+        />
       </div>
     </motion.div>
   );

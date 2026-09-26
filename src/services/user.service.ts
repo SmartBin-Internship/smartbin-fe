@@ -1,5 +1,7 @@
 import { apiClient } from "../lib/api";
-import type { User } from "../types/user";
+import type { LoginHistoryItem, User } from "../types/user";
+
+type LoginHistoryResponse = LoginHistoryItem[] | { data?: LoginHistoryItem[] };
 
 interface ProfileResponse {
   success: boolean;
@@ -22,6 +24,19 @@ export const userService = {
     }
 
     return body.data;
+  },
+
+  getLoginHistory: async (limit = 20): Promise<LoginHistoryItem[]> => {
+    const response = await apiClient.get<LoginHistoryResponse>(
+      "/users/me/login-history",
+      { params: { limit } },
+    );
+    const body = response.data;
+
+    if (body && !Array.isArray(body) && body.data !== undefined) {
+      return body.data;
+    }
+    return Array.isArray(body) ? body : [];
   },
 
   updateProfile: async (data: Partial<User>): Promise<User> => {

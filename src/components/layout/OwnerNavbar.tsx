@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import {
   Search,
-  User,
   Bell,
   Menu,
   Sun,
@@ -13,6 +12,13 @@ import {
   Settings,
   Wrench,
   Users,
+  AlertTriangle,
+  AlertCircle,
+  WifiOff,
+  Info,
+  CheckCheck,
+  X,
+  CornerDownLeft,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -78,17 +84,6 @@ function saveDismissedNotifIds(
   } catch {
     // ignore
   }
-}
-
-function resolveAvatarUrl(avatar: string | null | undefined): string | null {
-  if (!avatar) return null;
-  if (avatar.startsWith("http://") || avatar.startsWith("https://")) {
-    return avatar;
-  }
-  const apiBase = (
-    import.meta.env.VITE_API_URL || "http://localhost:3000"
-  ).replace(/\/$/, "");
-  return `${apiBase}${avatar.startsWith("/") ? avatar : `/${avatar}`}`;
 }
 
 const navSearchItems = [
@@ -202,6 +197,92 @@ const getStripClass = (type: string) => {
   }
 };
 
+// Icon per alert type (used in the icon badge)
+function getAlertIcon(type: string) {
+  switch (type) {
+    case "bin_full":
+    case "sensor_fault":
+    case "damage_reported":
+      return AlertTriangle;
+    case "bin_warning":
+    case "battery_low":
+      return AlertCircle;
+    case "bin_offline":
+      return WifiOff;
+    case "bin_collected":
+    case "maintenance_updated":
+    case "maintenance_requested":
+      return Info;
+    default:
+      return Bell;
+  }
+}
+
+// Icon background per type (used for the badge behind the icon)
+function getAlertIconBg(type: string) {
+  switch (type) {
+    case "bin_full":
+    case "sensor_fault":
+    case "damage_reported":
+      return "bg-rose-50 text-rose-600 dark:bg-rose-900/30 dark:text-rose-400";
+    case "bin_warning":
+      return "bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400";
+    case "battery_low":
+      return "bg-orange-50 text-orange-600 dark:bg-orange-900/30 dark:text-orange-400";
+    case "bin_offline":
+      return "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300";
+    case "bin_collected":
+      return "bg-emerald-50 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400";
+    default:
+      return "bg-blue-50 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400";
+  }
+}
+
+// Relative time: "5 days ago", "2 hours ago", etc.
+function formatRelativeTime(iso: string, locale = "en"): string {
+  try {
+    const then = new Date(iso).getTime();
+    if (Number.isNaN(then)) return "";
+    const diffMs = Date.now() - then;
+    const sec = Math.round(diffMs / 1000);
+    const min = Math.round(sec / 60);
+    const hr = Math.round(min / 60);
+    const day = Math.round(hr / 24);
+
+    const rtf = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
+    if (sec < 45) return rtf.format(-sec, "second");
+    if (min < 60) return rtf.format(-min, "minute");
+    if (hr < 24) return rtf.format(-hr, "hour");
+    if (day < 30) return rtf.format(-day, "day");
+    return new Date(iso).toLocaleDateString(locale, {
+      month: "short",
+      day: "numeric",
+    });
+  } catch {
+    return "";
+  }
+}
+
+// Highlight the matched substring in a label (safe — no dangerouslySetInnerHTML)
+function HighlightMatch({ text, query }: { text: string; query: string }) {
+  if (!query) return <>{text}</>;
+  const q = query.trim();
+  if (!q) return <>{text}</>;
+  const lower = text.toLowerCase();
+  const target = q.toLowerCase();
+  const idx = lower.indexOf(target);
+  if (idx === -1) return <>{text}</>;
+  return (
+    <>
+      {text.slice(0, idx)}
+      <mark className="rounded bg-emerald-100 px-0.5 text-emerald-900 dark:bg-emerald-900/50 dark:text-emerald-100">
+        {text.slice(idx, idx + q.length)}
+      </mark>
+      {text.slice(idx + q.length)}
+    </>
+  );
+}
+
 export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
   darkMode,
   toggleDarkMode,
@@ -219,9 +300,12 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
   const [notifAlerts, setNotifAlerts] = useState<Alert[]>([]);
   const [notifOpen, setNotifOpen] = useState(false);
   const [seenTick, setSeenTick] = useState(0);
+  const [notifTab, setNotifTab] = useState<"all" | "unread">("all");
+  const [activeIndex, setActiveIndex] = useState(-1);
 
   const wrapRef = useRef<HTMLDivElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const cachedUnresolvedRef = useRef<Alert[]>([]);
   const seenIdsRef = useRef<Set<string>>(loadSeenAlertIds(user?.id));
   const dismissedNotifRef = useRef<Set<string>>(
@@ -232,18 +316,16 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
     ? `smartbin_recent_searches_${user.id}`
     : "smartbin_recent_searches_guest";
 
-  const avatarSrc = resolveAvatarUrl(user?.avatar_url);
-
   const newAlerts = useMemo(
     () => notifAlerts.filter((a) => !seenIdsRef.current.has(a.id)),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: ref + tick
     [notifAlerts, seenTick],
   );
-  const earlierAlerts = useMemo(
-    () => notifAlerts.filter((a) => seenIdsRef.current.has(a.id)),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: ref + tick
-    [notifAlerts, seenTick],
-  );
+  // const earlierAlerts = useMemo(
+  //   () => notifAlerts.filter((a) => seenIdsRef.current.has(a.id)),
+  //   // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: ref + tick
+  //   [notifAlerts, seenTick],
+  // );
 
   useEffect(() => {
     try {
@@ -353,6 +435,27 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
     return () => document.removeEventListener("mousedown", onClick);
   }, []);
 
+  // "/" hotkey focuses the search input (skip when typing in an input)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "/") return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      e.preventDefault();
+      inputRef.current?.focus();
+      setOpen(true);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   const saveRecent = (term: string) => {
     const value = term.trim();
     if (!value) return;
@@ -367,36 +470,82 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
   };
 
   const q = query.trim().toLowerCase();
-  const matchedNav =
-    q.length === 0
-      ? []
-      : navSearchItems.filter((item) => {
-          const label = t(`nav.${item.key}`).toLowerCase();
-          return (
-            label.includes(q) ||
-            item.keywords.some((k) => k.toLowerCase().includes(q))
-          );
-        });
-  const matchedBins =
-    q.length === 0
-      ? []
-      : bins.filter(
-          (b) =>
-            b.name.toLowerCase().includes(q) ||
-            b.location.toLowerCase().includes(q),
-        );
+  const matchedNav = useMemo(
+    () =>
+      q.length === 0
+        ? []
+        : navSearchItems.filter((item) => {
+            const label = t(`nav.${item.key}`).toLowerCase();
+            return (
+              label.includes(q) ||
+              item.keywords.some((k) => k.toLowerCase().includes(q))
+            );
+          }),
+    [q, t],
+  );
+  const matchedBins = useMemo(
+    () =>
+      q.length === 0
+        ? []
+        : bins.filter(
+            (b) =>
+              b.name.toLowerCase().includes(q) ||
+              b.location.toLowerCase().includes(q),
+          ),
+    [bins, q],
+  );
   const hasResults = matchedNav.length > 0 || matchedBins.length > 0;
+
+  // Flat list of selectable rows for keyboard navigation
+  type SelectableRow =
+    | { kind: "recent"; term: string }
+    | { kind: "nav"; path: string; label: string }
+    | { kind: "bin"; id: string; name: string };
+
+  const selectableRows: SelectableRow[] = useMemo(() => {
+    if (open && q.length === 0 && recent.length > 0) {
+      return recent.map((term) => ({ kind: "recent", term }));
+    }
+    const rows: SelectableRow[] = [];
+    for (const item of matchedNav) {
+      rows.push({ kind: "nav", path: item.path, label: t(`nav.${item.key}`) });
+    }
+    for (const bin of matchedBins.slice(0, 6)) {
+      rows.push({ kind: "bin", id: bin.id, name: bin.name });
+    }
+    return rows;
+  }, [open, q, recent, matchedNav, matchedBins, t]);
 
   const go = (path: string, labelForRecent?: string) => {
     if (labelForRecent) saveRecent(labelForRecent);
     else if (query.trim()) saveRecent(query);
     setQuery("");
     setOpen(false);
+    setActiveIndex(-1);
     navigate(path);
+  };
+
+  const runRow = (row: SelectableRow) => {
+    if (row.kind === "recent") {
+      setQuery(row.term);
+      setOpen(true);
+      setActiveIndex(-1);
+      inputRef.current?.focus();
+      return;
+    }
+    if (row.kind === "nav") {
+      go(row.path, row.label);
+      return;
+    }
+    go(`/owner/bins/${row.id}`, row.name);
   };
 
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (activeIndex >= 0 && activeIndex < selectableRows.length) {
+      runRow(selectableRows[activeIndex]);
+      return;
+    }
     if (matchedBins.length === 1 && matchedNav.length === 0) {
       go(`/owner/bins/${matchedBins[0].id}`, matchedBins[0].name);
       return;
@@ -407,6 +556,32 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
     }
     if (matchedBins.length > 0) {
       go(`/owner/bins?q=${encodeURIComponent(query.trim())}`, query.trim());
+    }
+  };
+
+  const onSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (!open) setOpen(true);
+      setActiveIndex((i) =>
+        selectableRows.length === 0 ? -1 : (i + 1) % selectableRows.length,
+      );
+      return;
+    }
+    if (e.key === "ArrowUp") {
+      e.preventDefault();
+      if (!open) setOpen(true);
+      setActiveIndex((i) =>
+        selectableRows.length === 0
+          ? -1
+          : (i - 1 + selectableRows.length) % selectableRows.length,
+      );
+      return;
+    }
+    if (e.key === "Escape") {
+      setOpen(false);
+      setActiveIndex(-1);
+      return;
     }
   };
 
@@ -453,17 +628,30 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
     const binName =
       alert.bin?.name?.trim() || extractQuotedBinName(alert.message) || null;
     const text = cleanAlertMessage(alert.message, binName);
+    const AlertIcon = getAlertIcon(alert.type);
 
     return (
       <div
         key={alert.id}
-        className={`flex overflow-hidden rounded-xl border transition ${
+        className={`group flex items-stretch overflow-hidden rounded-xl border transition ${
           isNew
-            ? "border-emerald-200/80 bg-emerald-50/40 dark:border-emerald-900/50 dark:bg-emerald-950/20"
-            : "border-slate-200/80 bg-white dark:border-slate-600 dark:bg-slate-800/80"
+            ? "border-emerald-200/70 bg-emerald-50/30 hover:border-emerald-300 dark:border-emerald-900/40 dark:bg-emerald-950/10 dark:hover:border-emerald-700"
+            : "border-slate-200/70 bg-white hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800/70 dark:hover:border-slate-600"
         }`}
       >
+        {/* Colored strip */}
         <div className={`w-1 shrink-0 ${getStripClass(alert.type)}`} />
+
+        {/* Icon badge */}
+        <div className="flex items-center pl-2">
+          <div
+            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${getAlertIconBg(alert.type)}`}
+          >
+            <AlertIcon className="h-3.5 w-3.5" />
+          </div>
+        </div>
+
+        {/* Main content */}
         <button
           type="button"
           onClick={() => {
@@ -471,45 +659,76 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
             setNotifOpen(false);
             navigate("/owner/alerts");
           }}
-          className="flex min-w-0 flex-1 cursor-pointer flex-col gap-0.5 border-none bg-transparent px-3 py-2.5 text-left"
+          className="flex min-w-0 flex-1 cursor-pointer flex-col gap-0.5 border-none bg-transparent px-2 py-1.5 text-left"
         >
           <div className="flex items-center justify-between gap-2">
-            <span
-              className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${getAlertBadgeClass(alert.type)}`}
-            >
-              {getAlertLabel(alert.type)}
-            </span>
-            <span className="shrink-0 text-[10px] tabular-nums text-slate-400">
-              {new Date(alert.triggeredAt).toLocaleTimeString([], {
-                hour: "2-digit",
-                minute: "2-digit",
-              })}
+            <div className="flex min-w-0 items-center gap-1.5">
+              {isNew && (
+                <span className="shrink-0 rounded-md bg-blue-600 px-1.5 py-0.5 text-[9px] font-bold uppercase text-white dark:bg-blue-500">
+                  New
+                </span>
+              )}
+            </div>
+            <span className="shrink-0 whitespace-nowrap text-xs font-medium tabular-nums text-slate-600 dark:text-slate-200">
+              {formatRelativeTime(alert.triggeredAt)}
             </span>
           </div>
+
+          <p className="m-0 line-clamp-2 text-[13px] font-medium leading-snug text-slate-700 dark:text-slate-200">
+            <span className="font-bold text-slate-900 dark:text-slate-100">
+              Problem:
+            </span>{" "}
+            {binName ? `Bin "${binName}" — ` : ""}
+            {text}
+          </p>
+
           {binName && (
-            <p className="m-0 truncate text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+            <p className="m-0 truncate text-xs font-semibold text-slate-500 dark:text-slate-400">
               {binName}
             </p>
           )}
-          <p className="m-0 line-clamp-2 text-xs leading-snug text-slate-800 dark:text-slate-100">
-            {text}
-          </p>
+
+          <div className="mt-0.5 flex justify-end border-t border-slate-200/70 pt-1 dark:border-slate-700">
+            <span
+              className={`inline-flex rounded-full px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${getAlertBadgeClass(alert.type)}`}
+            >
+              {getAlertLabel(alert.type)}
+            </span>
+          </div>
         </button>
-        <button
-          type="button"
-          title="Dismiss"
-          aria-label="Dismiss"
-          onClick={(e) => clearNotifAlert(alert, e)}
-          className="mr-1.5 mt-1.5 flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border-none bg-transparent text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-900/30"
-        >
-          ×
-        </button>
+
+        {/* Row actions */}
+        <div className="flex flex-col items-center justify-center gap-0.5 pr-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+          {isNew && (
+            <button
+              type="button"
+              title="Mark as read"
+              aria-label="Mark as read"
+              onClick={(e) => {
+                e.stopPropagation();
+                markAlertSeen(alert.id);
+              }}
+              className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-lg border-none bg-transparent text-slate-400 transition hover:bg-emerald-50 hover:text-emerald-600 dark:hover:bg-emerald-900/30"
+            >
+              <CheckCheck className="h-3.5 w-3.5" />
+            </button>
+          )}
+          <button
+            type="button"
+            title="Dismiss"
+            aria-label="Dismiss"
+            onClick={(e) => clearNotifAlert(alert, e)}
+            className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-lg border-none bg-transparent text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-900/30"
+          >
+            ×
+          </button>
+        </div>
       </div>
     );
   };
 
   return (
-    <header className="flex h-[4.25rem] items-center justify-between border-b border-slate-200 bg-white px-4 transition-colors dark:border-slate-700 dark:bg-[#111827] sm:px-6 lg:px-8">
+    <header className="flex min-h-[4.25rem] flex-wrap items-center justify-between gap-y-2 border-b border-slate-200 bg-white px-4 py-2 transition-colors dark:border-slate-700 dark:bg-[#111827] sm:h-[4.25rem] sm:flex-nowrap sm:gap-y-0 sm:py-0 sm:px-6 lg:px-8">
       <div className="flex items-center gap-3 sm:gap-4">
         <button
           onClick={() => setSidebarOpen(true)}
@@ -522,54 +741,96 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
         </h2>
       </div>
 
-      <div className="flex items-center gap-2.5 sm:gap-3.5 lg:gap-4">
+      <div className="contents sm:flex sm:min-w-0 sm:flex-1 sm:items-center sm:justify-end sm:gap-2.5 lg:gap-4">
         <div
           ref={wrapRef}
-          className="relative hidden w-52 sm:block md:w-72 lg:w-80 xl:w-96"
+          className="relative order-last basis-full sm:order-none sm:w-52 sm:basis-auto sm:flex-none md:w-72 lg:w-80 xl:w-96"
         >
-          <form onSubmit={onSubmit}>
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-slate-400" />
+          <form onSubmit={onSubmit} className="group/search">
+            {/* Search icon — turns emerald on focus */}
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 transition-colors group-focus-within/search:text-emerald-600 dark:group-focus-within/search:text-emerald-400" />
+
             <input
+              ref={inputRef}
               type="text"
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
                 setOpen(true);
+                setActiveIndex(-1);
               }}
               onFocus={() => setOpen(true)}
+              onKeyDown={onSearchKeyDown}
               placeholder={t("common.search")}
-              className="w-full rounded-full border border-slate-200 bg-slate-100 py-2.5 pl-11 pr-4 text-sm text-slate-700 outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-600/20 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:focus:bg-slate-800"
+              spellCheck={false}
+              autoComplete="off"
+              className="w-full rounded-full border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-20 text-sm text-slate-700 shadow-sm outline-none transition-all duration-150 placeholder:text-slate-400 hover:border-slate-300 hover:bg-white focus:border-emerald-500 focus:bg-white focus:shadow-md focus:shadow-emerald-500/10 focus:ring-4 focus:ring-emerald-500/15 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:placeholder:text-slate-500 dark:hover:border-slate-500 dark:hover:bg-slate-800 dark:focus:border-emerald-400 dark:focus:bg-slate-800"
             />
+
+            {/* Clear button (only when there's text) */}
+            {query.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery("");
+                  setActiveIndex(-1);
+                  inputRef.current?.focus();
+                }}
+                aria-label="Clear search"
+                className="absolute right-3 top-1/2 flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-none bg-slate-200 text-slate-500 transition hover:bg-slate-300 hover:text-slate-700 dark:bg-slate-700 dark:text-slate-300 dark:hover:bg-slate-600 dark:hover:text-white"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+
+            {/* "/" hint (only when input is empty and not focused) */}
+            {query.length === 0 && (
+              <kbd className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 select-none items-center gap-0.5 rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-400 shadow-sm dark:border-slate-600 dark:bg-slate-700 dark:text-slate-400 sm:flex">
+                /
+              </kbd>
+            )}
           </form>
 
           {open && (
-            <div className="absolute left-0 right-0 top-full z-50 mt-2 max-h-80 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-[#1E293B]">
+            <div className="absolute left-0 right-0 top-full z-50 mt-2 max-h-80 overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-xl shadow-slate-900/5 dark:border-slate-700 dark:bg-[#1E293B] dark:shadow-black/40">
               {q.length === 0 && recent.length > 0 && (
                 <div className="p-2">
                   <p className="m-0 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400">
                     {t("common.recent")}
                   </p>
-                  {recent.map((term) => (
-                    <button
-                      key={term}
-                      type="button"
-                      onClick={() => {
-                        setQuery(term);
-                        setOpen(true);
-                      }}
-                      className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg border-none bg-transparent px-2.5 py-2.5 text-left text-sm text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700"
-                    >
-                      <Search className="h-4 w-4 text-slate-400" />
-                      {term}
-                    </button>
-                  ))}
+                  {recent.map((term, i) => {
+                    const isActive = activeIndex === i;
+                    return (
+                      <button
+                        key={term}
+                        type="button"
+                        onMouseEnter={() => setActiveIndex(i)}
+                        onClick={() => {
+                          setQuery(term);
+                          setOpen(true);
+                          setActiveIndex(-1);
+                          inputRef.current?.focus();
+                        }}
+                        className={`flex w-full cursor-pointer items-center gap-2.5 rounded-lg border-none px-2.5 py-2.5 text-left text-sm transition ${
+                          isActive
+                            ? "bg-emerald-50 text-emerald-900 dark:bg-emerald-900/30 dark:text-emerald-100"
+                            : "bg-transparent text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700"
+                        }`}
+                      >
+                        <Search className="h-4 w-4 text-slate-400" />
+                        <span className="truncate">
+                          <HighlightMatch text={term} query={query} />
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               )}
 
               {q.length > 0 && (
                 <>
                   {!hasResults && (
-                    <p className="m-0 px-3 py-4 text-sm text-slate-500">
+                    <p className="m-0 px-3 py-6 text-center text-sm text-slate-500">
                       {t("common.noResults", { query })}
                     </p>
                   )}
@@ -578,18 +839,26 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
                       <p className="m-0 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400">
                         {t("common.pages")}
                       </p>
-                      {matchedNav.map((item) => {
+                      {matchedNav.map((item, i) => {
                         const Icon = item.icon;
                         const label = t(`nav.${item.key}`);
+                        const isActive = activeIndex === i;
                         return (
                           <button
                             key={item.path}
                             type="button"
+                            onMouseEnter={() => setActiveIndex(i)}
                             onClick={() => go(item.path, label)}
-                            className="flex w-full cursor-pointer items-center gap-3 rounded-lg border-none bg-transparent px-2.5 py-2.5 text-left text-sm text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700"
+                            className={`flex w-full cursor-pointer items-center gap-3 rounded-lg border-none px-2.5 py-2.5 text-left text-sm transition ${
+                              isActive
+                                ? "bg-emerald-50 text-emerald-900 dark:bg-emerald-900/30 dark:text-emerald-100"
+                                : "bg-transparent text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700"
+                            }`}
                           >
-                            <Icon className="h-4 w-4 text-slate-400" />
-                            {label}
+                            <Icon className="h-4 w-4 shrink-0 text-slate-400" />
+                            <span className="truncate">
+                              <HighlightMatch text={label} query={query} />
+                            </span>
                           </button>
                         );
                       })}
@@ -600,24 +869,57 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
                       <p className="m-0 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400">
                         {t("common.bins")}
                       </p>
-                      {matchedBins.slice(0, 6).map((bin) => (
-                        <button
-                          key={bin.id}
-                          type="button"
-                          onClick={() => go(`/owner/bins/${bin.id}`, bin.name)}
-                          className="flex w-full cursor-pointer flex-col rounded-lg border-none bg-transparent px-2.5 py-2.5 text-left hover:bg-slate-100 dark:hover:bg-slate-700"
-                        >
-                          <span className="text-sm font-semibold text-slate-800 dark:text-slate-100">
-                            {bin.name}
-                          </span>
-                          <span className="text-xs text-slate-500">
-                            {bin.location}
-                          </span>
-                        </button>
-                      ))}
+                      {matchedBins.slice(0, 6).map((bin, j) => {
+                        const idx = matchedNav.length + j;
+                        const isActive = activeIndex === idx;
+                        return (
+                          <button
+                            key={bin.id}
+                            type="button"
+                            onMouseEnter={() => setActiveIndex(idx)}
+                            onClick={() =>
+                              go(`/owner/bins/${bin.id}`, bin.name)
+                            }
+                            className={`flex w-full cursor-pointer flex-col rounded-lg border-none px-2.5 py-2.5 text-left transition ${
+                              isActive
+                                ? "bg-emerald-50 dark:bg-emerald-900/30"
+                                : "bg-transparent hover:bg-slate-100 dark:hover:bg-slate-700"
+                            }`}
+                          >
+                            <span className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+                              <HighlightMatch text={bin.name} query={query} />
+                            </span>
+                            <span className="truncate text-xs text-slate-500 dark:text-slate-400">
+                              {bin.location}
+                            </span>
+                          </button>
+                        );
+                      })}
                     </div>
                   )}
                 </>
+              )}
+
+              {/* Footer hint with keyboard legend */}
+              {(q.length > 0 || recent.length > 0) && (
+                <div className="flex items-center justify-end gap-3 border-t border-slate-100 px-3 py-2 text-[10px] text-slate-400 dark:border-slate-700">
+                  <span className="flex items-center gap-1">
+                    <kbd className="rounded border border-slate-200 bg-white px-1 py-0.5 font-semibold dark:border-slate-600 dark:bg-slate-700">
+                      ↑↓
+                    </kbd>
+                    Navigate
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <CornerDownLeft className="h-3 w-3" />
+                    Select
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <kbd className="rounded border border-slate-200 bg-white px-1 py-0.5 font-semibold dark:border-slate-600 dark:bg-slate-700">
+                      Esc
+                    </kbd>
+                    Close
+                  </span>
+                </div>
               )}
             </div>
           )}
@@ -638,35 +940,6 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
         </button>
 
         <div className="flex items-center gap-2.5 border-l border-slate-200 pl-3 dark:border-slate-700 sm:gap-3.5 sm:pl-4">
-          <div
-            onClick={() => navigate("/owner/settings")}
-            className="flex cursor-pointer items-center gap-3 rounded-xl px-2 py-1.5 transition hover:bg-slate-100 dark:hover:bg-slate-800/80"
-            title="Go to Settings"
-          >
-            {avatarSrc ? (
-              <img
-                src={avatarSrc}
-                alt="Avatar"
-                className="h-10 w-10 shrink-0 rounded-full border border-slate-200 object-cover dark:border-slate-600"
-                onError={(e) => {
-                  (e.target as HTMLImageElement).style.display = "none";
-                }}
-              />
-            ) : (
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200">
-                <User className="h-5 w-5" />
-              </div>
-            )}
-            <div className="hidden max-w-[130px] text-left md:block lg:max-w-[180px]">
-              <p className="m-0 truncate text-sm font-bold leading-tight text-slate-900 dark:text-slate-100">
-                {user?.name || "User"}
-              </p>
-              <p className="m-0 mt-0.5 truncate text-xs font-medium capitalize leading-tight text-slate-500 dark:text-slate-400">
-                {user?.role || "Role"}
-              </p>
-            </div>
-          </div>
-
           <div className="relative" ref={notifRef}>
             <button
               onClick={() => setNotifOpen((prev) => !prev)}
@@ -682,11 +955,19 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
             </button>
 
             {notifOpen && (
-              <div className="absolute right-0 top-full z-50 mt-2 max-h-[28rem] w-[22rem] overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-[#1E293B]">
-                <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 bg-white px-3.5 py-3 dark:border-slate-700 dark:bg-[#1E293B]">
-                  <p className="m-0 text-sm font-bold text-slate-900 dark:text-slate-100">
-                    Notifications
-                  </p>
+              <div className="absolute right-0 top-full z-50 mt-2 w-[24rem] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-[#1E293B]">
+                {/* Header */}
+                <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-slate-100 bg-white px-4 py-3 dark:border-slate-700 dark:bg-[#1E293B]">
+                  <div className="flex items-center gap-2">
+                    <p className="m-0 text-sm font-bold text-slate-900 dark:text-slate-100">
+                      Notifications
+                    </p>
+                    {unreadCount > 0 && (
+                      <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-700 dark:bg-rose-900/40 dark:text-rose-300">
+                        {unreadCount} new
+                      </span>
+                    )}
+                  </div>
                   <button
                     type="button"
                     onClick={() => {
@@ -699,32 +980,78 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
                   </button>
                 </div>
 
-                {notifAlerts.length === 0 ? (
-                  <p className="m-0 px-3 py-8 text-center text-xs text-slate-500">
-                    No notifications
-                  </p>
-                ) : (
-                  <div className="flex flex-col gap-3 p-2.5">
-                    {newAlerts.length > 0 && (
-                      <div>
-                        <p className="m-0 mb-1.5 px-1 text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                          New
-                        </p>
-                        <div className="flex flex-col gap-1.5">
-                          {newAlerts.map((a) => renderNotifRow(a, true))}
-                        </div>
-                      </div>
-                    )}
-                    {earlierAlerts.length > 0 && (
-                      <div>
-                        <p className="m-0 mb-1.5 px-1 text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                          Earlier
-                        </p>
-                        <div className="flex flex-col gap-1.5">
-                          {earlierAlerts.map((a) => renderNotifRow(a, false))}
-                        </div>
-                      </div>
-                    )}
+                {/* Tabs */}
+                <div className="flex gap-2 border-b border-slate-100 px-4 py-2 dark:border-slate-700">
+                  {(["all", "unread"] as const).map((tab) => {
+                    const active = notifTab === tab;
+                    const count =
+                      tab === "all" ? notifAlerts.length : newAlerts.length;
+                    return (
+                      <button
+                        key={tab}
+                        type="button"
+                        onClick={() => setNotifTab(tab)}
+                        className={`cursor-pointer rounded-full border-none px-3 py-1 text-xs font-semibold transition ${
+                          active
+                            ? "bg-slate-900 text-white dark:bg-emerald-500 dark:!text-white"
+                            : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-700 dark:!text-white dark:hover:bg-slate-600"
+                        }`}
+                      >
+                        {tab === "all" ? "All" : "Unread"} ({count})
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* List */}
+                <div className="max-h-[26rem] overflow-y-auto p-2.5">
+                  {notifAlerts.length === 0 ? (
+                    <p className="m-0 px-3 py-10 text-center text-xs text-slate-500">
+                      No notifications
+                    </p>
+                  ) : notifTab === "unread" && newAlerts.length === 0 ? (
+                    <p className="m-0 px-3 py-10 text-center text-xs text-slate-500">
+                      You're all caught up
+                    </p>
+                  ) : (
+                    <div className="flex flex-col gap-2">
+                      {(notifTab === "all" ? notifAlerts : newAlerts).map((a) =>
+                        renderNotifRow(a, !seenIdsRef.current.has(a.id)),
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* Footer */}
+                {notifAlerts.length > 0 && (
+                  <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/60 px-4 py-2.5 dark:border-slate-700 dark:bg-slate-800/40">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const ids = notifAlerts.map((a) => a.id);
+                        const key = user?.id
+                          ? `smartbin_seen_alerts_${user.id}`
+                          : "smartbin_seen_alerts_guest";
+                        try {
+                          const raw = localStorage.getItem(key);
+                          const arr: string[] = raw ? JSON.parse(raw) : [];
+                          const set = new Set(Array.isArray(arr) ? arr : []);
+                          ids.forEach((id) => set.add(id));
+                          localStorage.setItem(key, JSON.stringify([...set]));
+                          seenIdsRef.current = set;
+                          setUnreadCount(0);
+                          setSeenTick((n) => n + 1);
+                          window.dispatchEvent(
+                            new Event("alerts-seen-updated"),
+                          );
+                        } catch {
+                          // ignore
+                        }
+                      }}
+                      className="cursor-pointer border-none bg-transparent text-[11px] font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+                    >
+                      Mark all read
+                    </button>
                   </div>
                 )}
               </div>

@@ -1,267 +1,22 @@
-import React, { useEffect, useState, useCallback, useRef } from "react";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
-import {
-  Trash2,
-  CheckCircle2,
-  AlertTriangle,
-  AlertCircle,
-  WifiOff,
-  ArrowUpRight,
-  ArrowRight,
-  Loader2,
-  Clock,
-  MapPin,
-} from "lucide-react";
-import { OSMMap } from "../../../components/map/OSMMap";
-import { binService } from "../../../services/bin.service";
-import type { BinCard } from "../../../types/bin";
-import {
-  getAutoRefresh,
-  getRefreshIntervalMinutes,
-} from "../../../utils/ownerPrefs";
-import { useUser } from "../../../contexts/UserContext";
+import { ArrowUpRight } from "lucide-react";
+import { useDashboardBins } from "./hooks/useDashboardBins";
+import { KpiGrid } from "./components/KpiGrid";
+import { MapCard } from "./components/MapCard";
+import { NeedsAttentionCard } from "./components/NeedsAttentionCard";
+import { IndividualStatusSection } from "./components/IndividualStatusSection";
 
-const statusConfig = {
-  available: {
-    labelKey: "common.available",
-    badge:
-      "bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400",
-    bar: "bg-emerald-500",
-    border: "border-emerald-300/80 dark:border-emerald-700/60",
-    textColor: "text-emerald-600 dark:text-emerald-400",
-    iconBg: "bg-emerald-100 dark:bg-emerald-900/30",
-    softBg: "bg-emerald-50/70 dark:bg-emerald-950/25",
-  },
-  warning: {
-    labelKey: "common.warning",
-    badge:
-      "bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-400",
-    bar: "bg-amber-500",
-    border: "border-amber-300 dark:border-amber-700",
-    textColor: "text-amber-600 dark:text-amber-400",
-    iconBg: "bg-amber-100 dark:bg-amber-900/30",
-    softBg: "bg-amber-50 dark:bg-amber-950/30",
-  },
-  full: {
-    labelKey: "common.full",
-    badge: "bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-400",
-    bar: "bg-rose-500",
-    border: "border-rose-300 dark:border-rose-700",
-    textColor: "text-rose-600 dark:text-rose-400",
-    iconBg: "bg-rose-100 dark:bg-rose-900/30",
-    softBg: "bg-rose-50 dark:bg-rose-950/30",
-  },
-  offline: {
-    labelKey: "common.offline",
-    badge: "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300",
-    bar: "bg-slate-400",
-    border: "border-slate-300 dark:border-slate-600",
-    textColor: "text-slate-500 dark:text-slate-400",
-    iconBg: "bg-slate-100 dark:bg-slate-800",
-    softBg: "bg-slate-50 dark:bg-slate-800/50",
-  },
-} as const;
-
-const MAX_ATTENTION = 3;
-
-const cardHover = {
-  whileHover: { y: -4, scale: 1.02 },
-  whileTap: { scale: 0.98 },
-  transition: { type: "spring" as const, stiffness: 320, damping: 22 },
-};
-
-function BatteryLevelIcon({
-  level,
-  size = 16,
-}: {
-  level: number | null;
-  size?: number;
-}) {
-  const pct = level == null ? 0 : Math.max(0, Math.min(100, level));
-  const color =
-    level == null
-      ? "#94a3b8"
-      : pct >= 60
-        ? "#22c55e"
-        : pct >= 30
-          ? "#f59e0b"
-          : "#ef4444";
-  const fillWidth = (pct / 100) * 13;
-
-  return (
-    <svg
-      viewBox="0 0 24 16"
-      width={size}
-      height={Math.round(size * (16 / 24))}
-      aria-hidden
-      className="shrink-0"
-    >
-      <rect x="20" y="6" width="2.5" height="4" rx="0.8" fill="#64748b" />
-      <rect
-        x="2"
-        y="2.5"
-        width="17"
-        height="11"
-        rx="2.2"
-        fill="#fff"
-        stroke="#64748b"
-        strokeWidth="2"
-      />
-      {level != null && pct > 0 && (
-        <rect x="4" y="4.5" width={fillWidth} height="7" rx="1" fill={color} />
-      )}
-    </svg>
-  );
-}
-
-/** Location left + district badge right (same as BinsPage) */
-function LocationDistrictRow({ bin }: { bin: BinCard }) {
-  return (
-    <div className="mt-1.5 flex items-start justify-between gap-2">
-      <p className="m-0 flex min-w-0 flex-1 items-center gap-1 text-xs text-slate-600 dark:text-slate-300">
-        <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-        <span className="truncate">{bin.location}</span>
-      </p>
-      {bin.district ? (
-        <span className="shrink-0 rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400">
-          {bin.district}
-        </span>
-      ) : null}
-    </div>
-  );
-}
+const MAX_ATTENTION = 5;
 
 export const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
-  const { user } = useUser();
-  const [bins, setBins] = useState<BinCard[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [refreshError, setRefreshError] = useState("");
-  const requestIdRef = useRef(0);
-  const inFlightRef = useRef(false);
-  const pendingRefreshRef = useRef(false);
 
-  const load = useCallback(
-    async (silent = false) => {
-      // Silent path: if already fetching, mark dirty and exit
-      if (silent && inFlightRef.current) {
-        pendingRefreshRef.current = true;
-        return;
-      }
-
-      const myId = ++requestIdRef.current;
-      inFlightRef.current = true;
-      if (silent) pendingRefreshRef.current = false;
-
-      const controller = new AbortController();
-      const timeoutMs = silent ? 20_000 : 30_000;
-      const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
-
-      try {
-        if (!silent) {
-          setLoading(true);
-          setError("");
-          setRefreshError("");
-        }
-
-        const cards = await Promise.race([
-          binService.getCards(),
-          new Promise<never>((_, reject) => {
-            const onAbort = () =>
-              reject(new Error("Dashboard refresh timeout"));
-            controller.signal.addEventListener("abort", onAbort, {
-              once: true,
-            });
-          }),
-        ]);
-
-        if (myId !== requestIdRef.current) return;
-
-        setBins(cards);
-        setRefreshError("");
-        if (!silent) setError("");
-      } catch (err: unknown) {
-        if (myId !== requestIdRef.current) return;
-
-        if (silent) {
-          setRefreshError(
-            t("dashboard.refreshStale", {
-              defaultValue: "Live update failed. Showing last successful data.",
-            }),
-          );
-        } else {
-          setBins([]);
-          setError(
-            err instanceof Error ? err.message : t("dashboard.loadError"),
-          );
-        }
-      } finally {
-        window.clearTimeout(timeoutId);
-        if (myId === requestIdRef.current) {
-          inFlightRef.current = false;
-          setLoading(false);
-          // Event arrived during this request -> one trailing silent refresh
-          if (pendingRefreshRef.current) {
-            pendingRefreshRef.current = false;
-            void load(true);
-          }
-        }
-      }
-    },
-    [t],
-  );
-
-  useEffect(() => {
-    void load(false);
-  }, [load]);
-
-  useEffect(() => {
-    let timer: number | undefined;
-
-    const schedule = () => {
-      if (timer != null) window.clearInterval(timer);
-      timer = undefined;
-      if (!getAutoRefresh(user?.id)) return;
-      const ms = getRefreshIntervalMinutes(user?.id) * 60 * 1000;
-      timer = window.setInterval(() => void load(true), ms);
-    };
-
-    schedule();
-
-    const onPrefs = () => schedule();
-    window.addEventListener("owner-prefs-updated", onPrefs);
-
-    const onStorage = (e: StorageEvent) => {
-      if (!e.key) return;
-      if (
-        e.key.startsWith("autoRefresh") ||
-        e.key.startsWith("refreshInterval") ||
-        e.key.startsWith("notificationPrefs")
-      ) {
-        schedule();
-      }
-    };
-    window.addEventListener("storage", onStorage);
-
-    return () => {
-      if (timer != null) window.clearInterval(timer);
-      window.removeEventListener("owner-prefs-updated", onPrefs);
-      window.removeEventListener("storage", onStorage);
-    };
-  }, [load, user?.id]);
-
-  // Live WebSocket -> refresh bins without full-page loading spinner
-  useEffect(() => {
-    const onBinUpdated = () => {
-      void load(true);
-    };
-    window.addEventListener("bin-updated", onBinUpdated);
-    return () => window.removeEventListener("bin-updated", onBinUpdated);
-  }, [load]);
+  const { bins, loading, error, refreshError, load } = useDashboardBins();
+  const [sortFillDescending, setSortFillDescending] = useState(true);
 
   const stats = {
     total: bins.length,
@@ -276,7 +31,19 @@ export const DashboardPage: React.FC = () => {
   );
   const needsAttention = needsAttentionAll.slice(0, MAX_ATTENTION);
   const attentionExtra = Math.max(0, needsAttentionAll.length - MAX_ATTENTION);
-  const individualBins = bins.slice(0, 4);
+  const individualBins = [...bins]
+    .sort((a, b) => {
+      const firstFill = a.fill ?? -1;
+      const secondFill = b.fill ?? -1;
+      return sortFillDescending
+        ? secondFill - firstFill
+        : firstFill - secondFill;
+    })
+    .slice(0, 4);
+
+  const fullBins = bins.filter((bin) => bin.status === "full");
+  const offlineBins = bins.filter((bin) => bin.status === "offline");
+  const warningBins = bins.filter((bin) => bin.status === "warning");
 
   return (
     <motion.div
@@ -329,270 +96,32 @@ export const DashboardPage: React.FC = () => {
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 lg:gap-4">
-        {[
-          {
-            label: t("common.totalBins"),
-            value: stats.total,
-            icon: Trash2,
-            textColor: "text-slate-600 dark:text-slate-300",
-            iconBg: "bg-slate-100 dark:bg-slate-800",
-            ring: "hover:border-slate-300 dark:hover:border-slate-600",
-          },
-          {
-            label: t("common.available"),
-            value: stats.available,
-            icon: CheckCircle2,
-            textColor: statusConfig.available.textColor,
-            iconBg: statusConfig.available.iconBg,
-            ring: "hover:border-emerald-300 dark:hover:border-emerald-700",
-          },
-          {
-            label: t("common.warning"),
-            value: stats.warning,
-            icon: AlertTriangle,
-            textColor: statusConfig.warning.textColor,
-            iconBg: statusConfig.warning.iconBg,
-            ring: "hover:border-amber-300 dark:hover:border-amber-700",
-          },
-          {
-            label: t("common.full"),
-            value: stats.full,
-            icon: AlertCircle,
-            textColor: statusConfig.full.textColor,
-            iconBg: statusConfig.full.iconBg,
-            ring: "hover:border-rose-300 dark:hover:border-rose-700",
-          },
-          {
-            label: t("common.offline"),
-            value: stats.offline,
-            icon: WifiOff,
-            textColor: statusConfig.offline.textColor,
-            iconBg: statusConfig.offline.iconBg,
-            ring: "hover:border-slate-300 dark:hover:border-slate-600",
-          },
-        ].map((s, i) => {
-          const Icon = s.icon;
-          return (
-            <motion.div
-              key={s.label}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ ...cardHover.transition, delay: i * 0.04 }}
-              whileHover={cardHover.whileHover}
-              whileTap={cardHover.whileTap}
-              className={`flex cursor-default items-center justify-between rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm transition-all duration-300 ease-out hover:shadow-md ${s.ring} dark:border-slate-700 dark:bg-[#1E293B]`}
-            >
-              <div className="min-w-0">
-                <p
-                  className={`m-0 text-[10px] font-bold uppercase tracking-wider ${s.textColor}`}
-                >
-                  {s.label}
-                </p>
-                <p className="m-0 mt-1 text-2xl font-bold tabular-nums text-slate-900 dark:text-slate-50">
-                  {loading ? "—" : s.value}
-                </p>
-              </div>
-              <div className={`shrink-0 rounded-xl p-2.5 ${s.iconBg}`}>
-                <Icon className={`h-4 w-4 ${s.textColor}`} />
-              </div>
-            </motion.div>
-          );
-        })}
+      <KpiGrid stats={stats} loading={loading} />
+
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-6 lg:items-stretch">
+        <MapCard
+          bins={bins}
+          loading={loading}
+          fullBins={fullBins}
+          offlineBins={offlineBins}
+          warningBins={warningBins}
+        />
+
+        <NeedsAttentionCard
+          needsAttention={needsAttention}
+          needsAttentionAll={needsAttentionAll}
+          attentionExtra={attentionExtra}
+          loading={loading}
+        />
       </div>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-5 lg:items-stretch">
-        <div className="relative h-[380px] overflow-hidden rounded-2xl border border-slate-200 shadow-sm dark:border-slate-700 sm:h-[460px] lg:col-span-3 lg:h-auto lg:min-h-[480px]">
-          <OSMMap bins={bins} />
-          <div className="pointer-events-none absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-semibold text-slate-600 shadow-sm backdrop-blur dark:bg-slate-900/90 dark:text-slate-300">
-            <MapPin className="h-3 w-3 text-emerald-600" />
-            {loading ? "…" : `${stats.total} ${t("common.bins")}`}
-          </div>
-        </div>
-
-        <div className="flex h-[380px] flex-col rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-[#1E293B] sm:h-[460px] lg:col-span-2 lg:h-auto lg:min-h-[480px]">
-          <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-slate-700">
-            <h3 className="m-0 flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-slate-100">
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-60 motion-safe:animate-ping" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-rose-500" />
-              </span>
-              {t("dashboard.needsAttention")}
-            </h3>
-            {needsAttentionAll.length > 0 && (
-              <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-600 dark:bg-rose-900/30 dark:text-rose-300">
-                {needsAttentionAll.length}
-              </span>
-            )}
-          </div>
-
-          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 py-3">
-            {loading && (
-              <div className="flex flex-1 items-center justify-center gap-2 text-xs text-slate-500">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                {t("common.loading")}
-              </div>
-            )}
-
-            {!loading && needsAttention.length === 0 && (
-              <div className="flex flex-1 flex-col items-center justify-center gap-2 px-4 text-center">
-                <div className="rounded-full bg-emerald-50 p-3 dark:bg-emerald-900/20">
-                  <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
-                </div>
-                <p className="m-0 text-xs font-medium text-slate-600 dark:text-slate-300">
-                  {t("dashboard.noAttention")}
-                </p>
-              </div>
-            )}
-
-            {!loading && needsAttention.length > 0 && (
-              <div className="flex flex-col gap-2">
-                {needsAttention.map((bin, i) => {
-                  const cfg = statusConfig[bin.status];
-                  return (
-                    <motion.button
-                      key={bin.id}
-                      type="button"
-                      initial={{ opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{
-                        ...cardHover.transition,
-                        delay: i * 0.04,
-                      }}
-                      whileHover={cardHover.whileHover}
-                      whileTap={cardHover.whileTap}
-                      onClick={() => navigate(`/owner/bins/${bin.id}`)}
-                      className={`w-full shrink-0 cursor-pointer rounded-2xl border ${cfg.border} ${cfg.softBg} p-3.5 text-left transition hover:brightness-[0.98] dark:hover:brightness-110`}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <p className="m-0 min-w-0 flex-1 truncate text-xs font-bold text-slate-800 dark:text-slate-100">
-                          {bin.name}
-                        </p>
-                        <span
-                          className={`shrink-0 rounded-md px-2 py-0.5 text-[9px] font-bold uppercase ${cfg.badge}`}
-                        >
-                          {t(cfg.labelKey)}
-                        </span>
-                      </div>
-                      <LocationDistrictRow bin={bin} />
-                      <div className="mt-2 flex items-center gap-1 text-[10px] text-slate-400">
-                        <Clock className="h-3 w-3" />
-                        <span>
-                          {t("common.updated")}: {bin.lastUpdated}
-                        </span>
-                      </div>
-                    </motion.button>
-                  );
-                })}
-
-                {attentionExtra > 0 && (
-                  <p className="m-0 px-1 text-center text-[11px] text-slate-400">
-                    {t("dashboard.moreAttention", { count: attentionExtra })}
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
-
-          <div className="shrink-0 border-t border-slate-100 p-3 dark:border-slate-700">
-            <button
-              type="button"
-              onClick={() => navigate("/owner/alerts")}
-              className="w-full cursor-pointer rounded-xl border-none bg-slate-900 py-2.5 text-xs font-semibold text-white transition hover:bg-slate-800 active:scale-[0.98] dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
-            >
-              {t("dashboard.viewAllAlerts")}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div>
-        <div className="mb-3 flex items-center justify-between">
-          <h3 className="m-0 text-sm font-bold text-slate-800 dark:text-slate-100">
-            {t("dashboard.individualStatus")}
-          </h3>
-          <button
-            type="button"
-            onClick={() => navigate("/owner/bins")}
-            className="cursor-pointer border-none bg-transparent text-xs font-semibold text-emerald-600 transition hover:underline"
-          >
-            {t("common.viewAll")} <ArrowRight className="inline h-3.5 w-3.5" />
-          </button>
-        </div>
-
-        {loading ? (
-          <div className="flex items-center justify-center gap-2 py-12 text-slate-500">
-            <Loader2 className="h-5 w-5 animate-spin" />
-            {t("dashboard.loadingBins")}
-          </div>
-        ) : individualBins.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-200 py-12 text-center text-sm text-slate-500 dark:border-slate-700">
-            {error ? t("dashboard.loadError") : t("dashboard.noBins")}
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {individualBins.map((bin, i) => {
-              const cfg = statusConfig[bin.status];
-              return (
-                <motion.button
-                  key={bin.id}
-                  type="button"
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{
-                    ...cardHover.transition,
-                    delay: 0.05 + i * 0.04,
-                  }}
-                  whileHover={cardHover.whileHover}
-                  whileTap={cardHover.whileTap}
-                  onClick={() => navigate(`/owner/bins/${bin.id}`)}
-                  className={`cursor-pointer rounded-2xl border ${cfg.border} bg-white p-4 text-left shadow-sm transition hover:shadow-md dark:bg-[#1E293B]`}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="m-0 min-w-0 flex-1 truncate text-xs font-bold text-slate-800 dark:text-slate-100">
-                      {bin.name}
-                    </p>
-                    <span
-                      className={`shrink-0 rounded-md px-2 py-0.5 text-[9px] font-bold uppercase ${cfg.badge}`}
-                    >
-                      {t(cfg.labelKey)}
-                    </span>
-                  </div>
-
-                  <LocationDistrictRow bin={bin} />
-
-                  <div className="mt-4">
-                    <div className="flex justify-between text-[10px] font-bold uppercase tracking-wide text-slate-400">
-                      <span>{t("dashboard.fillLevel")}</span>
-                      <span className="tabular-nums">
-                        {bin.fill !== null ? `${bin.fill}%` : t("common.na")}
-                      </span>
-                    </div>
-                    <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700">
-                      {bin.fill !== null && (
-                        <div
-                          className={`h-full rounded-full transition-all duration-500 ${cfg.bar}`}
-                          style={{ width: `${Math.min(100, bin.fill)}%` }}
-                        />
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="mt-3 flex items-center justify-between text-[11px] text-slate-500">
-                    <span className="flex items-center gap-1">
-                      <BatteryLevelIcon level={bin.battery} />
-                      {bin.battery !== null
-                        ? `${bin.battery}%`
-                        : t("common.na")}
-                    </span>
-                    <span>{bin.lastUpdated}</span>
-                  </div>
-                </motion.button>
-              );
-            })}
-          </div>
-        )}
-      </div>
+      <IndividualStatusSection
+        individualBins={individualBins}
+        loading={loading}
+        error={error}
+        sortFillDescending={sortFillDescending}
+        onToggleSort={() => setSortFillDescending((current) => !current)}
+      />
     </motion.div>
   );
 };

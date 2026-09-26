@@ -60,8 +60,25 @@ export const alertService = {
       all.push(...unwrapList(res.data));
     }
 
-    // Avoid duplicates if collection shifts between page requests
     return dedupeById(all);
+  },
+
+  /**
+   * Bounded history for one bin — single page only (no full account walk).
+   */
+  async findByBin(binId: string, limit = 20): Promise<Alert[]> {
+    const res = await apiClient.get("/alerts", {
+      params: {
+        binId,
+        page: 1,
+        limit,
+        sortBy: "triggeredAt",
+        sortOrder: "DESC",
+      },
+    });
+    return dedupeById(unwrapList(res.data))
+      .filter((a) => a.binId === binId)
+      .slice(0, limit);
   },
 
   async getUnresolved(): Promise<Alert[]> {
