@@ -22,13 +22,6 @@ export function FAQs() {
               Find quick answers about Smart Bin solutions, installation, and
               support. Open a question to learn more.
             </p>
-            <Link
-              to="/contact/message"
-              className="mt-8 inline-flex items-center gap-2 rounded-full bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900"
-            >
-              Still need help? Message us{" "}
-              <ArrowRight size={16} aria-hidden="true" />
-            </Link>
           </div>
         </div>
       </section>
@@ -51,7 +44,7 @@ export function FAQs() {
             </div>
           </div>
           <Link
-            to="/contact/message"
+            to="/contact"
             className="inline-flex items-center gap-2 rounded-full border border-blue-200 px-5 py-2.5 text-sm font-semibold text-blue-700 transition hover:bg-blue-50 dark:border-cyan-800 dark:text-cyan-300 dark:hover:bg-cyan-950/40"
           >
             Contact support <ArrowRight size={16} aria-hidden="true" />

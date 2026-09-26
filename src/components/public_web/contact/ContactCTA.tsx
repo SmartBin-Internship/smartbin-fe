@@ -20,13 +20,6 @@ export default function ContactCTA() {
           >
             View Our Products
           </Link>
-
-          <Link
-            to="/contact/message"
-            className="inline-flex items-center rounded-full border border-white/30 bg-blue-500/80 px-7 py-3 text-sm font-semibold text-white transition hover:bg-blue-400"
-          >
-            Send a Message
-          </Link>
         </div>
       </div>
     </section>

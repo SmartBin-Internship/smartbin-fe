@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowDown, MessageCircle } from "lucide-react";
+import { MessageCircle } from "lucide-react";
 
 type ContactHeroProps = {
   eyebrow?: string;
@@ -42,12 +42,6 @@ export default function ContactHero({
             >
               <MessageCircle size={16} aria-hidden="true" />
               Read FAQs
-            </Link>
-            <Link
-              to="/contact/message"
-              className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white/80 px-5 py-3 text-sm font-semibold text-slate-700 transition hover:border-blue-400 hover:text-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:border-slate-600 dark:bg-slate-900/60 dark:text-slate-200 dark:hover:border-cyan-400 dark:hover:text-cyan-300 dark:focus:ring-offset-slate-900"
-            >
-              Send a message <ArrowDown size={16} aria-hidden="true" />
             </Link>
           </div>
         </div>
