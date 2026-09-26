@@ -67,6 +67,98 @@ describe("maintenanceService", () => {
         "Network error",
       );
     });
+
+    it("should throw fallback message when message is empty", async () => {
+      vi.mocked(apiClient.get).mockResolvedValue({
+        data: { success: false, message: "" },
+      });
+
+      await expect(maintenanceService.getAll()).rejects.toThrow(
+        "Failed to load requests",
+      );
+    });
+  });
+
+  describe("getByBin", () => {
+    it("should request with binId param and filter out other bins", async () => {
+      vi.mocked(apiClient.get).mockResolvedValue({
+        data: {
+          success: true,
+          data: [
+            { id: "1", binId: "bin-a" },
+            { id: "2", binId: "bin-b" },
+            { id: "3", binId: "bin-a" },
+          ],
+        },
+      });
+
+      const result = await maintenanceService.getByBin("bin-a");
+
+      expect(result.map((r) => r.id)).toEqual(["1", "3"]);
+      expect(apiClient.get).toHaveBeenCalledWith("/maintenance-requests", {
+        params: { binId: "bin-a" },
+      });
+    });
+
+    it("should cap results at the given limit", async () => {
+      vi.mocked(apiClient.get).mockResolvedValue({
+        data: {
+          success: true,
+          data: Array.from({ length: 5 }, (_, i) => ({
+            id: String(i),
+            binId: "bin-a",
+          })),
+        },
+      });
+
+      const result = await maintenanceService.getByBin("bin-a", 2);
+
+      expect(result.map((r) => r.id)).toEqual(["0", "1"]);
+    });
+
+    it("should default the limit to 20", async () => {
+      vi.mocked(apiClient.get).mockResolvedValue({
+        data: {
+          success: true,
+          data: Array.from({ length: 25 }, (_, i) => ({
+            id: String(i),
+            binId: "bin-a",
+          })),
+        },
+      });
+
+      const result = await maintenanceService.getByBin("bin-a");
+
+      expect(result).toHaveLength(20);
+    });
+
+    it("should return empty array when data is null", async () => {
+      vi.mocked(apiClient.get).mockResolvedValue({
+        data: { success: true, data: null },
+      });
+
+      await expect(maintenanceService.getByBin("bin-a")).resolves.toEqual([]);
+    });
+
+    it("should throw server message when response is unsuccessful", async () => {
+      vi.mocked(apiClient.get).mockResolvedValue({
+        data: { success: false, message: "Bin not found" },
+      });
+
+      await expect(maintenanceService.getByBin("bin-a")).rejects.toThrow(
+        "Bin not found",
+      );
+    });
+
+    it("should throw fallback message when message is empty", async () => {
+      vi.mocked(apiClient.get).mockResolvedValue({
+        data: { success: false, message: "" },
+      });
+
+      await expect(maintenanceService.getByBin("bin-a")).rejects.toThrow(
+        "Failed to load requests",
+      );
+    });
   });
 
   describe("create", () => {
