@@ -20,30 +20,18 @@ describe("publicStatsService.getPublicStats", () => {
   afterEach(() => vi.resetAllMocks());
 
   it("unwraps the envelope and sends no query parameters", async () => {
-    respond({
-      gatewayOnlineRatePct: 91.7,
-      alertResolutionRatePct: 95,
-      overflowsTrendPct: 42.5,
-    });
+    respond({ registeredBins: 120, wasteCollectedKg: 8200 });
 
     const stats = await publicStatsService.getPublicStats();
 
     expect(mockGet).toHaveBeenCalledWith("/public/stats", {
       signal: undefined,
     });
-    expect(stats).toEqual({
-      gatewayOnlineRatePct: 91.7,
-      alertResolutionRatePct: 95,
-      overflowsTrendPct: 42.5,
-    });
+    expect(stats).toEqual({ registeredBins: 120, wasteCollectedKg: 8200 });
   });
 
   it("forwards the abort signal", async () => {
-    respond({
-      gatewayOnlineRatePct: 0,
-      alertResolutionRatePct: 0,
-      overflowsTrendPct: 0,
-    });
+    respond({ registeredBins: 0, wasteCollectedKg: 0 });
     const signal = new AbortController().signal;
 
     await publicStatsService.getPublicStats(signal);
@@ -51,7 +39,7 @@ describe("publicStatsService.getPublicStats", () => {
     expect(mockGet).toHaveBeenCalledWith("/public/stats", { signal });
   });
 
-  // The hero renders a placeholder rather than 0% when this rejects, so the
+  // The hero renders a placeholder rather than 0 when this rejects, so the
   // error has to reach `useAsync` instead of being swallowed into a zero.
   it("propagates a rejected request", async () => {
     mockGet.mockRejectedValue(new Error("Network error"));

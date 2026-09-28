@@ -1,15 +1,14 @@
 import { publicApi, unwrap, type ApiEnvelope } from "../lib/publicApi";
 
 /**
- * The three headline rates behind the Home hero's stat tiles, from
- * `GET /public/stats`. The backend narrows these out of the same
- * `getPlatformStats` the admin Reports page and the CMS content preview read,
- * so the public hero shows the figures the editor previewed.
+ * The live figures behind the Home hero's stat tiles, from `GET /public/stats`.
+ * The backend narrows these out of the same `getPlatformStats` the admin
+ * Reports page and the CMS content preview read, so the public hero shows the
+ * figures the editor previewed. `wasteCollectedKg` covers the last 30 days.
  */
 export interface PublicStats {
-  gatewayOnlineRatePct: number;
-  alertResolutionRatePct: number;
-  overflowsTrendPct: number;
+  registeredBins: number;
+  wasteCollectedKg: number;
 }
 
 export const publicStatsService = {

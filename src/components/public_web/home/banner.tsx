@@ -12,23 +12,19 @@ import { publicStatsService } from "../../../services/public-stats.service";
 const FALLBACK_SLIDES = [banner, banner2, banner3];
 
 /**
- * Labels for the three hero tiles, in the order the admin content preview
- * renders them. The numbers are real platform figures from `/public/stats`,
- * not CMS copy, so only the labels live here.
- */
-const STAT_LABELS = [
-  "Live operational visibility",
-  "Alerts resolved on time",
-  "Less overflow and waste delay",
-];
-
-/**
  * Placeholder shown while the stats request is in flight or after it fails.
  * A dash rather than an invented figure: these tiles claim to be live platform
  * numbers, so showing a plausible-looking constant when we have none would
  * misrepresent the deployment. Matches the admin preview's own fallback.
  */
 const STAT_PLACEHOLDER = "—";
+
+/** Kilograms below 1 t, tonnes (one decimal) from there up. */
+function formatWaste(kg: number): string {
+  return kg >= 1000
+    ? `${(kg / 1000).toLocaleString(undefined, { maximumFractionDigits: 1 })} t`
+    : `${Math.round(kg).toLocaleString()} kg`;
+}
 type BannerProps = {
   eyebrow?: string;
   heading?: string;
@@ -57,32 +53,33 @@ export default function Banner({
     cmsSlides && cmsSlides.length > 0 ? cmsSlides : FALLBACK_SLIDES;
 
   /*
-   * Same three figures the admin content preview shows, from the same
-   * `getPlatformStats` aggregation behind `/public/stats`. `useAsync` surfaces
-   * a failed request as `data: null`, which is exactly the placeholder case —
-   * a visitor should never be told the platform is at 0% because the API blipped.
+   * Registered bins and collected waste come from the same `getPlatformStats`
+   * aggregation the admin Reports page reads, via `/public/stats`. `useAsync`
+   * surfaces a failed request as `data: null`, which is exactly the placeholder
+   * case — a visitor should never be told there are 0 bins because the API
+   * blipped. The alerting tile is a product claim, not a measurement, so it is
+   * static.
    */
   const { data: platformStats } = useAsync(
     (signal) => publicStatsService.getPublicStats(signal),
     [],
   );
 
-  const percentages = platformStats
-    ? [
-        platformStats.gatewayOnlineRatePct,
-        platformStats.alertResolutionRatePct,
-        platformStats.overflowsTrendPct,
-      ]
-    : [];
-
-  const statTiles = STAT_LABELS.map((label, index) => {
-    const percentage = percentages[index];
-    return {
-      label,
-      value:
-        percentage == null ? STAT_PLACEHOLDER : `${Math.round(percentage)}%`,
-    };
-  });
+  const statTiles = [
+    {
+      label: "Smart bins registered",
+      value: platformStats
+        ? platformStats.registeredBins.toLocaleString()
+        : STAT_PLACEHOLDER,
+    },
+    {
+      label: "Waste collected (last 30 days)",
+      value: platformStats
+        ? formatWaste(platformStats.wasteCollectedKg)
+        : STAT_PLACEHOLDER,
+    },
+    { label: "Real-time bin alerts", value: "24/7" },
+  ];
 
   const [current, setCurrent] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
