@@ -1,59 +1,51 @@
-import { BarChart3, Leaf, MapPin } from "lucide-react";
+import { ArrowRight, MapPin } from "lucide-react";
+import { Link } from "react-router-dom";
 
-const outcomes = [
-  {
-    label: "Cleaner cities",
-    icon: Leaf,
-    color:
-      "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
-  },
-  {
-    label: "Smarter collection",
-    icon: MapPin,
-    color: "bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300",
-  },
-  {
-    label: "Better decisions",
-    icon: BarChart3,
-    color: "bg-cyan-100 text-cyan-700 dark:bg-cyan-500/15 dark:text-cyan-300",
-  },
-];
+type AboutCTAProps = {
+  heading?: string;
+  body?: string;
+};
 
-export default function AboutCTA() {
+const DEFAULT_HEADING = "See SmartBin in action";
+const DEFAULT_BODY =
+  "Check live bin status across the network, or talk to our team about bringing SmartBin to your city or organization.";
+
+/** Closing banner. The copy is CMS-editable; the two buttons are fixed navigation. */
+export default function AboutCTA({
+  heading = DEFAULT_HEADING,
+  body = DEFAULT_BODY,
+}: AboutCTAProps) {
   return (
-    <section className="pb-4">
-      <div className="rounded-4xl border border-slate-200 bg-linear-to-br from-white via-slate-50 to-cyan-50 p-6 text-center shadow-lg shadow-slate-200/60 sm:p-8 lg:p-10 dark:border-slate-700 dark:from-slate-900 dark:via-slate-800 dark:to-slate-700 dark:shadow-slate-950/40">
-        <p className="text-sm font-semibold uppercase tracking-[0.3em] text-blue-600 dark:text-blue-400">
-          Our impact
-        </p>
-        <h2 className="mt-3 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl dark:text-slate-100">
-          Technology for a more sustainable future
-        </h2>
-        <div className="mt-8 grid gap-4 md:grid-cols-3">
-          {outcomes.map((outcome) => {
-            const Icon = outcome.icon;
-            return (
-              <div
-                key={outcome.label}
-                className="rounded-3xl bg-slate-50 p-6 ring-1 ring-slate-100 dark:bg-slate-800 dark:ring-slate-700"
-              >
-                <div
-                  className={`mx-auto flex h-12 w-12 items-center justify-center rounded-full ${outcome.color}`}
-                >
-                  <Icon size={22} aria-hidden="true" />
-                </div>
-                <p className="mt-3 font-semibold text-slate-900 dark:text-slate-100">
-                  {outcome.label}
-                </p>
-              </div>
-            );
-          })}
+    <section className="pt-20" aria-labelledby="about-cta-heading">
+      <div className="relative overflow-hidden rounded-4xl bg-linear-to-br from-cyan-600 to-emerald-600 p-8 text-white shadow-xl shadow-cyan-900/20 sm:p-10 lg:p-12 dark:from-cyan-700 dark:to-emerald-700">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.18),transparent_45%)]" />
+        <div className="relative flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-2xl">
+            <h2
+              id="about-cta-heading"
+              className="text-3xl font-bold tracking-tight sm:text-4xl"
+            >
+              {heading}
+            </h2>
+            <p className="mt-4 whitespace-pre-line text-base leading-7 text-cyan-50">
+              {body}
+            </p>
+          </div>
+          <div className="flex shrink-0 flex-wrap gap-3">
+            <Link
+              to="/live-map"
+              className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-cyan-800 transition hover:bg-cyan-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              <MapPin size={16} aria-hidden="true" /> View live map
+            </Link>
+            <Link
+              to="/contact"
+              className="inline-flex items-center gap-2 rounded-full border border-white/50 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              Contact us <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          </div>
         </div>
-        <p className="mx-auto mt-6 max-w-3xl text-base leading-7 text-slate-600 dark:text-slate-300">
-          Smart Bin supports cleaner public spaces, more efficient resource
-          usage, data-driven environmental management, and long-term smart city
-          development.
-        </p>
       </div>
     </section>
   );

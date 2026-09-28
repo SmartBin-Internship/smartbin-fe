@@ -93,6 +93,55 @@ describe("userService", () => {
   });
 
   // ---------------------------------------------------------------
+  // getLoginHistory
+  // ---------------------------------------------------------------
+  describe("getLoginHistory", () => {
+    const history = [
+      { id: "1", createdAt: "2026-09-01T00:00:00Z" },
+      { id: "2", createdAt: "2026-09-02T00:00:00Z" },
+    ];
+
+    it("should unwrap an enveloped { data } response", async () => {
+      vi.mocked(apiClient.get).mockResolvedValue({ data: { data: history } });
+
+      const result = await userService.getLoginHistory();
+
+      expect(result).toEqual(history);
+      expect(apiClient.get).toHaveBeenCalledWith("/users/me/login-history", {
+        params: { limit: 20 },
+      });
+    });
+
+    it("should return a bare array response as-is", async () => {
+      vi.mocked(apiClient.get).mockResolvedValue({ data: history });
+
+      await expect(userService.getLoginHistory()).resolves.toEqual(history);
+    });
+
+    it("should pass a custom limit", async () => {
+      vi.mocked(apiClient.get).mockResolvedValue({ data: [] });
+
+      await userService.getLoginHistory(5);
+
+      expect(apiClient.get).toHaveBeenCalledWith("/users/me/login-history", {
+        params: { limit: 5 },
+      });
+    });
+
+    it("should return empty array when envelope has no data", async () => {
+      vi.mocked(apiClient.get).mockResolvedValue({ data: {} });
+
+      await expect(userService.getLoginHistory()).resolves.toEqual([]);
+    });
+
+    it("should return empty array when body is null", async () => {
+      vi.mocked(apiClient.get).mockResolvedValue({ data: null });
+
+      await expect(userService.getLoginHistory()).resolves.toEqual([]);
+    });
+  });
+
+  // ---------------------------------------------------------------
   // updateProfile
   // ---------------------------------------------------------------
   describe("updateProfile", () => {

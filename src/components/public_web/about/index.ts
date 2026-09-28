@@ -1,11 +1,9 @@
 export { default as AboutHero } from "./AboutHero";
 export { default as AboutWhatIs } from "./AboutWhatIs";
-export { default as AboutHowItWorks } from "./AboutHowItWorks";
 export { default as AboutProblems } from "./AboutProblems";
 export { default as AboutFocus } from "./AboutFocus";
-export { default as AboutSummary } from "./AboutSummary";
+export { default as AboutWhy } from "./AboutWhy";
 export { default as AboutObjectives } from "./AboutObjectives";
-export { default as AboutBenefits } from "./AboutBenefits";
 export { default as AboutSupport } from "./AboutSupport";
 export { default as AboutOrganization } from "./AboutOrganization";
 export { default as AboutCTA } from "./AboutCTA";

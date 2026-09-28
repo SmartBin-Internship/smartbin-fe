@@ -3,38 +3,65 @@ import smartbinImage from "../../../assets/images/smartbin2.jpg";
 import {
   AboutHero,
   AboutWhatIs,
-  AboutHowItWorks,
-  AboutSummary,
-  AboutBenefits,
+  AboutWhy,
   AboutCTA,
 } from "../../../components/public_web/about";
 import { usePageContent } from "../../../hooks/usePageContent";
+import { parseCards } from "../../../types/cms";
 
-const visionText =
-  "To contribute to cleaner, smarter, and more sustainable cities through connected waste management technology.";
-const missionText =
-  "To provide smart technology that helps organizations monitor waste more effectively, improve collection management, and make better use of data.";
+/** A trimmed field value, or `undefined` so the component's default applies. */
+function text(value: string | undefined | null): string | undefined {
+  return value?.trim() || undefined;
+}
 
+/**
+ * The page's copy comes from the `about` CMS sections the admin's About page
+ * editor writes (`smartbin-admin-bo` → CMS → Content → About): `hero`,
+ * `whatIs`, `why` and `cta`, keyed exactly as that editor's schema names their
+ * fields. `heading`/`body`/`imageUrl` are only the summary the backend derives
+ * from those fields, so they serve as the fallback for a section saved before
+ * the schema-driven editor existed (e.g. the original seeded About hero).
+ *
+ * Every value is optional here — each component ships the current site copy as
+ * its default, so the page renders unchanged when a section is missing,
+ * unpublished, or the API is unreachable.
+ */
 export function About() {
   const { getSection } = usePageContent("about");
-  const hero = getSection("hero", {
-    heading:
-      "Building smarter and cleaner cities with connected waste intelligence",
-    body: "SmartBin brings sensors, live data, and actionable insights together so teams can monitor waste more effectively and respond faster.",
-  });
+
+  const hero = getSection("hero", { heading: "", body: "" });
+  const whatIs = getSection("whatIs", { heading: "", body: "" });
+  const why = getSection("why", { heading: "", body: "" });
+  const cta = getSection("cta", { heading: "", body: "" });
 
   return (
     <>
       <AboutHero
-        bannerImage={hero.imageUrl || bannerImage}
-        heading={hero.heading}
-        body={hero.body}
+        bannerImage={
+          text(hero.fields.image) || text(hero.imageUrl) || bannerImage
+        }
+        eyebrow={text(hero.fields.eyebrow)}
+        heading={text(hero.fields.title) || text(hero.heading)}
+        body={text(hero.fields.body) || text(hero.body)}
       />
-      <AboutWhatIs smartbinImage={smartbinImage} />
-      <AboutHowItWorks />
-      <AboutSummary visionText={visionText} missionText={missionText} />
-      <AboutBenefits />
-      <AboutCTA />
+      <AboutWhatIs
+        smartbinImage={text(whatIs.fields.image) || smartbinImage}
+        eyebrow={text(whatIs.fields.eyebrow)}
+        heading={text(whatIs.fields.title) || text(whatIs.heading)}
+        body={text(whatIs.fields.body) || text(whatIs.body)}
+        steps={parseCards(whatIs.fields.steps)}
+      />
+      <AboutWhy
+        eyebrow={text(why.fields.eyebrow)}
+        heading={text(why.fields.title) || text(why.heading)}
+        vision={text(why.fields.vision)}
+        mission={text(why.fields.mission)}
+        cards={parseCards(why.fields.cards)}
+      />
+      <AboutCTA
+        heading={text(cta.fields.title) || text(cta.heading)}
+        body={text(cta.fields.body) || text(cta.body)}
+      />
     </>
   );
 }
