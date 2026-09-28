@@ -5,7 +5,6 @@ import { useAsync } from "../../../../hooks/useAsync";
 import ProductGallery from "../../../../components/public_web/products/ProductGallery";
 import ProductDetailSummary from "../../../../components/public_web/products/ProductDetailSummary";
 import ProductSpecifications from "../../../../components/public_web/products/ProductSpecifications";
-import ProductInquiryForm from "../../../../components/public_web/products/ProductInquiryForm";
 
 export function ProductDetail() {
   const { id } = useParams();
@@ -148,11 +147,10 @@ export function ProductDetail() {
           </section>
         </div>
 
-        {/* Right column — sticky: summary, specs, inquiry form, related products */}
+        {/* Right column — sticky: summary, specs, related products */}
         <div className="space-y-6 lg:sticky lg:top-20">
           <ProductDetailSummary product={product} />
           <ProductSpecifications product={product} />
-          <ProductInquiryForm productName={product.name} />
           {/* <ProductRelatedList products={relatedProducts} /> */}
         </div>
       </div>

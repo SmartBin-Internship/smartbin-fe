@@ -3,7 +3,6 @@ import type { RouteObject } from "react-router-dom";
 import { Home } from "../pages/public_web/Home/page";
 import { About } from "../pages/public_web/About/page";
 import { Contact } from "../pages/public_web/Contact/page";
-import { ContactMessage } from "../pages/public_web/ContactMessage/page";
 import { FAQs } from "../pages/public_web/FAQs/page";
 import { LiveMap } from "../pages/public_web/LiveMap/page";
 import { Products } from "../pages/public_web/products/page";
@@ -18,7 +17,6 @@ export const publicRoutes: RouteObject[] = [
       { path: "/", element: <Home /> },
       { path: "/about", element: <About /> },
       { path: "/contact", element: <Contact /> },
-      { path: "/contact/message", element: <ContactMessage /> },
       { path: "/faqs", element: <FAQs /> },
       { path: "/live-map", element: <LiveMap /> },
       { path: "/smart-bin-network", element: <LiveMap /> },
