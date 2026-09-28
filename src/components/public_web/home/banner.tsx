@@ -65,18 +65,25 @@ export default function Banner({
     [],
   );
 
+  // Each field is validated (or `null`) by the service, so one missing value
+  // only blanks its own tile.
+  const registeredBins = platformStats?.registeredBins ?? null;
+  const wasteCollectedKg = platformStats?.wasteCollectedKg ?? null;
+
   const statTiles = [
     {
       label: "Smart bins registered",
-      value: platformStats
-        ? platformStats.registeredBins.toLocaleString()
-        : STAT_PLACEHOLDER,
+      value:
+        registeredBins == null
+          ? STAT_PLACEHOLDER
+          : registeredBins.toLocaleString(),
     },
     {
       label: "Waste collected (last 30 days)",
-      value: platformStats
-        ? formatWaste(platformStats.wasteCollectedKg)
-        : STAT_PLACEHOLDER,
+      value:
+        wasteCollectedKg == null
+          ? STAT_PLACEHOLDER
+          : formatWaste(wasteCollectedKg),
     },
     { label: "Real-time bin alerts", value: "24/7" },
   ];

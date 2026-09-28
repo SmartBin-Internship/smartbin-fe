@@ -39,6 +39,54 @@ describe("publicStatsService.getPublicStats", () => {
     expect(mockGet).toHaveBeenCalledWith("/public/stats", { signal });
   });
 
+  // Regression: a backend still on the old percentage contract must not reach
+  // the hero as `undefined` numbers, which crashed the Home page.
+  it("returns nulls for the old percentage response shape", async () => {
+    respond({
+      gatewayOnlineRatePct: 91.7,
+      alertResolutionRatePct: 95,
+      overflowsTrendPct: 42.5,
+    });
+
+    await expect(publicStatsService.getPublicStats()).resolves.toEqual({
+      registeredBins: null,
+      wasteCollectedKg: null,
+    });
+  });
+
+  it.each([
+    ["a numeric string", "120"],
+    ["NaN", Number.NaN],
+    ["Infinity", Number.POSITIVE_INFINITY],
+    ["a negative number", -5],
+    ["null", null],
+  ])("rejects %s as a count", async (_label, value) => {
+    respond({ registeredBins: value, wasteCollectedKg: value });
+
+    await expect(publicStatsService.getPublicStats()).resolves.toEqual({
+      registeredBins: null,
+      wasteCollectedKg: null,
+    });
+  });
+
+  it("keeps a valid field when the other is missing", async () => {
+    respond({ registeredBins: 42 });
+
+    await expect(publicStatsService.getPublicStats()).resolves.toEqual({
+      registeredBins: 42,
+      wasteCollectedKg: null,
+    });
+  });
+
+  it("returns nulls for a null payload", async () => {
+    respond(null);
+
+    await expect(publicStatsService.getPublicStats()).resolves.toEqual({
+      registeredBins: null,
+      wasteCollectedKg: null,
+    });
+  });
+
   // The hero renders a placeholder rather than 0 when this rejects, so the
   // error has to reach `useAsync` instead of being swallowed into a zero.
   it("propagates a rejected request", async () => {
