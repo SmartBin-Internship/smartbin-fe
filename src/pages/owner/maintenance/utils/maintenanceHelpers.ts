@@ -5,7 +5,7 @@ import type {
   MaintenanceStatus,
 } from "../../../../types/maintenance";
 
-export const PAGE_SIZE = 7;
+export const PAGE_SIZE = 8;
 
 export const statusConfig: Record<
   MaintenanceStatus,

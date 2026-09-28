@@ -175,11 +175,11 @@ export const CollectionDetailModal: React.FC<CollectionDetailModalProps> = ({
           </DetailSection>
 
           {log.notes?.trim() && (
-            <div className="mt-1 rounded-xl bg-slate-50 p-3 dark:bg-slate-800/80">
-              <p className="m-0 text-[10px] font-bold uppercase tracking-wide text-slate-400">
+            <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-600 dark:bg-slate-700/60">
+              <p className="m-0 text-[10px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-300">
                 {t("collectors.table.notes", { defaultValue: "Notes" })}
               </p>
-              <p className="m-0 mt-1 whitespace-pre-wrap text-sm leading-relaxed text-slate-700 dark:text-slate-200">
+              <p className="m-0 mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-slate-700 dark:text-white">
                 {log.notes}
               </p>
             </div>

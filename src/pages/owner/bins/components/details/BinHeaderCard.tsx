@@ -18,8 +18,8 @@ export const BinHeaderCard: React.FC<BinHeaderCardProps> = ({ bin }) => {
         <h1 className="m-0 text-xl font-bold text-slate-900 dark:text-slate-100 sm:text-2xl">
           {bin.name}
         </h1>
-        <p className="m-0 mt-1 flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-          <MapPin className="h-3.5 w-3.5 text-emerald-600" />
+        <p className="m-0 mt-1 flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
+          <MapPin className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
           {bin.location}
         </p>
         {bin.district && (

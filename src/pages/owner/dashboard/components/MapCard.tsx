@@ -6,12 +6,24 @@ import { OSMMap } from "../../../../components/map/OSMMap";
 import type { BinCard } from "../../../../types/bin";
 import { useTheme } from "../../../../contexts/themeContext";
 
-/** Composes "Bin A, Bin B +N more" from a list of bins. */
+function shortenLocation(location: string): string {
+  const text = (location || "").trim();
+  if (!text) return "";
+  const parts = text.split(/\s*[•·]\s*|\s+-\s+/);
+  const head = parts[0]?.trim() || text;
+  return head.length > 24 ? `${head.slice(0, 22)}…` : head;
+}
+
+/** Composes "Khan A, Khan B +1 more" from a list of bins. */
 function formatLocations(affectedBins: BinCard[]) {
-  const locations = affectedBins.slice(0, 2).map((bin) => bin.location);
-  return affectedBins.length > 2
-    ? `${locations.join(", ")} +${affectedBins.length - 2} more`
-    : locations.join(", ");
+  const short = affectedBins
+    .map((b) => shortenLocation(b.location))
+    .filter(Boolean);
+
+  const shown = short.slice(0, 2);
+  const extra = short.length - shown.length;
+
+  return extra > 0 ? `${shown.join(", ")} +${extra} more` : shown.join(", ");
 }
 
 interface MapCardProps {
@@ -36,11 +48,11 @@ export const MapCard: React.FC<MapCardProps> = ({
   const telemetryMessage = loading
     ? "Checking the latest bin status..."
     : fullBins.length > 0
-      ? `Collection needed: ${formatLocations(fullBins)} ${fullBins.length === 1 ? "is" : "are"} full.`
+      ? `${fullBins.length} bin${fullBins.length === 1 ? "" : "s"} need collection: ${formatLocations(fullBins)}.`
       : offlineBins.length > 0
-        ? `Connection issue: ${formatLocations(offlineBins)} ${offlineBins.length === 1 ? "is" : "are"} not reporting.`
+        ? `${offlineBins.length} bin${offlineBins.length === 1 ? "" : "s"} offline: ${formatLocations(offlineBins)}.`
         : warningBins.length > 0
-          ? `Heads up: ${formatLocations(warningBins)} ${warningBins.length === 1 ? "is" : "are"} nearing capacity.`
+          ? `${warningBins.length} bin${warningBins.length === 1 ? "" : "s"} nearing capacity: ${formatLocations(warningBins)}.`
           : "All bins are online and operating normally.";
 
   return (

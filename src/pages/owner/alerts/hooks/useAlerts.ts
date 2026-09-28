@@ -42,13 +42,13 @@ export const useAlerts = () => {
 
   const markSeen = useCallback(
     (alertId: string) => {
-      setSeen((prev) => {
-        if (prev.has(alertId)) return prev;
-        const next = new Set(prev);
-        next.add(alertId);
-        saveIdSet(seenKey(user?.id), next);
-        return next;
-      });
+      // Synchronous read-modify-write so the update persists even if the
+      // component unmounts immediately (e.g. click navigates to bin details).
+      const current = loadIdSet(seenKey(user?.id));
+      if (current.has(alertId)) return;
+      current.add(alertId);
+      saveIdSet(seenKey(user?.id), current);
+      setSeen(new Set(current));
       window.dispatchEvent(new Event("alerts-seen-updated"));
     },
     [user?.id],
@@ -56,7 +56,6 @@ export const useAlerts = () => {
 
   const fetchAlerts = useCallback(
     async (silent = false) => {
-      // Already loading — mark dirty and exit (one trailing refresh after current finishes)
       if (inFlightRef.current) {
         pendingRefreshRef.current = true;
         return;
@@ -95,7 +94,6 @@ export const useAlerts = () => {
         setLoading(false);
       } finally {
         inFlightRef.current = false;
-        // Events arrived while we were fetching → one more silent pass
         if (pendingRefreshRef.current) {
           pendingRefreshRef.current = false;
           void fetchAlerts(true);
@@ -109,7 +107,6 @@ export const useAlerts = () => {
     void fetchAlerts(false);
   }, [fetchAlerts]);
 
-  // Debounce live refreshes so bursts of alert:created/updated become one fetch
   useEffect(() => {
     const onAlertsUpdated = () => {
       if (debounceTimerRef.current != null) {
@@ -133,12 +130,10 @@ export const useAlerts = () => {
 
   const handleClear = async (alert: Alert) => {
     if (alert.isResolved) {
-      setDismissed((prev) => {
-        const next = new Set(prev);
-        next.add(alert.id);
-        saveIdSet(dismissedKey(user?.id), next);
-        return next;
-      });
+      const current = loadIdSet(dismissedKey(user?.id));
+      current.add(alert.id);
+      saveIdSet(dismissedKey(user?.id), current);
+      setDismissed(new Set(current));
       markSeen(alert.id);
       return;
     }
@@ -161,12 +156,10 @@ export const useAlerts = () => {
             : a,
         ),
       );
-      setDismissed((prev) => {
-        const next = new Set(prev);
-        next.add(alert.id);
-        saveIdSet(dismissedKey(user?.id), next);
-        return next;
-      });
+      const current = loadIdSet(dismissedKey(user?.id));
+      current.add(alert.id);
+      saveIdSet(dismissedKey(user?.id), current);
+      setDismissed(new Set(current));
       markSeen(alert.id);
       window.dispatchEvent(new Event("alerts-updated"));
     } catch (err) {

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { motion, AnimatePresence } from "framer-motion";
-import { AlertCircle, Loader2 } from "lucide-react";
+import { AlertCircle, Calendar, Loader2 } from "lucide-react";
 import type { CollectionLog } from "../../../types/collection-log";
 import { useCollections } from "./hooks/useCollections";
 import { CollectorsKpiGrid } from "./components/CollectorsKpiGrid";
@@ -25,6 +25,10 @@ export const CollectorsPage: React.FC = () => {
   const pageLogs = logs.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
   const goPrev = () => setPage((current) => Math.max(1, current - 1));
   const goNext = () => setPage((current) => Math.min(totalPages, current + 1));
+
+  // Footer range: "Showing 1–7 of 42"
+  const rangeStart = logs.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1;
+  const rangeEnd = Math.min(safePage * PAGE_SIZE, logs.length);
 
   if (loading) {
     return (
@@ -66,17 +70,33 @@ export const CollectorsPage: React.FC = () => {
 
       <CollectorsKpiGrid logs={logs} language={i18n.language} />
 
-      <CollectionHistoryTable
-        logs={logs}
-        page={safePage}
-        pageLogs={pageLogs}
-        totalPages={totalPages}
-        language={i18n.language}
-        onPrev={goPrev}
-        onNext={goNext}
-        onPage={setPage}
-        onView={setDetail}
-      />
+      {/* Collection history card */}
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-[#1E293B]">
+        {/* Header strip */}
+        <div className="flex items-center gap-2 border-b border-slate-200 px-5 py-3.5 dark:border-slate-700">
+          <Calendar className="h-4 w-4 text-emerald-600" />
+          <h3 className="m-0 text-sm font-bold text-slate-800 dark:text-slate-100">
+            {t("collectors.historyTitle", {
+              defaultValue: "Collection History",
+            })}
+          </h3>
+        </div>
+
+        {/* Body */}
+        <CollectionHistoryTable
+          logs={logs}
+          page={safePage}
+          pageLogs={pageLogs}
+          totalPages={totalPages}
+          language={i18n.language}
+          rangeStart={rangeStart}
+          rangeEnd={rangeEnd}
+          onPrev={goPrev}
+          onNext={goNext}
+          onPage={setPage}
+          onView={setDetail}
+        />
+      </div>
 
       {/*
         Intentional: owner portal does not show paidAmount.

@@ -13,10 +13,10 @@ import {
   typeConfig,
 } from "../utils/alertsHelpers";
 
-const cardHover = {
-  whileHover: { y: -3, scale: 1.01 },
-  whileTap: { scale: 0.995 },
-  transition: { type: "spring" as const, stiffness: 320, damping: 24 },
+const rowMotion = {
+  whileHover: { x: 2 },
+  whileTap: { scale: 0.998 },
+  transition: { type: "spring" as const, stiffness: 320, damping: 26 },
 };
 
 interface AlertCardProps {
@@ -51,43 +51,45 @@ export const AlertCard: React.FC<AlertCardProps> = ({
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 6 }}
+      initial={{ opacity: 0, y: 4 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{
-        ...cardHover.transition,
-        delay: Math.min(index * 0.03, 0.25),
-      }}
+      transition={{ delay: Math.min(index * 0.02, 0.2) }}
+      whileHover={rowMotion.whileHover}
+      whileTap={rowMotion.whileTap}
       onClick={() => {
         onMarkSeen(alert.id);
         if (canOpenBin) navigate(`/owner/bins/${alert.binId}`);
       }}
-      className={`flex flex-col justify-between gap-3 rounded-2xl border border-slate-200 border-l-4 ${cfg.accentBorder} bg-white p-4 shadow-sm transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-[#1E293B] dark:hover:bg-slate-800 sm:flex-row sm:items-center ${canOpenBin ? "cursor-pointer" : ""}`}
+      className={`group flex flex-col gap-3 border-l-4 ${cfg.accentBorder} bg-transparent px-5 py-4 transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/40 sm:flex-row sm:items-center ${
+        canOpenBin ? "cursor-pointer" : ""
+      }`}
     >
+      {/* Icon + main content */}
       <div className="flex min-w-0 flex-1 items-start gap-3.5">
         <div
-          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${cfg.iconBg}`}
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${cfg.iconBg}`}
         >
-          <AlertIcon className="h-4 w-4" />
+          <AlertIcon className="h-4.5 w-4.5" />
         </div>
 
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <span
-              className={`inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${cfg.badge}`}
+              className={`inline-flex items-center rounded-md px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide ${cfg.badge}`}
             >
               {t(cfg.labelKey)}
             </span>
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            <span className="text-[12px] font-medium text-slate-500 dark:text-slate-400">
               {formatTime(alert.triggeredAt, language)}
             </span>
             {isNew && (
-              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[9px] font-bold uppercase text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400">
+              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400">
                 {t("alerts.new")}
               </span>
             )}
           </div>
 
-          <p className="m-0 text-sm leading-snug text-slate-800 dark:text-slate-100">
+          <p className="m-0 text-[15px] leading-snug text-slate-800 dark:text-slate-100">
             <span className="font-bold text-slate-900 dark:text-white">
               {binName}
             </span>
@@ -99,7 +101,8 @@ export const AlertCard: React.FC<AlertCardProps> = ({
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-2 border-t border-slate-100 pt-3 dark:border-slate-700 sm:border-t-0 sm:pt-0">
+      {/* Actions */}
+      <div className="flex shrink-0 items-center gap-2">
         <button
           type="button"
           disabled={!canOpenBin}
@@ -115,7 +118,7 @@ export const AlertCard: React.FC<AlertCardProps> = ({
             onMarkSeen(alert.id);
             if (canOpenBin) navigate(`/owner/bins/${alert.binId}`);
           }}
-          className="flex cursor-pointer items-center gap-1.5 rounded-lg border-none bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-800 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 dark:bg-emerald-600"
+          className="flex cursor-pointer items-center gap-1.5 rounded-lg border-none bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-800 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 dark:bg-emerald-600"
         >
           <ExternalLink className="h-3.5 w-3.5" />
           {t("alerts.viewBin")}
@@ -130,7 +133,7 @@ export const AlertCard: React.FC<AlertCardProps> = ({
           }}
           title={t("alerts.clear", { defaultValue: "Clear" })}
           aria-label={t("alerts.clear", { defaultValue: "Clear" })}
-          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-60 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-rose-800 dark:hover:bg-rose-900/30 dark:hover:text-rose-400"
+          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-60 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-rose-800 dark:hover:bg-rose-900/30 dark:hover:text-rose-400"
         >
           {resolvingId === alert.id ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
