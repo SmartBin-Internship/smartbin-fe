@@ -106,6 +106,40 @@ describe("cmsService", () => {
       });
       expect(result).toEqual(faqs);
     });
+
+    it("drops malformed records and defaults unknown fields", async () => {
+      const valid = {
+        id: "f1",
+        order: 1,
+        question: "Q",
+        answer: "A",
+        type: "general",
+        status: "published",
+        createdAt: "",
+        updatedAt: "",
+      };
+      respond([
+        valid,
+        { ...valid, id: "f2", question: null },
+        { ...valid, id: "f3", answer: 42 },
+        null,
+        "not-a-faq",
+        { ...valid, id: "f4", type: "billing", order: "x" },
+      ]);
+
+      const result = await cmsService.getFaqs();
+
+      expect(result.map((faq) => faq.id)).toEqual(["f1", "f4"]);
+      expect(result[1]).toMatchObject({ type: "general", order: 0 });
+    });
+
+    it("rejects a payload that is not a list", async () => {
+      respond({ question: "Q" });
+
+      await expect(cmsService.getFaqs()).rejects.toThrow(
+        "Unexpected FAQ response",
+      );
+    });
   });
 
   describe("getPageContent", () => {
