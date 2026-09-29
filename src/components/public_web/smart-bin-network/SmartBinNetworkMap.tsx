@@ -3,14 +3,12 @@ import {
   MapContainer,
   TileLayer,
   Marker,
-  Popup,
   ZoomControl,
   useMap,
 } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { Bin, BinStatus } from "../../../mock/bins";
-import { Battery, Clock } from "lucide-react";
 
 type BinWithPosition = Bin & {
   position?: [number, number];
@@ -165,43 +163,7 @@ export function SmartBinNetworkMap({
                     }
                   },
                 }}
-              >
-                <Popup className="leaflet-popup-transparent">
-                  <div className="rounded-2xl border border-slate-200 bg-white p-5 text-sm shadow-sm dark:border-slate-800 dark:bg-slate-950">
-                    <p className="font-semibold text-slate-900 dark:text-slate-100">
-                      {bin.id}
-                    </p>
-
-                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                      {bin.location}
-                    </p>
-
-                    <div className="mt-3 flex flex-wrap gap-2 text-xs">
-                      <span className="rounded-full bg-slate-100 px-2 py-1 text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                        {statusLabel[bin.status]}
-                      </span>
-
-                      {bin.fill !== null && (
-                        <span className="rounded-full bg-slate-100 px-2 py-1 text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                          {bin.fill}% full
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
-                      <span className="inline-flex items-center gap-1">
-                        <Battery className="h-3.5 w-3.5" />
-                        {bin.battery !== null ? `${bin.battery}%` : "—"}
-                      </span>
-
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="h-3.5 w-3.5" />
-                        {bin.lastUpdated}
-                      </span>
-                    </div>
-                  </div>
-                </Popup>
-              </Marker>
+              />
             );
           })}
         </MapContainer>
