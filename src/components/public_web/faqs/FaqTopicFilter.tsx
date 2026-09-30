@@ -10,7 +10,9 @@ interface FaqTopicFilterProps {
 
 /**
  * A single row of topic tabs. Topics with no published FAQs are hidden so
- * visitors never land on an empty category.
+ * visitors never land on an empty category. The selected topic stays visible
+ * even when a search leaves it at zero; the page never selects a topic that
+ * has no published FAQs at all.
  */
 export default function FaqTopicFilter({
   selected,

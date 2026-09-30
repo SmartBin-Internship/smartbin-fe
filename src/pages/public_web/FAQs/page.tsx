@@ -7,7 +7,7 @@ import {
   SearchX,
   X,
 } from "lucide-react";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   FAQ_TOPICS,
@@ -31,7 +31,7 @@ export function FAQs() {
   // linked to directly (e.g. `/faqs?type=installation`).
   const [searchParams, setSearchParams] = useSearchParams();
   const typeParam = searchParams.get("type");
-  const selectedType = isFaqType(typeParam) ? typeParam : null;
+  const requestedType = isFaqType(typeParam) ? typeParam : null;
   const query = searchParams.get("q") ?? "";
 
   // Fetch every FAQ once and filter client-side so topic counts are available
@@ -45,6 +45,24 @@ export function FAQs() {
     () => [...(data ?? [])].sort((a, b) => a.order - b.order),
     [data],
   );
+
+  // A shared link may point at a topic whose FAQs have since been unpublished.
+  // Fall back to "All" rather than showing an empty topic.
+  const topicAvailable =
+    !requestedType || faqs.some((faq) => faq.type === requestedType);
+  const selectedType = topicAvailable ? requestedType : null;
+
+  useEffect(() => {
+    if (!data || topicAvailable) return;
+    setSearchParams(
+      (prev) => {
+        const params = new URLSearchParams(prev);
+        params.delete("type");
+        return params;
+      },
+      { replace: true },
+    );
+  }, [data, topicAvailable, setSearchParams]);
 
   const normalizedQuery = query.trim().toLowerCase();
   const searched = useMemo(

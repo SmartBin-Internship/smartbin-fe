@@ -98,6 +98,30 @@ describe("FAQs page", () => {
     expect(screen.queryByText("What is a Smart Bin?")).not.toBeInTheDocument();
   });
 
+  it("falls back to all topics when the linked topic has no FAQs", async () => {
+    getFaqs.mockResolvedValue(FAQS.filter((f) => f.type !== "support"));
+    renderPage("/faqs?type=support");
+
+    expect(await screen.findByText("What is a Smart Bin?")).toBeInTheDocument();
+    expect(screen.getByText("3 questions")).toBeInTheDocument();
+    const topics = within(
+      screen.getByRole("navigation", { name: "FAQ topics" }),
+    );
+    expect(topics.getByRole("button", { name: /^All/ })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(
+      topics.queryByRole("button", { name: /Support/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("No questions match your search."),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Clear filters" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("searches questions and answers, and can clear back to everything", async () => {
     getFaqs.mockResolvedValue(FAQS);
     renderPage();
