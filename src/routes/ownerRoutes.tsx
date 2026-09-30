@@ -7,6 +7,9 @@ import { BinsPage } from "../pages/owner/bins/BinsPage";
 import { MapPage } from "../pages/owner/map/MapPage";
 import { BinDetailsPage } from "../pages/owner/bins/BinsDetailsPage";
 import { SettingsPage } from "../pages/owner/settings/SettingsPage";
+import { ProfileTab } from "../pages/owner/settings/tabs/ProfileTab";
+import { NotificationsTab } from "../pages/owner/settings/tabs/NotificationsTab";
+import { SecurityTab } from "../pages/owner/settings/tabs/SecurityTab";
 import { AlertsPage } from "../pages/owner/alerts/AlertsPage";
 import { CollectorsPage } from "../pages/owner/collectors/CollectorsPage";
 import { MaintenancePage } from "../pages/owner/maintenance/MaintenancePage";
@@ -44,6 +47,25 @@ export const ownerRoutes: RouteObject[] = [
       {
         path: "settings",
         element: <SettingsPage />,
+        children: [
+          // Redirect /owner/settings → /owner/settings/profile
+          {
+            index: true,
+            element: <Navigate to="profile" replace />,
+          },
+          {
+            path: "profile",
+            element: <ProfileTab />,
+          },
+          {
+            path: "notifications",
+            element: <NotificationsTab />,
+          },
+          {
+            path: "security",
+            element: <SecurityTab />,
+          },
+        ],
       },
       {
         path: "alerts",

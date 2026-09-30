@@ -402,10 +402,26 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
       applyFilter(cachedUnresolvedRef.current);
       setSeenTick((n) => n + 1);
     };
+    // Refresh bell when maintenance status changes.
+    // Short debounce so BE can commit MAINTENANCE_UPDATED before fetch.
+    let maintenanceDebounce: number | null = null;
+    const onMaintenanceUpdated = () => {
+      if (maintenanceDebounce != null) {
+        window.clearTimeout(maintenanceDebounce);
+      }
+      // Immediate attempt
+      void fetchUnread();
+      // Trailing fetch in case alert row was slightly after the event
+      maintenanceDebounce = window.setTimeout(() => {
+        maintenanceDebounce = null;
+        void fetchUnread();
+      }, 300);
+    };
 
     window.addEventListener("alerts-updated", onAlertsUpdated);
     window.addEventListener("owner-prefs-updated", onPrefsUpdated);
     window.addEventListener("alerts-seen-updated", onSeenUpdated);
+    window.addEventListener("maintenance-updated", onMaintenanceUpdated);
 
     return () => {
       cancelled = true;
@@ -413,6 +429,10 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
       window.removeEventListener("alerts-updated", onAlertsUpdated);
       window.removeEventListener("owner-prefs-updated", onPrefsUpdated);
       window.removeEventListener("alerts-seen-updated", onSeenUpdated);
+      window.removeEventListener("maintenance-updated", onMaintenanceUpdated);
+      if (maintenanceDebounce != null) {
+        window.clearTimeout(maintenanceDebounce);
+      }
     };
   }, [user?.id]);
 

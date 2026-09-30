@@ -20,12 +20,18 @@ export const OwnerLayout: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    const onMaintenanceSocket = () => {
+      window.dispatchEvent(new Event("maintenance-updated"));
+      // Alerts page + navbar listen for this
+      window.dispatchEvent(new Event("alerts-updated"));
+    };
+
+    // Bin telemetry — pages listen for "bin-updated"
     const offBin = websocketService.on("bin:updated", (payload) => {
       window.dispatchEvent(new CustomEvent("bin-updated", { detail: payload }));
-      // Do not dispatch alerts-updated here — bin telemetry alone is not an alert change.
-      // Alerts refresh only on alert:created / alert:updated below.
     });
 
+    // Alert payloads
     const offAlertCreated = websocketService.on("alert:created", () => {
       window.dispatchEvent(new Event("alerts-updated"));
     });
@@ -34,10 +40,27 @@ export const OwnerLayout: React.FC = () => {
       window.dispatchEvent(new Event("alerts-updated"));
     });
 
+    const offAlertsUpdated = websocketService.on("alerts-updated", () => {
+      window.dispatchEvent(new Event("alerts-updated"));
+    });
+
+    // BE may emit hyphen or colon — subscribe to both
+    const offMaintHyphen = websocketService.on(
+      "maintenance-updated",
+      onMaintenanceSocket,
+    );
+    const offMaintColon = websocketService.on(
+      "maintenance:updated",
+      onMaintenanceSocket,
+    );
+
     return () => {
       offBin();
       offAlertCreated();
       offAlertUpdated();
+      offAlertsUpdated();
+      offMaintHyphen();
+      offMaintColon();
     };
   }, []);
 

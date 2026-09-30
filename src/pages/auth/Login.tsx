@@ -63,13 +63,20 @@ export const Login: React.FC = () => {
   };
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#eef5f0] p-4 transition-colors dark:bg-[#071511] sm:p-6 lg:p-10">
-      <div className="pointer-events-none absolute -left-24 top-[-12rem] h-[30rem] w-[30rem] rounded-full bg-emerald-200/40 blur-3xl dark:bg-emerald-950/30" />
-      <div className="pointer-events-none absolute -bottom-48 -right-32 h-[34rem] w-[34rem] rounded-full bg-lime-200/30 blur-3xl dark:bg-lime-950/20" />
+    <div className="relative flex min-h-screen items-center justify-center overflow-y-auto overflow-x-hidden bg-[#eef5f0] p-4 transition-colors dark:bg-[#071511] sm:p-6 lg:overflow-hidden lg:p-10">
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="pointer-events-none absolute -left-24 top-[-12rem] h-[30rem] w-[30rem] rounded-full bg-emerald-200/40 blur-3xl dark:bg-emerald-950/30" />
+        <div className="pointer-events-none absolute -bottom-48 -right-32 h-[34rem] w-[34rem] rounded-full bg-lime-200/30 blur-3xl dark:bg-lime-950/20" />
+      </div>
 
-      <div className="relative flex min-h-[680px] w-full max-w-6xl overflow-hidden rounded-[2rem] bg-white shadow-[0_24px_80px_-24px_rgba(15,61,42,0.35)] ring-1 ring-emerald-950/10 transition-colors dark:bg-[#10221b] dark:ring-emerald-100/10 lg:min-h-[720px]">
-        {/* Left hero — always dark/brand, does NOT change with light/dark mode */}
-        <div className="relative hidden w-[48%] overflow-hidden bg-[#123d2e] lg:block">
+      {/*
+        Card wrapper
+      */}
+      <div className="relative flex w-full max-w-6xl flex-col overflow-hidden rounded-[2rem] bg-white shadow-[0_24px_80px_-24px_rgba(15,61,42,0.35)] ring-1 ring-emerald-950/10 transition-colors dark:bg-[#10221b] dark:ring-emerald-100/10 lg:min-h-[720px] lg:flex-row">
+        {/*
+          HERO
+        */}
+        <div className="relative h-[220px] w-full shrink-0 overflow-hidden bg-[#123d2e] sm:h-[260px] lg:h-auto lg:w-[48%]">
           <img
             src={heroImg}
             alt="Smart Bin"
@@ -77,7 +84,31 @@ export const Login: React.FC = () => {
           />
           <div className="absolute inset-0 bg-[linear-gradient(145deg,rgba(6,32,23,0.9),rgba(18,61,46,0.4)_48%,rgba(3,20,16,0.96))]" />
 
-          <div className="relative z-10 flex h-full flex-col justify-between p-8 text-white sm:p-10 xl:p-12">
+          {/* Mobile-only condensed hero */}
+          <div className="relative z-10 flex h-full flex-col justify-between p-5 text-white sm:p-6 lg:hidden">
+            <div className="flex items-center gap-2 text-xs font-semibold tracking-wide text-emerald-100">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-lime-300 text-emerald-950">
+                <Leaf size={14} strokeWidth={2.5} />
+              </span>
+              SmartBin
+            </div>
+
+            <div>
+              <p className="m-0 text-[10px] font-semibold uppercase tracking-[0.24em] text-lime-300/90">
+                {t("login.badge", "Smart Waste Management")}
+              </p>
+              <h1 className="!text-white m-0 mt-2 max-w-sm text-2xl font-bold leading-[1.1] tracking-tight sm:text-3xl">
+                {t("login.joinUs")}{" "}
+                <span className="text-lime-300">{t("login.today")}</span>
+              </h1>
+              <p className="m-0 mt-2 line-clamp-2 max-w-sm text-xs leading-5 text-emerald-100/80 sm:text-sm">
+                {t("login.tagline")}
+              </p>
+            </div>
+          </div>
+
+          {/* Desktop full hero */}
+          <div className="relative z-10 hidden h-full flex-col justify-between p-8 text-white lg:flex lg:p-10 xl:p-12">
             <div>
               <div className="flex items-center gap-2 text-sm font-semibold tracking-wide text-emerald-100">
                 <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-lime-300 text-emerald-950">
@@ -105,24 +136,31 @@ export const Login: React.FC = () => {
               </span>
             </div>
           </div>
+
+          {/* Language switcher overlaps the hero on mobile so it stays visible */}
+          <div className="absolute right-4 top-4 z-20 lg:hidden">
+            <LanguageSwitcher />
+          </div>
         </div>
 
-        {/* Right form */}
-        <div className="relative flex w-full flex-col justify-center px-6 py-10 sm:px-12 lg:w-[52%] lg:px-16 xl:px-20">
-          <div className="absolute right-6 top-6 sm:right-10 sm:top-8">
+        {/* RIGHT FORM */}
+        <div className="relative flex w-full flex-col justify-center px-5 py-8 sm:px-10 sm:py-10 lg:w-[52%] lg:px-16 lg:py-10 xl:px-20">
+          {/* Desktop language switcher */}
+          <div className="absolute right-6 top-6 hidden sm:right-10 sm:top-8 lg:block">
             <LanguageSwitcher />
           </div>
 
           <div className="mx-auto w-full max-w-md">
-            <div className="mb-7 flex justify-center">
+            {/* Logo */}
+            <div className="mb-6 flex justify-center lg:mb-7">
               <img
                 src={logoImg}
                 alt="SAAT"
-                className="h-20 w-20 rounded-full object-cover shadow-md ring-4 ring-emerald-50 dark:ring-emerald-900/40"
+                className="h-16 w-16 rounded-full object-cover shadow-md ring-4 ring-emerald-50 dark:ring-emerald-900/40 sm:h-20 sm:w-20"
               />
             </div>
 
-            <h2 className="m-0 text-center text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+            <h2 className="m-0 text-center text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50 sm:text-3xl">
               {t("login.welcomeBack")}
             </h2>
             <p className="m-0 mt-2 text-center text-sm text-slate-500 dark:text-slate-400">
@@ -135,7 +173,7 @@ export const Login: React.FC = () => {
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="mt-9 space-y-5">
+            <form onSubmit={handleSubmit} className="mt-7 space-y-5 sm:mt-9">
               <div>
                 <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
                   {t("login.email")}
