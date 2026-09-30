@@ -1,7 +1,9 @@
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useTheme } from "../../../contexts/themeContext";
 
 export function NotFound() {
+  const { t } = useTranslation();
   const { theme } = useTheme();
   const isDark = theme === "dark";
 
@@ -15,13 +17,13 @@ export function NotFound() {
       <p
         className={`text-lg mb-6 ${isDark ? "text-slate-400" : "text-slate-600"}`}
       >
-        Page not found. The URL you entered does not match any public page.
+        {t("public.notFound.body")}
       </p>
       <Link
         to="/"
         className="inline-flex items-center justify-center rounded-full bg-primary-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-primary-700"
       >
-        Go back home
+        {t("public.notFound.goHome")}
       </Link>
     </div>
   );

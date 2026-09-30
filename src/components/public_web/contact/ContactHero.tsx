@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { MessageCircle } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 type ContactHeroProps = {
   eyebrow?: string;
@@ -12,11 +13,12 @@ type ContactHeroProps = {
  * They render whenever the `contact/hero` section is missing, unpublished or the
  * API is unreachable, so the banner never falls back to an empty box.
  */
-export default function ContactHero({
-  eyebrow = "Contact Us",
-  heading = "Get in Touch",
-  body = "Have questions about Smart Bin solutions? We're here to help. Contact our team for product inquiries, support, or partnership opportunities.",
-}: ContactHeroProps) {
+export default function ContactHero(props: ContactHeroProps) {
+  const { t } = useTranslation();
+  const eyebrow = props.eyebrow ?? t("public.contact.hero.eyebrow");
+  const heading = props.heading ?? t("public.contact.hero.heading");
+  const body = props.body ?? t("public.contact.hero.body");
+
   return (
     <section className="pb-16">
       <div className="relative overflow-hidden rounded-[2rem] border border-slate-200 bg-gradient-to-br from-sky-50 via-white to-cyan-50 p-8 text-slate-900 shadow-[0_25px_80px_-35px_rgba(2,132,199,0.35)] sm:p-10 lg:p-12 dark:border-slate-700 dark:from-slate-950 dark:via-slate-900 dark:to-slate-800 dark:text-slate-100 dark:shadow-slate-900/20">
@@ -41,7 +43,7 @@ export default function ContactHero({
               className="inline-flex items-center gap-2 rounded-full bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900"
             >
               <MessageCircle size={16} aria-hidden="true" />
-              Read FAQs
+              {t("public.contact.hero.readFaqs")}
             </Link>
           </div>
         </div>

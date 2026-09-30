@@ -1,26 +1,15 @@
+import { useTranslation } from "react-i18next";
 import { getCardIcon } from "../../../lib/cardIcons";
 import type { CmsCardItem } from "../../../types/cms";
 
-/** Card copy the section falls back to when the CMS has none. */
-const DEFAULT_CARDS: CmsCardItem[] = [
-  {
-    icon: "MessageSquare",
-    title: "Product Inquiries",
-    description:
-      "Learn more about our Smart Bin products and find the right solution for your needs.",
-  },
-  {
-    icon: "MapPin",
-    title: "Installation Support",
-    description:
-      "Get assistance with deployment, setup, and integration of Smart Bin systems.",
-  },
-  {
-    icon: "Clock",
-    title: "Technical Support",
-    description:
-      "Our team is ready to help with any technical questions or issues.",
-  },
+/**
+ * Cards the section falls back to when the CMS has none; their copy lives
+ * under `public.contact.details.cards`.
+ */
+const DEFAULT_CARDS = [
+  { icon: "MessageSquare", key: "inquiries" },
+  { icon: "MapPin", key: "installation" },
+  { icon: "Clock", key: "technical" },
 ];
 
 /**
@@ -42,12 +31,21 @@ type ContactDetailsProps = {
 };
 
 export default function ContactDetails({
-  eyebrow = "Why Contact Us?",
-  heading = "Let's build something great together",
+  eyebrow: eyebrowProp,
+  heading: headingProp,
   intro,
   cards,
 }: ContactDetailsProps) {
-  const details = cards?.length ? cards : DEFAULT_CARDS;
+  const { t } = useTranslation();
+  const eyebrow = eyebrowProp ?? t("public.contact.details.eyebrow");
+  const heading = headingProp ?? t("public.contact.details.heading");
+  const details: CmsCardItem[] = cards?.length
+    ? cards
+    : DEFAULT_CARDS.map(({ icon, key }) => ({
+        icon,
+        title: t(`public.contact.details.cards.${key}.title`),
+        description: t(`public.contact.details.cards.${key}.description`),
+      }));
 
   return (
     <div className="rounded-[2rem] border border-slate-200 bg-gradient-to-br from-white via-slate-50 to-cyan-50 p-6 shadow-lg shadow-slate-200/60 sm:p-8 lg:p-10 dark:border-slate-700 dark:from-slate-900 dark:via-slate-800 dark:to-slate-700 dark:text-slate-100">

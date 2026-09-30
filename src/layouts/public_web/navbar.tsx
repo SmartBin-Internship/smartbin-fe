@@ -2,17 +2,20 @@ import saatLogo from "../../assets/images/saat-logo.jpg";
 import { NavLink } from "react-router-dom";
 import { Menu, Moon, Sun, X } from "lucide-react";
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { useTheme } from "../../contexts/themeContext";
+import { LanguageSwitcher } from "../../components/common/LanguageSwitcher";
 
 const navItems = [
-  { name: "Home", path: "/" },
-  { name: "Products", path: "/products" },
-  { name: "Live Map", path: "/live-map" },
-  { name: "About", path: "/about" },
-  { name: "Contact", path: "/contact" },
-];
+  { key: "home", path: "/" },
+  { key: "products", path: "/products" },
+  { key: "liveMap", path: "/live-map" },
+  { key: "about", path: "/about" },
+  { key: "contact", path: "/contact" },
+] as const;
 
 export default function Navbar() {
+  const { t } = useTranslation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const { theme, toggleTheme } = useTheme();
@@ -57,7 +60,7 @@ export default function Navbar() {
           <nav className="hidden md:flex items-center gap-8">
             {navItems.map((item) => (
               <NavLink
-                key={item.name}
+                key={item.key}
                 to={item.path}
                 className={({ isActive }: { isActive: boolean }) =>
                   `relative font-medium transition-all duration-200 ${
@@ -74,7 +77,7 @@ export default function Navbar() {
                 {({ isActive }: { isActive: boolean }) => (
                   <>
                     <span className="relative">
-                      {item.name}
+                      {t(`public.nav.${item.key}`)}
                       {isActive && (
                         <span className="absolute -bottom-2 left-0 h-0.5 w-full rounded-full bg-primary-600 animate-scale-in" />
                       )}
@@ -86,6 +89,7 @@ export default function Navbar() {
           </nav>
           {/* Right Buttons */}
           <div className="flex items-center gap-3">
+            <LanguageSwitcher />
             <button
               type="button"
               onClick={toggleTheme}
@@ -94,7 +98,7 @@ export default function Navbar() {
                   ? "border-slate-700 bg-slate-900 text-slate-100 hover:border-teal-400 hover:text-teal-300"
                   : "border-slate-200 bg-white text-slate-700 hover:border-primary-500 hover:text-primary-600"
               }`}
-              aria-label="Toggle theme"
+              aria-label={t("public.nav.toggleTheme")}
             >
               {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
             </button>
@@ -108,7 +112,7 @@ export default function Navbar() {
                   ? "bg-slate-900 text-slate-100 hover:bg-slate-800 hover:text-teal-300"
                   : "bg-gray-100 text-gray-700 hover:bg-primary-100 hover:text-primary-700"
               }`}
-              aria-label="Toggle menu"
+              aria-label={t("public.nav.toggleMenu")}
             >
               {isMobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
@@ -126,7 +130,7 @@ export default function Navbar() {
             <nav className="flex flex-col gap-2 px-6">
               {navItems.map((item) => (
                 <NavLink
-                  key={item.name}
+                  key={item.key}
                   to={item.path}
                   onClick={() => setIsMobileMenuOpen(false)}
                   className={({ isActive }: { isActive: boolean }) =>
@@ -141,7 +145,7 @@ export default function Navbar() {
                     }`
                   }
                 >
-                  {item.name}
+                  {t(`public.nav.${item.key}`)}
                 </NavLink>
               ))}
               <button
@@ -156,7 +160,11 @@ export default function Navbar() {
                     : "text-gray-700 hover:bg-gray-100"
                 }`}
               >
-                <span>{theme === "dark" ? "Light mode" : "Dark mode"}</span>
+                <span>
+                  {theme === "dark"
+                    ? t("public.nav.lightMode")
+                    : t("public.nav.darkMode")}
+                </span>
                 {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
               </button>
             </nav>

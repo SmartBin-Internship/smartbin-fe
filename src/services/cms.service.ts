@@ -10,10 +10,25 @@ import {
   type ProductCapacity,
 } from "../types/cms";
 
+/** Languages `/public/*` can serve CMS copy in (English is the fallback). */
+export type PublicLang = "en" | "km" | "zh";
+
 export interface ProductQuery {
   capacity?: Exclude<ProductCapacity, "All">;
   search?: string;
   sort?: "newest" | "oldest";
+  lang?: PublicLang;
+}
+
+/**
+ * Query params with `lang` dropped when it is English (or unset). English is
+ * what the backend returns without it, so English requests stay byte-for-byte
+ * what they were — and keep working against a backend that predates `?lang=`
+ * (its strict validation would 400 an unknown param).
+ */
+function withLang<T extends { lang?: PublicLang }>(params: T): Omit<T, "lang"> {
+  const { lang, ...rest } = params;
+  return lang && lang !== "en" ? { ...rest, lang } : rest;
 }
 
 const FAQ_TYPES: readonly FaqType[] = [
@@ -66,25 +81,30 @@ export const cmsService = {
   ): Promise<Product[]> => {
     const res = await publicApi.get<ApiEnvelope<CmsProduct[]>>(
       "/public/products",
-      { params, signal },
+      { params: params && withLang(params), signal },
     );
     return unwrap(res).map(toUiProduct);
   },
 
-  getProduct: async (id: string, signal?: AbortSignal): Promise<Product> => {
+  getProduct: async (
+    id: string,
+    signal?: AbortSignal,
+    lang?: PublicLang,
+  ): Promise<Product> => {
+    const params = withLang({ lang });
     const res = await publicApi.get<ApiEnvelope<CmsProduct>>(
       `/public/products/${id}`,
-      { signal },
+      Object.keys(params).length > 0 ? { params, signal } : { signal },
     );
     return toUiProduct(unwrap(res));
   },
 
   getFaqs: async (
-    params?: { type?: FaqType },
+    params?: { type?: FaqType; lang?: PublicLang },
     signal?: AbortSignal,
   ): Promise<CmsFaq[]> => {
     const res = await publicApi.get<ApiEnvelope<unknown>>("/public/faqs", {
-      params,
+      params: params && withLang(params),
       signal,
     });
     return toCmsFaqs(unwrap(res));
@@ -93,10 +113,11 @@ export const cmsService = {
   getPageContent: async (
     page: CmsPublishPage,
     signal?: AbortSignal,
+    lang?: PublicLang,
   ): Promise<CmsContent[]> => {
     const res = await publicApi.get<ApiEnvelope<CmsContent[]>>(
       "/public/content",
-      { params: { page }, signal },
+      { params: withLang({ page, lang }), signal },
     );
     return unwrap(res);
   },

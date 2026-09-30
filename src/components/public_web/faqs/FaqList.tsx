@@ -1,5 +1,6 @@
 import { Minus, Plus } from "lucide-react";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import type { CmsFaq } from "../../../types/cms";
 import { getFaqTopic } from "./faqTopics";
 
@@ -11,6 +12,7 @@ interface FaqListProps {
 
 /** Plain accordion of FAQs where only one answer is open at a time. */
 export default function FaqList({ faqs, showTopic }: FaqListProps) {
+  const { t } = useTranslation();
   const [openId, setOpenId] = useState<string | null>(null);
 
   return (
@@ -33,7 +35,7 @@ export default function FaqList({ faqs, showTopic }: FaqListProps) {
                 <span>
                   {showTopic && (
                     <span className="mb-1 block text-xs font-medium text-blue-600 dark:text-cyan-400">
-                      {getFaqTopic(faq.type).label}
+                      {t(getFaqTopic(faq.type).labelKey)}
                     </span>
                   )}
                   <span className="block text-base font-semibold text-slate-900 dark:text-white">

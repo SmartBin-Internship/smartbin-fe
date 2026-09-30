@@ -153,5 +153,65 @@ describe("cmsService", () => {
         signal: undefined,
       });
     });
+
+    it("asks for the visitor's language", async () => {
+      respond([]);
+
+      await cmsService.getPageContent("about", undefined, "km");
+
+      expect(mockGet).toHaveBeenCalledWith("/public/content", {
+        params: { page: "about", lang: "km" },
+        signal: undefined,
+      });
+    });
+  });
+
+  describe("?lang=", () => {
+    // English is the backend's default, so it is never sent — English requests
+    // stay exactly as before and work against a backend without `?lang=`.
+    it("is omitted for English on every route", async () => {
+      respond([]);
+      await cmsService.getPageContent("home", undefined, "en");
+      await cmsService.getFaqs({ lang: "en" });
+      await cmsService.getProducts({ sort: "newest", lang: "en" });
+
+      expect(mockGet).toHaveBeenNthCalledWith(1, "/public/content", {
+        params: { page: "home" },
+        signal: undefined,
+      });
+      expect(mockGet).toHaveBeenNthCalledWith(2, "/public/faqs", {
+        params: {},
+        signal: undefined,
+      });
+      expect(mockGet).toHaveBeenNthCalledWith(3, "/public/products", {
+        params: { sort: "newest" },
+        signal: undefined,
+      });
+    });
+
+    it("is sent for Khmer/Chinese on the list routes", async () => {
+      respond([]);
+      await cmsService.getFaqs({ type: "general", lang: "zh" });
+      await cmsService.getProducts({ lang: "km" });
+
+      expect(mockGet).toHaveBeenNthCalledWith(1, "/public/faqs", {
+        params: { type: "general", lang: "zh" },
+        signal: undefined,
+      });
+      expect(mockGet).toHaveBeenNthCalledWith(2, "/public/products", {
+        params: { lang: "km" },
+        signal: undefined,
+      });
+    });
+
+    it("is sent for Khmer/Chinese on a single product", async () => {
+      respond(cmsProduct);
+      await cmsService.getProduct("p1", undefined, "zh");
+
+      expect(mockGet).toHaveBeenCalledWith("/public/products/p1", {
+        params: { lang: "zh" },
+        signal: undefined,
+      });
+    });
   });
 });

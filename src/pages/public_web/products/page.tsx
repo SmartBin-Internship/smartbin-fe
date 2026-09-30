@@ -1,8 +1,10 @@
 import { useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { productCapacities } from "../../../types/cms";
 import { cmsService } from "../../../services/cms.service";
 import { useAsync } from "../../../hooks/useAsync";
+import { usePublicLang } from "../../../hooks/usePublicLang";
 import ProductControls from "../../../components/public_web/products/ProductControls";
 import ProductList from "../../../components/public_web/products/ProductList";
 
@@ -17,13 +19,15 @@ function isProductCapacity(
 }
 
 export function Products() {
+  const { t } = useTranslation();
+  const lang = usePublicLang();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const {
     data: products,
     loading,
     error,
-  } = useAsync((signal) => cmsService.getProducts(undefined, signal), []);
+  } = useAsync((signal) => cmsService.getProducts({ lang }, signal), [lang]);
 
   const query = searchParams.get("q") ?? "";
 
@@ -158,10 +162,10 @@ export function Products() {
           </div>
         ) : error ? (
           <div className="rounded-4xl border border-dashed border-rose-300 bg-rose-50 p-12 text-center text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300">
-            <p className="text-lg font-semibold">Unable to load products</p>
-            <p className="mt-2 text-sm">
-              Please check your connection and try again.
+            <p className="text-lg font-semibold">
+              {t("public.products.loadError")}
             </p>
+            <p className="mt-2 text-sm">{t("public.common.checkConnection")}</p>
           </div>
         ) : filteredProducts.length > 0 ? (
           <ProductList
@@ -170,11 +174,11 @@ export function Products() {
           />
         ) : (
           <div className="rounded-4xl border border-dashed border-slate-300 bg-slate-50 p-12 text-center text-slate-600 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300">
-            <p className="text-lg font-semibold">No products found</p>
-
-            <p className="mt-2 text-sm">
-              Try another search term or select a different category.
+            <p className="text-lg font-semibold">
+              {t("public.products.emptyTitle")}
             </p>
+
+            <p className="mt-2 text-sm">{t("public.products.emptyBody")}</p>
           </div>
         )}
       </section>

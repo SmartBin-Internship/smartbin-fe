@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { getCardIcon } from "../../../lib/cardIcons";
 import type { CmsCardItem } from "../../../types/cms";
 
@@ -10,56 +11,41 @@ type AboutWhyProps = {
   cards?: CmsCardItem[];
 };
 
-const DEFAULT_EYEBROW = "Why it matters";
-const DEFAULT_HEADING = "Practical benefits for cities and teams";
-const DEFAULT_VISION =
-  "To contribute to cleaner, smarter, and more sustainable cities through connected waste management technology.";
-const DEFAULT_MISSION =
-  "To provide smart technology that helps organizations monitor waste more effectively, improve collection management, and make better use of data.";
-
-const DEFAULT_BENEFITS: CmsCardItem[] = [
-  {
-    icon: "Activity",
-    title: "Real-time monitoring",
-    description: "Know every bin's fill level without a site visit.",
-  },
-  {
-    icon: "Truck",
-    title: "Smarter collection",
-    description: "Service the bins that need it, skip the ones that don't.",
-  },
-  {
-    icon: "BarChart3",
-    title: "Data-driven decisions",
-    description: "Use fill history to plan routes, capacity, and placement.",
-  },
-  {
-    icon: "Leaf",
-    title: "Cleaner cities",
-    description: "Prevent overflow and keep public spaces clean.",
-  },
+/** Built-in benefit cards; their copy lives under `public.about.why.benefits`. */
+const DEFAULT_BENEFITS = [
+  { icon: "Activity", key: "monitoring" },
+  { icon: "Truck", key: "collection" },
+  { icon: "BarChart3", key: "decisions" },
+  { icon: "Leaf", key: "cleaner" },
 ];
 
 export default function AboutWhy({
-  eyebrow = DEFAULT_EYEBROW,
-  heading = DEFAULT_HEADING,
-  vision = DEFAULT_VISION,
-  mission = DEFAULT_MISSION,
+  eyebrow,
+  heading,
+  vision,
+  mission,
   cards,
 }: AboutWhyProps) {
-  const benefits = cards?.length ? cards : DEFAULT_BENEFITS;
+  const { t } = useTranslation();
+  const benefits: CmsCardItem[] = cards?.length
+    ? cards
+    : DEFAULT_BENEFITS.map(({ icon, key }) => ({
+        icon,
+        title: t(`public.about.why.benefits.${key}.title`),
+        description: t(`public.about.why.benefits.${key}.description`),
+      }));
 
   return (
     <section className="pt-20" aria-labelledby="about-why-heading">
       <div className="max-w-2xl">
         <p className="text-sm font-semibold uppercase tracking-[0.3em] text-cyan-700 dark:text-cyan-300">
-          {eyebrow}
+          {eyebrow ?? t("public.about.why.eyebrow")}
         </p>
         <h2
           id="about-why-heading"
           className="mt-3 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl dark:text-slate-100"
         >
-          {heading}
+          {heading ?? t("public.about.why.heading")}
         </h2>
       </div>
 
@@ -67,18 +53,18 @@ export default function AboutWhy({
         <div className="space-y-6 rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-lg shadow-slate-200/60 sm:p-8 dark:border-slate-700 dark:bg-slate-900 dark:shadow-slate-950/40">
           <div>
             <h3 className="text-sm font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400">
-              Our vision
+              {t("public.about.why.visionTitle")}
             </h3>
             <p className="mt-2 whitespace-pre-line text-lg leading-8 text-slate-800 dark:text-slate-200">
-              {vision}
+              {vision ?? t("public.about.why.vision")}
             </p>
           </div>
           <div className="border-t border-slate-200 pt-6 dark:border-slate-700">
             <h3 className="text-sm font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400">
-              Our mission
+              {t("public.about.why.missionTitle")}
             </h3>
             <p className="mt-2 whitespace-pre-line text-lg leading-8 text-slate-800 dark:text-slate-200">
-              {mission}
+              {mission ?? t("public.about.why.mission")}
             </p>
           </div>
         </div>

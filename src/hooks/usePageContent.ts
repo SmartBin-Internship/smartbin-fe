@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { cmsService } from "../services/cms.service";
 import type { CmsContent, CmsPublishPage } from "../types/cms";
 import { useAsync } from "./useAsync";
+import { usePublicLang } from "./usePublicLang";
 
 export interface SectionContent {
   heading: string;
@@ -27,15 +28,17 @@ export interface SectionFallback {
 }
 
 /**
- * Loads the published CMS content sections for a public page and exposes a
+ * Loads the published CMS content sections for a public page, in the
+ * visitor's selected language (re-fetched when it changes), and exposes a
  * `getSection(key, fallback)` helper. When the API is unreachable or a section
  * is missing, the caller's hardcoded fallback copy is returned unchanged, so
  * pages render identically with or without the backend.
  */
 export function usePageContent(page: CmsPublishPage) {
+  const lang = usePublicLang();
   const { data, loading, error } = useAsync<CmsContent[]>(
-    (signal) => cmsService.getPageContent(page, signal),
-    [page],
+    (signal) => cmsService.getPageContent(page, signal, lang),
+    [page, lang],
   );
 
   const getSection = useCallback(

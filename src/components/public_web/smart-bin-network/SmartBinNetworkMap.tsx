@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import {
   MapContainer,
   TileLayer,
@@ -20,13 +21,6 @@ const statusColors: Record<BinStatus | "selected", string> = {
   full: "#ef4444",
   offline: "#64748b",
   selected: "#0ea5e9",
-};
-
-const statusLabel: Record<BinStatus, string> = {
-  available: "Available",
-  warning: "Warning",
-  full: "Full",
-  offline: "Offline",
 };
 
 const createIcon = (color: string, label: string) =>
@@ -106,6 +100,7 @@ export function SmartBinNetworkMap({
   onMarkerClick,
   selectedBin,
 }: SmartBinNetworkMapProps) {
+  const { t } = useTranslation();
   const center: [number, number] = selectedBin?.position ?? [12.5657, 104.991];
 
   return (
@@ -136,10 +131,14 @@ export function SmartBinNetworkMap({
             }
 
             const markerLabel =
-              `Smart bin ${bin.id}, ` +
-              `${statusLabel[bin.status]} status, ` +
-              `located at ${bin.location}` +
-              `${bin.id === selectedBinId ? ", selected" : ""}`;
+              t("public.liveMap.map.markerLabel", {
+                id: bin.id,
+                status: t(`public.status.${bin.status}`),
+                location: bin.location,
+              }) +
+              (bin.id === selectedBinId
+                ? t("public.liveMap.map.markerSelected")
+                : "");
 
             const icon = createIcon(
               bin.id === selectedBinId
@@ -171,33 +170,33 @@ export function SmartBinNetworkMap({
 
       <div className="absolute left-6 top-6 z-10 rounded-3xl bg-white/95 px-4 py-3 shadow-lg shadow-slate-200/70 backdrop-blur-sm dark:bg-slate-950/90 dark:shadow-slate-950/40">
         <p className="text-xs font-semibold uppercase tracking-[0.3em] text-sky-600 dark:text-cyan-300">
-          Smart bin network
+          {t("public.liveMap.map.eyebrow")}
         </p>
 
         <p className="mt-1 text-sm font-semibold text-slate-950 dark:text-slate-100">
-          Live status map across Cambodia.
+          {t("public.liveMap.map.heading")}
         </p>
       </div>
 
       <div className="absolute bottom-6 right-6 z-10 grid gap-3 rounded-3xl bg-slate-50/95 p-4 text-sm shadow-lg shadow-slate-200/60 backdrop-blur-sm dark:bg-slate-950/90 dark:text-slate-100 dark:shadow-slate-950/40">
         <div className="flex items-center gap-2">
           <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
-          <span>Available</span>
+          <span>{t("public.status.available")}</span>
         </div>
 
         <div className="flex items-center gap-2">
           <span className="h-2.5 w-2.5 rounded-full bg-amber-500" />
-          <span>Warning</span>
+          <span>{t("public.status.warning")}</span>
         </div>
 
         <div className="flex items-center gap-2">
           <span className="h-2.5 w-2.5 rounded-full bg-rose-500" />
-          <span>Full</span>
+          <span>{t("public.status.full")}</span>
         </div>
 
         <div className="flex items-center gap-2">
           <span className="h-2.5 w-2.5 rounded-full bg-slate-500" />
-          <span>Offline</span>
+          <span>{t("public.status.offline")}</span>
         </div>
       </div>
     </div>

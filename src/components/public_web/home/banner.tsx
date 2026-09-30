@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { Link as RouterLink } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
 import banner from "../../../assets/images/banner.jpg";
 import banner2 from "../../../assets/images/banner2.jpg";
@@ -33,22 +34,18 @@ type BannerProps = {
   slides?: string[];
 };
 
-const DEFAULT_EYEBROW = "Smart Bin Management";
-const DEFAULT_HEADING = "Cleaner, smarter flows.";
-const DEFAULT_BODY =
-  "Smart Bin connects every collection point with live monitoring, predictive insights, and efficient service planning for modern cities.";
-
 export default function Banner({
   eyebrow,
   heading,
   body,
   slides: cmsSlides,
 }: BannerProps) {
+  const { t } = useTranslation();
   // A CMS field the admin left empty arrives as "", so fall back on blanks as
   // well as on the props being absent entirely.
-  const eyebrowText = eyebrow?.trim() || DEFAULT_EYEBROW;
-  const headingText = heading?.trim() || DEFAULT_HEADING;
-  const bodyText = body?.trim() || DEFAULT_BODY;
+  const eyebrowText = eyebrow?.trim() || t("public.home.banner.eyebrow");
+  const headingText = heading?.trim() || t("public.home.banner.heading");
+  const bodyText = body?.trim() || t("public.home.banner.body");
   const slides =
     cmsSlides && cmsSlides.length > 0 ? cmsSlides : FALLBACK_SLIDES;
 
@@ -72,20 +69,20 @@ export default function Banner({
 
   const statTiles = [
     {
-      label: "Smart bins registered",
+      label: t("public.home.banner.statBins"),
       value:
         registeredBins == null
           ? STAT_PLACEHOLDER
           : registeredBins.toLocaleString(),
     },
     {
-      label: "Waste collected (last 30 days)",
+      label: t("public.home.banner.statWaste"),
       value:
         wasteCollectedKg == null
           ? STAT_PLACEHOLDER
           : formatWaste(wasteCollectedKg),
     },
-    { label: "Real-time bin alerts", value: "24/7" },
+    { label: t("public.home.banner.statAlerts"), value: "24/7" },
   ];
 
   const [current, setCurrent] = useState(0);
@@ -133,7 +130,7 @@ export default function Banner({
               <img
                 key={`${src}-${index}`}
                 src={src}
-                alt="Smart city and Smart Bin technology"
+                alt={t("public.home.banner.imageAlt")}
                 aria-hidden={index !== activeSlide}
                 className={`absolute inset-0 h-full w-full object-cover transition-all duration-1000 ease-in-out ${
                   index === activeSlide ? "opacity-100" : "opacity-0"
@@ -158,13 +155,13 @@ export default function Banner({
                     to="/products"
                     className="inline-flex items-center gap-2 rounded-full bg-blue-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-700"
                   >
-                    Explore Solutions <ArrowRight size={16} />
+                    {t("public.home.banner.explore")} <ArrowRight size={16} />
                   </RouterLink>
                   <RouterLink
                     to="/live-map"
                     className="inline-flex items-center rounded-full border border-white/30 bg-white/10 px-6 py-3 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/20"
                   >
-                    View Live Map
+                    {t("public.home.banner.viewMap")}
                   </RouterLink>
                 </div>
               </div>
@@ -189,7 +186,9 @@ export default function Banner({
                       ? "w-6 bg-white"
                       : "w-2 bg-white/60 hover:bg-white/80"
                   }`}
-                  aria-label={`Go to slide ${index + 1}`}
+                  aria-label={t("public.home.banner.goToSlide", {
+                    number: index + 1,
+                  })}
                 />
               ))}
             </div>

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { FaqType } from "../../../types/cms";
 import { FAQ_TOPICS } from "./faqTopics";
 
@@ -18,20 +19,25 @@ export default function FaqTopicFilter({
   total,
   onSelect,
 }: FaqTopicFilterProps) {
+  const { t } = useTranslation();
   const options = [
-    { type: null, label: "All", count: total },
+    { type: null, label: t("public.common.all"), count: total },
     ...FAQ_TOPICS.filter(
       (topic) => counts[topic.type] > 0 || topic.type === selected,
-    ).map((topic) => ({ ...topic, count: counts[topic.type] })),
+    ).map((topic) => ({
+      type: topic.type,
+      label: t(topic.labelKey),
+      count: counts[topic.type],
+    })),
   ];
 
   return (
-    <nav aria-label="FAQ topics">
+    <nav aria-label={t("public.faqs.topicsLabel")}>
       <ul className="flex flex-wrap justify-center gap-2">
         {options.map((option) => {
           const active = option.type === selected;
           return (
-            <li key={option.label}>
+            <li key={option.type ?? "all"}>
               <button
                 type="button"
                 onClick={() => onSelect(option.type)}

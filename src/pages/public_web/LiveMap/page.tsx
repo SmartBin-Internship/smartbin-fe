@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Search, MapPin, Battery, Clock, AlertTriangle, X } from "lucide-react";
 import type { BinStatus } from "../../../mock/bins";
 import { SmartBinNetworkMap } from "../../../components/public_web/smart-bin-network/SmartBinNetworkMap";
@@ -8,30 +9,26 @@ import { usePageContent } from "../../../hooks/usePageContent";
 
 const statusConfig: Record<
   BinStatus,
-  { label: string; badge: string; text: string; dot: string }
+  { badge: string; text: string; dot: string }
 > = {
   available: {
-    label: "Available",
     badge:
       "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300",
     text: "text-emerald-600 dark:text-emerald-300",
     dot: "bg-emerald-500",
   },
   warning: {
-    label: "Warning",
     badge:
       "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300",
     text: "text-amber-600 dark:text-amber-300",
     dot: "bg-amber-500",
   },
   full: {
-    label: "Full",
     badge: "bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300",
     text: "text-rose-600 dark:text-rose-300",
     dot: "bg-rose-500",
   },
   offline: {
-    label: "Offline",
     badge: "bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300",
     text: "text-slate-500 dark:text-slate-400",
     dot: "bg-slate-400",
@@ -47,6 +44,7 @@ const filterOptions = [
 ] as const;
 
 export function LiveMap() {
+  const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] =
     useState<(typeof filterOptions)[number]>("all");
@@ -60,8 +58,8 @@ export function LiveMap() {
 
   const { getSection } = usePageContent("livemap");
   const header = getSection("header", {
-    heading: "Live status for all connected bins",
-    body: "Tap a marker, list card, or filter to focus on a bin.",
+    heading: t("public.liveMap.heading"),
+    body: t("public.liveMap.body"),
   });
 
   const allBins = useMemo(() => bins ?? [], [bins]);
@@ -125,7 +123,7 @@ export function LiveMap() {
       <section className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-950">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-teal-600 dark:text-teal-400">
-            Smart Bin Network
+            {t("public.liveMap.eyebrow")}
           </p>
           <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-950 dark:text-slate-100 sm:text-3xl">
             {header.heading}
@@ -137,12 +135,12 @@ export function LiveMap() {
 
         {/* Search */}
         <label className="relative mt-5 block">
-          <span className="sr-only">Search bins by ID or location</span>
+          <span className="sr-only">{t("public.liveMap.searchLabel")}</span>
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search by bin ID or location"
+            placeholder={t("public.liveMap.searchPlaceholder")}
             className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-10 pr-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-teal-500  focus:ring-2 focus:ring-teal-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-teal-400 dark:focus:ring-teal-500/10"
           />
         </label>
@@ -166,7 +164,9 @@ export function LiveMap() {
                   className={`h-1.5 w-1.5 rounded-full ${statusConfig[option].dot}`}
                 />
               )}
-              {option === "all" ? "All" : statusConfig[option].label}
+              {option === "all"
+                ? t("public.common.all")
+                : t(`public.status.${option}`)}
               <span
                 className={`text-xs ${
                   statusFilter === option
@@ -199,7 +199,7 @@ export function LiveMap() {
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-wide text-teal-700 dark:text-teal-400">
-                    Selected bin
+                    {t("public.liveMap.selectedBin")}
                   </p>
                   <p className="mt-1 text-lg font-semibold text-slate-950 dark:text-slate-100">
                     {selectedBin.id}
@@ -211,7 +211,7 @@ export function LiveMap() {
                 <button
                   type="button"
                   onClick={() => setSelectedBinId(null)}
-                  aria-label="Clear selection"
+                  aria-label={t("public.liveMap.clearSelection")}
                   className="rounded-full p-1.5 text-slate-400 transition hover:bg-white hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
                 >
                   <X className="h-4 w-4" />
@@ -224,7 +224,7 @@ export function LiveMap() {
                     {selectedBin.fill !== null ? `${selectedBin.fill}%` : "—"}
                   </p>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Fill
+                    {t("public.liveMap.fill")}
                   </p>
                 </div>
                 <div className="rounded-xl bg-white p-3 dark:bg-slate-900">
@@ -234,29 +234,31 @@ export function LiveMap() {
                       : "—"}
                   </p>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Battery
+                    {t("public.liveMap.battery")}
                   </p>
                 </div>
                 <div className="rounded-xl bg-white p-3 dark:bg-slate-900">
                   <p
                     className={`text-sm font-semibold ${statusConfig[selectedBin.status].text}`}
                   >
-                    {statusConfig[selectedBin.status].label}
+                    {t(`public.status.${selectedBin.status}`)}
                   </p>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Status
+                    {t("public.liveMap.status")}
                   </p>
                 </div>
               </div>
 
               <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
-                Updated {selectedBin.lastUpdated}
+                {t("public.liveMap.updated", {
+                  time: selectedBin.lastUpdated,
+                })}
               </p>
 
               {selectedBin.actionRequired && (
                 <div className="mt-3 flex items-center gap-2 rounded-xl bg-rose-100 p-3 text-sm font-medium text-rose-700 dark:bg-rose-900/30 dark:text-rose-200">
                   <AlertTriangle className="h-4 w-4 shrink-0" />
-                  Action required for this bin
+                  {t("public.liveMap.actionRequired")}
                 </div>
               )}
             </div>
@@ -266,12 +268,11 @@ export function LiveMap() {
           <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-950">
             <div className="flex items-center justify-between">
               <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                {filteredBins.length}{" "}
-                {filteredBins.length === 1 ? "bin" : "bins"}
+                {t("public.liveMap.count", { count: filteredBins.length })}
               </p>
               {statusFilter !== "all" && (
                 <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600 dark:bg-slate-900 dark:text-slate-300">
-                  {statusConfig[statusFilter].label}
+                  {t(`public.status.${statusFilter}`)}
                 </span>
               )}
             </div>
@@ -279,17 +280,15 @@ export function LiveMap() {
             <div className="mt-3 max-h-[560px] space-y-2 overflow-y-auto pr-1">
               {loading ? (
                 <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-5 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
-                  Loading connected bins…
+                  {t("public.liveMap.loading")}
                 </div>
               ) : error ? (
                 <div className="rounded-xl border border-dashed border-rose-300 bg-rose-50 p-5 text-sm text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300">
-                  Unable to load the bin network right now. Please try again
-                  later.
+                  {t("public.liveMap.loadError")}
                 </div>
               ) : filteredBins.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-5 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
-                  No bins match this search. Try a different location or status
-                  filter.
+                  {t("public.liveMap.empty")}
                 </div>
               ) : (
                 filteredBins.map((bin) => (
@@ -316,7 +315,7 @@ export function LiveMap() {
                       <span
                         className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${statusConfig[bin.status].badge}`}
                       >
-                        {statusConfig[bin.status].label}
+                        {t(`public.status.${bin.status}`)}
                       </span>
                     </div>
                     <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
@@ -326,7 +325,9 @@ export function LiveMap() {
                       </span>
                       <span className="flex items-center gap-1">
                         <MapPin className="h-3.5 w-3.5" />
-                        {bin.fill !== null ? `${bin.fill}% full` : "N/A"}
+                        {bin.fill !== null
+                          ? t("public.liveMap.fillPct", { value: bin.fill })
+                          : t("public.liveMap.na")}
                       </span>
                       <span className="flex items-center gap-1">
                         <Clock className="h-3.5 w-3.5" />
@@ -335,7 +336,7 @@ export function LiveMap() {
                       {bin.actionRequired && (
                         <span className="flex items-center gap-1 font-medium text-rose-600 dark:text-rose-300">
                           <AlertTriangle className="h-3.5 w-3.5" />
-                          Action needed
+                          {t("public.liveMap.actionNeeded")}
                         </span>
                       )}
                     </div>

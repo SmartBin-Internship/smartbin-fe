@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import Banner from "../../../components/public_web/home/banner";
 import { Feature } from "../../../components/public_web/home/feature";
 import HomeFAQ from "../../../components/public_web/home/HomeFAQ";
@@ -7,6 +8,7 @@ import { usePageContent } from "../../../hooks/usePageContent";
 import { parseGallery } from "../../../types/cms";
 
 export function Home() {
+  const { t } = useTranslation();
   const { getSection } = usePageContent("home");
   /*
    * The hero's editable copy lives in the section's `fields` — the same
@@ -19,8 +21,8 @@ export function Home() {
    */
   const hero = getSection("hero", { heading: "", body: "" });
   const overview = getSection("overview", {
-    heading: "A connected ecosystem for cleaner, smarter communities",
-    body: "SmartBin brings together live sensor data, intelligent alerts, and actionable reporting so cities and teams can manage waste with confidence.",
+    heading: t("public.home.overview.heading"),
+    body: t("public.home.overview.body"),
   });
 
   return (

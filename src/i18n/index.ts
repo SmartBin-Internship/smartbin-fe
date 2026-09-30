@@ -17,4 +17,13 @@ void i18n.use(initReactI18next).init({
   interpolation: { escapeValue: false },
 });
 
+/** `<html lang>` value; `zh` → `zh-CN` so browsers render Simplified glyph forms. */
+const htmlLang = (lng: string) => (lng.startsWith("zh") ? "zh-CN" : lng);
+
+// Keep <html lang> in sync on every page so the :lang() font rules in index.css apply.
+document.documentElement.lang = htmlLang(i18n.language || saved);
+i18n.on("languageChanged", (lng) => {
+  document.documentElement.lang = htmlLang(lng);
+});
+
 export default i18n;

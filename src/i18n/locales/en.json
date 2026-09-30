@@ -270,5 +270,338 @@
       "paid": "Paid Amount",
       "collectedAt": "Collected At"
     }
+  },
+  "public": {
+    "nav": {
+      "home": "Home",
+      "products": "Products",
+      "liveMap": "Live Map",
+      "about": "About",
+      "contact": "Contact",
+      "toggleTheme": "Toggle theme",
+      "toggleMenu": "Toggle menu",
+      "lightMode": "Light mode",
+      "darkMode": "Dark mode"
+    },
+    "footer": {
+      "tagline": "Advancing urban stewardship through intelligent technology. Bridging the gap between ecology and efficiency in Cambodia.",
+      "solutions": "Solutions",
+      "company": "Company",
+      "stayUpdated": "Stay Updated",
+      "location": "Phnom Penh, Cambodia",
+      "rights": "© {{year}} SmartBin Technologies. All rights reserved.",
+      "operational": "Systems Operational",
+      "website": "Website"
+    },
+    "common": {
+      "tryAgain": "Try again",
+      "checkConnection": "Please check your connection and try again.",
+      "all": "All"
+    },
+    "status": {
+      "available": "Available",
+      "warning": "Warning",
+      "full": "Full",
+      "offline": "Offline"
+    },
+    "home": {
+      "banner": {
+        "eyebrow": "Smart Bin Management",
+        "heading": "Cleaner, smarter flows.",
+        "body": "Smart Bin connects every collection point with live monitoring, predictive insights, and efficient service planning for modern cities.",
+        "explore": "Explore Solutions",
+        "viewMap": "View Live Map",
+        "imageAlt": "Smart city and Smart Bin technology",
+        "goToSlide": "Go to slide {{number}}",
+        "statBins": "Smart bins registered",
+        "statWaste": "Waste collected (last 30 days)",
+        "statAlerts": "Real-time bin alerts"
+      },
+      "overview": {
+        "eyebrow": "Why SmartBin",
+        "heading": "A connected ecosystem for cleaner, smarter communities",
+        "body": "SmartBin brings together live sensor data, intelligent alerts, and actionable reporting so cities and teams can manage waste with confidence.",
+        "learnMore": "Learn more",
+        "highlights": {
+          "reliable": {
+            "title": "Reliable monitoring",
+            "description": "Track bin status continuously and detect issues before they become service disruptions."
+          },
+          "faster": {
+            "title": "Faster operations",
+            "description": "Optimize collection routes with clear fill-level data and real-time system insights."
+          },
+          "mobile": {
+            "title": "Mobile-ready access",
+            "description": "Monitor every station and alert from any device, keeping your team connected on the move."
+          },
+          "greener": {
+            "title": "Greener impact",
+            "description": "Improve sustainability with smarter scheduling, reduced overflow, and cleaner neighborhoods."
+          }
+        }
+      },
+      "features": {
+        "eyebrow": "Our Features",
+        "heading": "SmartBin: Revolutionizing Waste Management",
+        "body": "Discover the innovative features of SmartBin that are transforming waste management practices.",
+        "items": {
+          "monitoring": {
+            "title": "Real-Time Monitoring",
+            "description": "SmartBin provides real-time monitoring of waste levels, enabling efficient collection and management."
+          },
+          "analytics": {
+            "title": "Data Analytics",
+            "description": "Leverage data-driven insights to optimize waste collection routes and improve operational efficiency."
+          },
+          "map": {
+            "title": "Live Map Tracking",
+            "description": "View every bin's location and fill status on an interactive map for smarter route planning."
+          },
+          "alerts": {
+            "title": "Smart Alerts",
+            "description": "Get automatic notifications when bins approach capacity, so nothing overflows unnoticed."
+          },
+          "sustainable": {
+            "title": "Sustainable Design",
+            "description": "Solar-powered units and low-energy sensors reduce environmental impact and maintenance costs."
+          },
+          "uptime": {
+            "title": "24/7 Uptime",
+            "description": "Continuous connectivity keeps your waste management data live and accessible around the clock."
+          }
+        }
+      },
+      "newArrivals": {
+        "badge": "New arrivals",
+        "heading": "Fresh smart waste solutions for modern cities",
+        "body": "Explore the latest smart bin innovations built to improve monitoring, reduce overflow, and support cleaner neighborhoods.",
+        "viewProducts": "View products",
+        "items": {
+          "sensor": {
+            "title": "AI Sensor Kit",
+            "description": "Next-gen fill-level sensing with instant alerts and long battery life."
+          },
+          "solar": {
+            "title": "Solar Smart Unit",
+            "description": "Low-power bin hardware designed for continuous operation with clean energy."
+          },
+          "compact": {
+            "title": "Compact Collection Bin",
+            "description": "A modern design that supports urban spaces while maximizing capacity."
+          }
+        }
+      },
+      "faq": {
+        "eyebrow": "Need to know?",
+        "heading": "Questions before you get started?",
+        "body": "Here are a few quick answers about Smart Bin. Explore all FAQs or contact our team when you are ready.",
+        "viewAll": "View all FAQs",
+        "items": {
+          "what": {
+            "question": "What is a Smart Bin?",
+            "answer": "A connected waste-management solution that helps teams monitor capacity and plan collections more efficiently."
+          },
+          "location": {
+            "question": "Can Smart Bin work for my location?",
+            "answer": "Yes. We support offices, schools, public spaces, commercial areas, and other locations with tailored solutions."
+          },
+          "support": {
+            "question": "Do you provide installation and support?",
+            "answer": "Our team can help with deployment, setup, integration, and ongoing technical questions."
+          }
+        }
+      }
+    },
+    "about": {
+      "hero": {
+        "eyebrow": "About SmartBin",
+        "heading": "Building smarter and cleaner cities with connected waste intelligence",
+        "body": "SmartBin brings sensors, live data, and actionable insights together so teams can monitor waste more effectively and respond faster.",
+        "explore": "Explore our products",
+        "howItWorks": "See how it works",
+        "imageAlt": "Smart city and Smart Bin technology"
+      },
+      "whatIs": {
+        "eyebrow": "What is SmartBin?",
+        "heading": "Waste operations you can actually see",
+        "body": "SmartBin combines connected sensors, communication networks, and a digital platform so operators know what is happening at every bin and can act with confidence — resulting in better planning and cleaner public spaces.",
+        "imageAlt": "SmartBin unit with fill-level sensor",
+        "steps": {
+          "sense": {
+            "title": "Sense",
+            "description": "Sensors inside each bin measure fill level in real time."
+          },
+          "connect": {
+            "title": "Connect",
+            "description": "Readings are sent securely to the SmartBin platform."
+          },
+          "act": {
+            "title": "Act",
+            "description": "Teams see which bins need service and plan collection before overflow."
+          }
+        }
+      },
+      "why": {
+        "eyebrow": "Why it matters",
+        "heading": "Practical benefits for cities and teams",
+        "visionTitle": "Our vision",
+        "missionTitle": "Our mission",
+        "vision": "To contribute to cleaner, smarter, and more sustainable cities through connected waste management technology.",
+        "mission": "To provide smart technology that helps organizations monitor waste more effectively, improve collection management, and make better use of data.",
+        "benefits": {
+          "monitoring": {
+            "title": "Real-time monitoring",
+            "description": "Know every bin's fill level without a site visit."
+          },
+          "collection": {
+            "title": "Smarter collection",
+            "description": "Service the bins that need it, skip the ones that don't."
+          },
+          "decisions": {
+            "title": "Data-driven decisions",
+            "description": "Use fill history to plan routes, capacity, and placement."
+          },
+          "cleaner": {
+            "title": "Cleaner cities",
+            "description": "Prevent overflow and keep public spaces clean."
+          }
+        }
+      },
+      "cta": {
+        "heading": "See SmartBin in action",
+        "body": "Check live bin status across the network, or talk to our team about bringing SmartBin to your city or organization.",
+        "viewMap": "View live map",
+        "contact": "Contact us"
+      }
+    },
+    "contact": {
+      "hero": {
+        "eyebrow": "Contact Us",
+        "heading": "Get in Touch",
+        "body": "Have questions about Smart Bin solutions? We're here to help. Contact our team for product inquiries, support, or partnership opportunities.",
+        "readFaqs": "Read FAQs"
+      },
+      "info": {
+        "faqsTitle": "FAQs",
+        "faqsValue": "Browse common questions",
+        "faqsDescription": "Find quick answers before reaching out",
+        "viewFaqs": "View FAQs",
+        "phoneTitle": "Phone",
+        "phoneDescription": "Call us during business hours",
+        "locationTitle": "Location",
+        "locationValue": "Phnom Penh, Cambodia",
+        "locationDescription": "Our main office location",
+        "hoursTitle": "Hours",
+        "hoursValue": "Mon-Fri: 8AM - 5PM",
+        "hoursDescription": "Business hours"
+      },
+      "details": {
+        "eyebrow": "Why Contact Us?",
+        "heading": "Let's build something great together",
+        "cards": {
+          "inquiries": {
+            "title": "Product Inquiries",
+            "description": "Learn more about our Smart Bin products and find the right solution for your needs."
+          },
+          "installation": {
+            "title": "Installation Support",
+            "description": "Get assistance with deployment, setup, and integration of Smart Bin systems."
+          },
+          "technical": {
+            "title": "Technical Support",
+            "description": "Our team is ready to help with any technical questions or issues."
+          }
+        }
+      }
+    },
+    "faqs": {
+      "eyebrow": "Help Center",
+      "heading": "Frequently asked questions",
+      "body": "Type your question or choose a topic to see its answers.",
+      "searchLabel": "Search questions",
+      "searchPlaceholder": "Search questions…",
+      "clearSearch": "Clear search",
+      "loadError": "We couldn’t load the FAQs right now.",
+      "count_one": "{{count}} question",
+      "count_other": "{{count}} questions",
+      "inTopic": " in {{topic}}",
+      "matching": " matching “{{query}}”",
+      "clearFilters": "Clear filters",
+      "emptyNone": "No FAQs have been published yet.",
+      "emptyNoMatch": "No questions match your search.",
+      "emptyNoneHint": "Our team can answer your question directly.",
+      "emptyNoMatchHint": "Try different keywords, another topic, or ask our team directly.",
+      "notFoundTitle": "Couldn’t find your answer?",
+      "notFoundBody": "Our team is happy to help with your specific situation.",
+      "contactSupport": "Contact support",
+      "topicsLabel": "FAQ topics",
+      "topics": {
+        "general": "General",
+        "products": "Products",
+        "installation": "Installation",
+        "monitoring": "Monitoring",
+        "collection": "Collection",
+        "support": "Support"
+      }
+    },
+    "liveMap": {
+      "eyebrow": "Smart Bin Network",
+      "heading": "Live status for all connected bins",
+      "body": "Tap a marker, list card, or filter to focus on a bin.",
+      "searchLabel": "Search bins by ID or location",
+      "searchPlaceholder": "Search by bin ID or location",
+      "selectedBin": "Selected bin",
+      "clearSelection": "Clear selection",
+      "fill": "Fill",
+      "battery": "Battery",
+      "status": "Status",
+      "updated": "Updated {{time}}",
+      "actionRequired": "Action required for this bin",
+      "actionNeeded": "Action needed",
+      "count_one": "{{count}} bin",
+      "count_other": "{{count}} bins",
+      "loading": "Loading connected bins…",
+      "loadError": "Unable to load the bin network right now. Please try again later.",
+      "empty": "No bins match this search. Try a different location or status filter.",
+      "fillPct": "{{value}}% full",
+      "na": "N/A",
+      "map": {
+        "eyebrow": "Smart bin network",
+        "heading": "Live status map across Cambodia.",
+        "markerLabel": "Smart bin {{id}}, {{status}} status, located at {{location}}",
+        "markerSelected": ", selected"
+      }
+    },
+    "products": {
+      "searchLabel": "Search products",
+      "searchPlaceholder": "Search by name or ID",
+      "capacityLabel": "Product capacity",
+      "allCapacities": "All capacities",
+      "newest": "Newest first",
+      "oldest": "Oldest first",
+      "count_one": "{{count}} product",
+      "count_other": "{{count}} products",
+      "loadError": "Unable to load products",
+      "emptyTitle": "No products found",
+      "emptyBody": "Try another search term or select a different category.",
+      "viewDetail": "View detail",
+      "backToProducts": "← Back to products",
+      "loadOneError": "Unable to load this product",
+      "description": "Product description",
+      "features": "Features",
+      "benefits": "Benefits",
+      "applications": "Applications",
+      "specifications": "Specifications",
+      "price": "Price",
+      "release": "Release",
+      "mainImageAlt": "Main product",
+      "previewAlt": "Product preview",
+      "related": "Related products"
+    },
+    "notFound": {
+      "body": "Page not found. The URL you entered does not match any public page.",
+      "goHome": "Go back home"
+    }
   }
 }
