@@ -20,7 +20,7 @@ export const CollectorsPagination: React.FC<CollectorsPaginationProps> = ({
   const { t } = useTranslation();
 
   return (
-    <div className="flex items-center justify-end gap-2 border-t border-slate-100 p-3 dark:border-slate-700">
+    <div className="flex items-center justify-end gap-2">
       <button
         type="button"
         onClick={onPrev}

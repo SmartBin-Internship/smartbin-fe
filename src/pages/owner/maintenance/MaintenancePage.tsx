@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus } from "lucide-react";
+import { Plus, Wrench } from "lucide-react";
 import type { MaintenanceStatus } from "../../../types/maintenance";
 import { useMaintenanceData } from "./hooks/useMaintenanceData";
 import { PAGE_SIZE } from "./utils/maintenanceHelpers";
@@ -54,6 +54,10 @@ export const MaintenancePage: React.FC = () => {
   );
   const goPrev = () => setPage((current) => Math.max(1, current - 1));
   const goNext = () => setPage((current) => Math.min(totalPages, current + 1));
+
+  // Footer range: "Showing 1–8 of 42"
+  const rangeStart = filtered.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1;
+  const rangeEnd = Math.min(safePage * PAGE_SIZE, filtered.length);
 
   const counts = {
     pending: requests.filter((r) => r.status === "pending").length,
@@ -166,25 +170,42 @@ export const MaintenancePage: React.FC = () => {
 
       <MaintenanceKpiGrid counts={counts} loading={loading} />
 
-      <StatusFilterChips filter={filter} counts={counts} onChange={setFilter} />
+      {/* Requests list card */}
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-[#1E293B]">
+        {/* Header strip: title (left) + filter chips (right) */}
+        <div className="flex flex-col gap-3 border-b border-slate-200 px-5 py-3.5 dark:border-slate-700 sm:flex-row sm:items-center sm:justify-between">
+          <h3 className="m-0 flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-slate-100">
+            <Wrench className="h-4 w-4 text-emerald-600" />
+            {t("maintenance.recentLogs")}
+          </h3>
+          <StatusFilterChips
+            filter={filter}
+            counts={counts}
+            onChange={setFilter}
+          />
+        </div>
 
-      <RequestsTable
-        pageRequests={pageRequests}
-        filteredLength={filtered.length}
-        loading={loading}
-        page={safePage}
-        totalPages={totalPages}
-        language={i18n.language}
-        binName={binName}
-        binLoc={binLoc}
-        statusConfig={statusConfig}
-        formatDate={formatDate}
-        formatRelative={formatRelative}
-        onView={setDetail}
-        onPrev={goPrev}
-        onNext={goNext}
-        onPage={setPage}
-      />
+        {/* Body: table + footer */}
+        <RequestsTable
+          pageRequests={pageRequests}
+          filteredLength={filtered.length}
+          loading={loading}
+          page={safePage}
+          totalPages={totalPages}
+          language={i18n.language}
+          binName={binName}
+          binLoc={binLoc}
+          statusConfig={statusConfig}
+          formatDate={formatDate}
+          formatRelative={formatRelative}
+          onView={setDetail}
+          onPrev={goPrev}
+          onNext={goNext}
+          onPage={setPage}
+          rangeStart={rangeStart}
+          rangeEnd={rangeEnd}
+        />
+      </div>
 
       <AnimatePresence>
         {modalOpen && (

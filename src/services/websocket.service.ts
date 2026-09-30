@@ -8,6 +8,7 @@ type Handler = (payload: unknown) => void;
 class WebsocketClient {
   private socket: Socket | null = null;
   private handlers = new Map<string, Set<Handler>>();
+  private windowBridgeBound = false;
 
   connect() {
     const token = getAuthToken();
@@ -44,6 +45,28 @@ class WebsocketClient {
         this.socket.on(event, fn);
       }
     }
+
+    // Bridge backend events → window events (once per connect)
+    if (!this.windowBridgeBound) {
+      this.windowBridgeBound = true;
+      this.bindWindowBridge();
+    }
+  }
+
+  /**
+   * Backend emits `maintenance:updated` (or `maintenance:created`,
+   */
+  private bindWindowBridge() {
+    const forward = (event: string) => {
+      this.on(event, () => {
+        window.dispatchEvent(new Event("maintenance-updated"));
+      });
+    };
+
+    forward("maintenance:updated");
+    forward("maintenance:created");
+    forward("maintenance:acknowledged");
+    forward("maintenance:resolved");
   }
 
   disconnect() {

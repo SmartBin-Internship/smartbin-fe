@@ -20,7 +20,7 @@ export const AlertsPagination: React.FC<AlertsPaginationProps> = ({
   const { t } = useTranslation();
 
   return (
-    <div className="flex items-center justify-end gap-2 pt-1">
+    <div className="flex items-center justify-end gap-2">
       <button
         type="button"
         onClick={onPrev}
