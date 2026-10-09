@@ -58,21 +58,21 @@ export const HardwareCard: React.FC<HardwareCardProps> = ({ raw, bin }) => {
         ].map((item) => (
           <div
             key={item.key}
-            className="rounded-xl bg-slate-50 p-2.5 dark:bg-slate-800/40"
+            className="rounded-xl border border-slate-200/80 bg-slate-50 p-2.5 dark:border-slate-600/60 dark:bg-slate-800/70"
           >
             <div className="flex items-start justify-between gap-2">
-              <p className="m-0 text-[10px] font-bold uppercase text-slate-400">
+              <p className="m-0 text-[10px] font-bold uppercase text-slate-400 dark:text-slate-400">
                 {item.label}
               </p>
               {item.copy !== false && (
                 <button
                   type="button"
                   onClick={() => void copyText(item.key, item.value)}
-                  className="cursor-pointer rounded border-none bg-transparent p-0.5 text-slate-400 transition hover:text-emerald-600"
+                  className="cursor-pointer rounded border-none bg-transparent p-0.5 text-slate-400 transition hover:text-emerald-600 dark:hover:text-emerald-400"
                   title={t("common.copy", { defaultValue: "Copy" })}
                 >
                   {copiedKey === item.key ? (
-                    <Check className="h-3.5 w-3.5 text-emerald-600" />
+                    <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                   ) : (
                     <Copy className="h-3.5 w-3.5" />
                   )}
