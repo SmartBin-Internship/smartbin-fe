@@ -32,10 +32,10 @@ export const StatusFilterChips: React.FC<StatusFilterChipsProps> = ({
             key={key}
             type="button"
             onClick={() => onChange(key)}
-            className={`cursor-pointer rounded-full border-none px-3.5 py-1.5 text-xs font-semibold transition active:scale-[0.97] ${
+            className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-semibold transition active:scale-[0.97] ${
               filter === key
-                ? "bg-emerald-700 text-white"
-                : "bg-white text-slate-600 hover:bg-slate-50 dark:bg-[#1E293B] dark:text-slate-300"
+                ? "border-emerald-700 bg-emerald-700 text-white dark:border-emerald-500 dark:bg-emerald-600 dark:ring-1 dark:ring-emerald-400/40"
+                : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800/70 dark:text-slate-200 dark:hover:border-slate-500 dark:hover:bg-slate-700/70"
             }`}
           >
             {filterLabel(key)} ({counts[key]})
