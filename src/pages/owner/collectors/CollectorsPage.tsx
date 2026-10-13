@@ -57,10 +57,10 @@ export const CollectorsPage: React.FC = () => {
       transition={{ duration: 0.28, ease: "easeOut" }}
     >
       <div>
-        <h1 className="m-0 text-lg font-bold text-slate-900 dark:text-slate-100 sm:text-xl">
+        <h1 className="m-0 text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-2xl">
           {t("collectors.title", { defaultValue: "Collection History" })}
         </h1>
-        <p className="m-0 mt-1 text-xs text-slate-500 dark:text-slate-400">
+        <p className="m-0 mt-1.5 text-sm text-slate-500 dark:text-slate-400">
           {t("collectors.subtitle", {
             defaultValue:
               "Collections recorded for your bins by city collectors and staff",

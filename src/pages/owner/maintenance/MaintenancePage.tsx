@@ -138,10 +138,10 @@ export const MaintenancePage: React.FC = () => {
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="m-0 text-lg font-bold text-slate-900 dark:text-slate-100 sm:text-xl">
+          <h1 className="m-0 text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-2xl">
             {t("maintenance.title")}
           </h1>
-          <p className="m-0 mt-1 text-xs text-slate-500 dark:text-slate-400">
+          <p className="m-0 mt-1.5 text-sm text-slate-500 dark:text-slate-400">
             {t("maintenance.subtitle")}
           </p>
         </div>

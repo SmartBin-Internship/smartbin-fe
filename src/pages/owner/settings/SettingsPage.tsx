@@ -70,7 +70,7 @@ export const SettingsPage: React.FC = () => {
         <h1 className="m-0 text-xl font-bold text-slate-900 dark:text-slate-100 sm:text-2xl">
           {t("settings.title")}
         </h1>
-        <p className="m-0 mt-1 text-xs text-slate-500 dark:text-slate-400">
+        <p className="m-0 mt-1.5 text-sm text-slate-500 dark:text-slate-400">
           {t("settings.subtitle")}
         </p>
       </div>

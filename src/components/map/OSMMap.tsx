@@ -86,12 +86,15 @@ export const OSMMap: React.FC<OSMMapProps> = ({ bins = [] }) => {
           70%  { transform: scale(1.6); opacity: 0; }
           100% { transform: scale(1.6); opacity: 0; }
         }
+
         /* Minimal popup: no wasted padding, fixed small width, tight lines */
         .bin-popup .leaflet-popup-content-wrapper {
           padding: 0;
           border-radius: 10px;
           overflow: hidden;
           box-shadow: 0 6px 16px rgba(15, 23, 42, 0.18);
+          background: #ffffff;
+          color: #0f172a;
         }
         .bin-popup .leaflet-popup-content {
           margin: 0;
@@ -99,12 +102,30 @@ export const OSMMap: React.FC<OSMMapProps> = ({ bins = [] }) => {
         }
         .bin-popup .leaflet-popup-tip {
           box-shadow: 0 2px 6px rgba(15, 23, 42, 0.1);
+          background: #ffffff;
         }
         .bin-popup .leaflet-popup-close-button {
           top: 2px !important;
           right: 4px !important;
           color: #94a3b8 !important;
           font-size: 14px !important;
+        }
+
+        /* Dark mode: flip popup surface + text + tip + close button */
+        .dark .bin-popup .leaflet-popup-content-wrapper {
+          background: #1e293b;
+          color: #f1f5f9;
+          box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+        }
+        .dark .bin-popup .leaflet-popup-tip {
+          background: #1e293b;
+          box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+        }
+        .dark .bin-popup .leaflet-popup-close-button {
+          color: #cbd5e1 !important;
+        }
+        .dark .bin-popup .leaflet-popup-close-button:hover {
+          color: #f1f5f9 !important;
         }
       `}</style>
 
@@ -132,10 +153,10 @@ export const OSMMap: React.FC<OSMMapProps> = ({ bins = [] }) => {
             >
               <Popup className="bin-popup">
                 <div className="px-2 py-1.5">
-                  <p className="m-0 truncate text-[11px] font-bold leading-tight text-slate-800">
+                  <p className="m-0 truncate text-[11px] font-bold leading-tight text-slate-800 dark:text-slate-100">
                     {bin.name}
                   </p>
-                  <p className="m-0 mt-0.5 truncate text-[10px] leading-tight text-slate-500">
+                  <p className="m-0 mt-0.5 truncate text-[10px] leading-tight text-slate-500 dark:text-slate-300">
                     {bin.location}
                     {bin.district ? ` · ${bin.district}` : ""}
                   </p>
