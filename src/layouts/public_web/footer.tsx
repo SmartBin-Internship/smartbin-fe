@@ -1,5 +1,6 @@
 import { Globe, Mail, Phone, MapPin } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import saatLogo from "../../assets/images/saat-logo.jpg";
 import { useTheme } from "../../contexts/themeContext";
 function FacebookIcon({
@@ -45,6 +46,7 @@ function TwitterIcon({
 }
 
 export default function Footer() {
+  const { t } = useTranslation();
   const { theme } = useTheme();
   const isDark = theme === "dark";
 
@@ -76,15 +78,14 @@ export default function Footer() {
             <p
               className={`text-sm leading-6 ${isDark ? "text-slate-400" : "text-gray-600"}`}
             >
-              Advancing urban stewardship through intelligent technology.
-              Bridging the gap between ecology and efficiency in Cambodia.
+              {t("public.footer.tagline")}
             </p>
 
             <div className="flex gap-3 mt-6">
               <a
                 href="https://saat.center"
                 className={`w-10 h-10 rounded-full shadow-sm flex items-center justify-center transition-all duration-200 hover:scale-110 ${isDark ? "bg-slate-800 text-slate-300 hover:bg-primary-600 hover:text-white" : "bg-gray-100 text-gray-600 hover:bg-primary-600 hover:text-white"}`}
-                aria-label="Website"
+                aria-label={t("public.footer.website")}
               >
                 <Globe size={18} />
               </a>
@@ -111,7 +112,7 @@ export default function Footer() {
             <h3
               className={`font-semibold mb-4 text-sm uppercase tracking-wider ${isDark ? "text-slate-100" : "text-gray-900"}`}
             >
-              Solutions
+              {t("public.footer.solutions")}
             </h3>
 
             <ul className="space-y-3">
@@ -120,7 +121,7 @@ export default function Footer() {
                   to="/"
                   className={`text-sm transition-colors ${isDark ? "text-slate-400 hover:text-primary-400" : "text-gray-600 hover:text-primary-600"}`}
                 >
-                  Home
+                  {t("public.nav.home")}
                 </Link>
               </li>
 
@@ -129,7 +130,7 @@ export default function Footer() {
                   to="/products"
                   className={`text-sm transition-colors ${isDark ? "text-slate-400 hover:text-primary-400" : "text-gray-600 hover:text-primary-600"}`}
                 >
-                  Products
+                  {t("public.nav.products")}
                 </Link>
               </li>
 
@@ -138,7 +139,7 @@ export default function Footer() {
                   to="/live-map"
                   className={`text-sm transition-colors ${isDark ? "text-slate-400 hover:text-primary-400" : "text-gray-600 hover:text-primary-600"}`}
                 >
-                  Live Map
+                  {t("public.nav.liveMap")}
                 </Link>
               </li>
             </ul>
@@ -149,7 +150,7 @@ export default function Footer() {
             <h3
               className={`font-semibold mb-4 text-sm uppercase tracking-wider ${isDark ? "text-slate-100" : "text-gray-900"}`}
             >
-              Company
+              {t("public.footer.company")}
             </h3>
 
             <ul className="space-y-3">
@@ -158,7 +159,7 @@ export default function Footer() {
                   to="/about"
                   className={`text-sm transition-colors ${isDark ? "text-slate-400 hover:text-primary-400" : "text-gray-600 hover:text-primary-600"}`}
                 >
-                  About
+                  {t("public.nav.about")}
                 </Link>
               </li>
 
@@ -167,7 +168,7 @@ export default function Footer() {
                   to="/contact"
                   className={`text-sm transition-colors ${isDark ? "text-slate-400 hover:text-primary-400" : "text-gray-600 hover:text-primary-600"}`}
                 >
-                  Contact
+                  {t("public.nav.contact")}
                 </Link>
               </li>
             </ul>
@@ -178,7 +179,7 @@ export default function Footer() {
             <h3
               className={`font-semibold mb-4 text-sm uppercase tracking-wider ${isDark ? "text-slate-100" : "text-gray-900"}`}
             >
-              Stay Updated
+              {t("public.footer.stayUpdated")}
             </h3>
 
             <div className="space-y-4">
@@ -199,7 +200,7 @@ export default function Footer() {
                   className={`flex items-center gap-2 text-sm ${isDark ? "text-slate-400" : "text-gray-600"}`}
                 >
                   <MapPin size={14} className="text-primary-500" />
-                  <span>Phnom Penh, Cambodia</span>
+                  <span>{t("public.footer.location")}</span>
                 </div>
               </div>
             </div>
@@ -211,13 +212,12 @@ export default function Footer() {
           className={`mt-12 pt-6 border-t flex flex-col md:flex-row justify-between items-center text-sm ${isDark ? "border-slate-800 text-slate-500" : "border-gray-200 text-gray-500"}`}
         >
           <p className="flex items-center gap-1">
-            © {new Date().getFullYear()} SmartBin Technologies. All rights
-            reserved.
+            {t("public.footer.rights", { year: new Date().getFullYear() })}
           </p>
 
           <div className="flex items-center gap-2 mt-3 md:mt-0">
             <span className="w-2 h-2 rounded-full bg-success-500 animate-pulse-slow" />
-            <span>Systems Operational</span>
+            <span>{t("public.footer.operational")}</span>
           </div>
         </div>
       </div>

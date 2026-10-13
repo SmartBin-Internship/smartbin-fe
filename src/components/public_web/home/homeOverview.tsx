@@ -1,32 +1,13 @@
 import { ArrowRight, Gauge, Leaf, ShieldCheck, Smartphone } from "lucide-react";
 import { Link as RouterLink } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useTheme } from "../../../contexts/themeContext";
 
 const highlights = [
-  {
-    icon: ShieldCheck,
-    title: "Reliable monitoring",
-    description:
-      "Track bin status continuously and detect issues before they become service disruptions.",
-  },
-  {
-    icon: Gauge,
-    title: "Faster operations",
-    description:
-      "Optimize collection routes with clear fill-level data and real-time system insights.",
-  },
-  {
-    icon: Smartphone,
-    title: "Mobile-ready access",
-    description:
-      "Monitor every station and alert from any device, keeping your team connected on the move.",
-  },
-  {
-    icon: Leaf,
-    title: "Greener impact",
-    description:
-      "Improve sustainability with smarter scheduling, reduced overflow, and cleaner neighborhoods.",
-  },
+  { icon: ShieldCheck, key: "reliable" },
+  { icon: Gauge, key: "faster" },
+  { icon: Smartphone, key: "mobile" },
+  { icon: Leaf, key: "greener" },
 ];
 
 type HomeOverviewProps = {
@@ -34,15 +15,8 @@ type HomeOverviewProps = {
   body?: string;
 };
 
-const DEFAULT_HEADING =
-  "A connected ecosystem for cleaner, smarter communities";
-const DEFAULT_BODY =
-  "SmartBin brings together live sensor data, intelligent alerts, and actionable reporting so cities and teams can manage waste with confidence.";
-
-export default function HomeOverview({
-  heading = DEFAULT_HEADING,
-  body = DEFAULT_BODY,
-}: HomeOverviewProps) {
+export default function HomeOverview({ heading, body }: HomeOverviewProps) {
+  const { t } = useTranslation();
   const { theme } = useTheme();
   const isDark = theme === "dark";
 
@@ -55,30 +29,30 @@ export default function HomeOverview({
           <p
             className={`text-sm font-semibold uppercase tracking-[0.3em] ${isDark ? "text-blue-300" : "text-blue-600"}`}
           >
-            Why SmartBin
+            {t("public.home.overview.eyebrow")}
           </p>
           <h2
             className={`mt-3 text-3xl font-bold tracking-tight sm:text-4xl ${isDark ? "text-slate-100" : "text-slate-950"}`}
           >
-            {heading}
+            {heading ?? t("public.home.overview.heading")}
           </h2>
           <p
             className={`mt-4 max-w-2xl text-base leading-7 sm:text-lg ${isDark ? "text-slate-400" : "text-slate-600"}`}
           >
-            {body}
+            {body ?? t("public.home.overview.body")}
           </p>
           <RouterLink
             to="/about"
             className={`mt-6 inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-semibold text-white transition ${isDark ? "bg-slate-700 hover:bg-slate-600" : "bg-slate-950 hover:bg-slate-800"}`}
           >
-            Learn more <ArrowRight size={16} />
+            {t("public.home.overview.learnMore")} <ArrowRight size={16} />
           </RouterLink>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          {highlights.map(({ icon: Icon, title, description }) => (
+          {highlights.map(({ icon: Icon, key }) => (
             <div
-              key={title}
+              key={key}
               className={`feature-card rounded-2xl p-5 ${isDark ? "border-slate-700/80 bg-slate-900" : "border-slate-200/70 bg-white"}`}
             >
               <div
@@ -89,12 +63,12 @@ export default function HomeOverview({
               <h3
                 className={`mt-4 text-lg font-semibold ${isDark ? "text-slate-100" : "text-slate-950"}`}
               >
-                {title}
+                {t(`public.home.overview.highlights.${key}.title`)}
               </h3>
               <p
                 className={`mt-2 text-sm leading-6 ${isDark ? "text-slate-400" : "text-slate-600"}`}
               >
-                {description}
+                {t(`public.home.overview.highlights.${key}.description`)}
               </p>
             </div>
           ))}

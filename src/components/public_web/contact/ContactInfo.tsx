@@ -1,5 +1,6 @@
 import { HelpCircle, Phone, MapPin, Clock, ArrowDown } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
 type ContactInfoProps = {
   phone?: string;
@@ -15,34 +16,39 @@ type ContactInfoProps = {
  */
 export default function ContactInfo({
   phone = "+855 12 345 678",
-  location = "Phnom Penh, Cambodia",
-  hours = "Mon-Fri: 8AM - 5PM",
+  location,
+  hours,
 }: ContactInfoProps) {
+  const { t } = useTranslation();
   const contactInfo = [
     {
+      key: "faqs",
       icon: HelpCircle,
-      title: "FAQs",
-      value: "Browse common questions",
-      description: "Find quick answers before reaching out",
+      title: t("public.contact.info.faqsTitle"),
+      value: t("public.contact.info.faqsValue"),
+      description: t("public.contact.info.faqsDescription"),
       href: "/faqs",
     },
     {
+      key: "phone",
       icon: Phone,
-      title: "Phone",
+      title: t("public.contact.info.phoneTitle"),
       value: phone,
-      description: "Call us during business hours",
+      description: t("public.contact.info.phoneDescription"),
     },
     {
+      key: "location",
       icon: MapPin,
-      title: "Location",
-      value: location,
-      description: "Our main office location",
+      title: t("public.contact.info.locationTitle"),
+      value: location ?? t("public.contact.info.locationValue"),
+      description: t("public.contact.info.locationDescription"),
     },
     {
+      key: "hours",
       icon: Clock,
-      title: "Hours",
-      value: hours,
-      description: "Business hours",
+      title: t("public.contact.info.hoursTitle"),
+      value: hours ?? t("public.contact.info.hoursValue"),
+      description: t("public.contact.info.hoursDescription"),
     },
   ];
 
@@ -68,7 +74,8 @@ export default function ContactInfo({
                 </p>
                 {info.href && (
                   <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-cyan-300">
-                    View FAQs <ArrowDown size={13} aria-hidden="true" />
+                    {t("public.contact.info.viewFaqs")}{" "}
+                    <ArrowDown size={13} aria-hidden="true" />
                   </span>
                 )}
               </>
@@ -77,7 +84,7 @@ export default function ContactInfo({
             if (info.href) {
               return (
                 <Link
-                  key={info.title}
+                  key={info.key}
                   to={info.href}
                   className="rounded-[1.5rem] border border-slate-200 bg-white p-6 text-center shadow-sm shadow-slate-200/40 dark:border-slate-700 dark:bg-slate-950 dark:shadow-slate-950/20"
                 >
@@ -88,7 +95,7 @@ export default function ContactInfo({
 
             return (
               <div
-                key={info.title}
+                key={info.key}
                 className="rounded-[1.5rem] border border-slate-200 bg-white p-6 text-center shadow-sm shadow-slate-200/40 dark:border-slate-700 dark:bg-slate-950 dark:shadow-slate-950/20"
               >
                 {cardContent}

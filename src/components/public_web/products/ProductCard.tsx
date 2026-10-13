@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import type { Product } from "../../../types/cms";
 
 type ProductCardProps = {
@@ -7,6 +8,7 @@ type ProductCardProps = {
 };
 
 export default function ProductCard({ product, search }: ProductCardProps) {
+  const { t } = useTranslation();
   return (
     <Link to={`/products/${product.id}${search ?? ""}`} className="block">
       <article className="overflow-hidden rounded-4xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-xl dark:border-slate-700 dark:bg-slate-950">
@@ -52,7 +54,7 @@ export default function ProductCard({ product, search }: ProductCardProps) {
               {product.price}
             </p>
             <span className="rounded-full bg-primary-600 px-4 py-2 text-sm font-semibold text-white transition group-hover:bg-primary-700">
-              View detail
+              {t("public.products.viewDetail")}
             </span>
           </div>
         </div>

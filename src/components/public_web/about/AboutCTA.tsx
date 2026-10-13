@@ -1,20 +1,16 @@
 import { ArrowRight, MapPin } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
 type AboutCTAProps = {
   heading?: string;
   body?: string;
 };
 
-const DEFAULT_HEADING = "See SmartBin in action";
-const DEFAULT_BODY =
-  "Check live bin status across the network, or talk to our team about bringing SmartBin to your city or organization.";
-
 /** Closing banner. The copy is CMS-editable; the two buttons are fixed navigation. */
-export default function AboutCTA({
-  heading = DEFAULT_HEADING,
-  body = DEFAULT_BODY,
-}: AboutCTAProps) {
+export default function AboutCTA({ heading, body }: AboutCTAProps) {
+  const { t } = useTranslation();
+
   return (
     <section className="pt-20" aria-labelledby="about-cta-heading">
       <div className="relative overflow-hidden rounded-4xl bg-linear-to-br from-cyan-600 to-emerald-600 p-8 text-white shadow-xl shadow-cyan-900/20 sm:p-10 lg:p-12 dark:from-cyan-700 dark:to-emerald-700">
@@ -25,10 +21,10 @@ export default function AboutCTA({
               id="about-cta-heading"
               className="text-3xl font-bold tracking-tight sm:text-4xl"
             >
-              {heading}
+              {heading ?? t("public.about.cta.heading")}
             </h2>
             <p className="mt-4 whitespace-pre-line text-base leading-7 text-cyan-50">
-              {body}
+              {body ?? t("public.about.cta.body")}
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap gap-3">
@@ -36,13 +32,15 @@ export default function AboutCTA({
               to="/live-map"
               className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-cyan-800 transition hover:bg-cyan-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
-              <MapPin size={16} aria-hidden="true" /> View live map
+              <MapPin size={16} aria-hidden="true" />{" "}
+              {t("public.about.cta.viewMap")}
             </Link>
             <Link
               to="/contact"
               className="inline-flex items-center gap-2 rounded-full border border-white/50 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
-              Contact us <ArrowRight size={16} aria-hidden="true" />
+              {t("public.about.cta.contact")}{" "}
+              <ArrowRight size={16} aria-hidden="true" />
             </Link>
           </div>
         </div>

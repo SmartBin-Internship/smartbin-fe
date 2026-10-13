@@ -6,39 +6,28 @@ import {
   Trash2,
 } from "lucide-react";
 import { Link as RouterLink } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useTheme } from "../../../contexts/themeContext";
 import { useAsync } from "../../../hooks/useAsync";
+import { usePublicLang } from "../../../hooks/usePublicLang";
 import { cmsService } from "../../../services/cms.service";
 import ProductCard from "../products/ProductCard";
 
 const fallbackArrivals = [
-  {
-    icon: Radio,
-    title: "AI Sensor Kit",
-    description:
-      "Next-gen fill-level sensing with instant alerts and long battery life.",
-  },
-  {
-    icon: BatteryCharging,
-    title: "Solar Smart Unit",
-    description:
-      "Low-power bin hardware designed for continuous operation with clean energy.",
-  },
-  {
-    icon: Trash2,
-    title: "Compact Collection Bin",
-    description:
-      "A modern design that supports urban spaces while maximizing capacity.",
-  },
+  { icon: Radio, key: "sensor" },
+  { icon: BatteryCharging, key: "solar" },
+  { icon: Trash2, key: "compact" },
 ];
 
 export default function NewArrival() {
+  const { t } = useTranslation();
   const { theme } = useTheme();
   const isDark = theme === "dark";
 
+  const lang = usePublicLang();
   const { data } = useAsync(
-    (signal) => cmsService.getProducts({ sort: "newest" }, signal),
-    [],
+    (signal) => cmsService.getProducts({ sort: "newest", lang }, signal),
+    [lang],
   );
   const products = (data ?? []).slice(0, 3);
 
@@ -51,18 +40,17 @@ export default function NewArrival() {
           <div
             className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-semibold ${isDark ? "bg-slate-800/70 text-slate-100" : "bg-blue-600/10 text-blue-700"}`}
           >
-            <Sparkles size={16} /> New arrivals
+            <Sparkles size={16} /> {t("public.home.newArrivals.badge")}
           </div>
           <h2
             className={`mt-4 text-3xl font-bold tracking-tight sm:text-4xl ${isDark ? "text-slate-100" : "text-slate-950"}`}
           >
-            Fresh smart waste solutions for modern cities
+            {t("public.home.newArrivals.heading")}
           </h2>
           <p
             className={`mt-4 text-lg leading-8 ${isDark ? "text-slate-400" : "text-slate-600"}`}
           >
-            Explore the latest smart bin innovations built to improve
-            monitoring, reduce overflow, and support cleaner neighborhoods.
+            {t("public.home.newArrivals.body")}
           </p>
         </div>
 
@@ -70,7 +58,7 @@ export default function NewArrival() {
           to="/products"
           className={`inline-flex shrink-0 items-center gap-2 rounded-full px-5 py-3 text-sm font-semibold text-white transition ${isDark ? "bg-slate-700 hover:bg-slate-600" : "bg-slate-950 hover:bg-slate-800"}`}
         >
-          View products <ArrowRight size={16} />
+          {t("public.home.newArrivals.viewProducts")} <ArrowRight size={16} />
         </RouterLink>
       </div>
 
@@ -82,9 +70,9 @@ export default function NewArrival() {
         </div>
       ) : (
         <div className="mt-8 grid gap-6 md:grid-cols-3">
-          {fallbackArrivals.map(({ icon: Icon, title, description }) => (
+          {fallbackArrivals.map(({ icon: Icon, key }) => (
             <div
-              key={title}
+              key={key}
               className={`feature-card rounded-2xl p-6 ${isDark ? "border-slate-700/80 bg-slate-900" : "border-slate-200/70 bg-white"}`}
             >
               <div
@@ -95,12 +83,12 @@ export default function NewArrival() {
               <h3
                 className={`mt-4 text-xl font-semibold ${isDark ? "text-slate-100" : "text-slate-900"}`}
               >
-                {title}
+                {t(`public.home.newArrivals.items.${key}.title`)}
               </h3>
               <p
                 className={`mt-2 text-sm leading-6 ${isDark ? "text-slate-400" : "text-slate-600"}`}
               >
-                {description}
+                {t(`public.home.newArrivals.items.${key}.description`)}
               </p>
             </div>
           ))}

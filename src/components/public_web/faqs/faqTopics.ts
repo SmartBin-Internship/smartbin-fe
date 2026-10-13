@@ -2,17 +2,18 @@ import type { FaqType } from "../../../types/cms";
 
 export interface FaqTopic {
   type: FaqType;
-  label: string;
+  /** i18n key of the topic's display label. */
+  labelKey: string;
 }
 
-/** Display order and labels for each `FaqType` the CMS can return. */
+/** Display order and label keys for each `FaqType` the CMS can return. */
 export const FAQ_TOPICS: FaqTopic[] = [
-  { type: "general", label: "General" },
-  { type: "products", label: "Products" },
-  { type: "installation", label: "Installation" },
-  { type: "monitoring", label: "Monitoring" },
-  { type: "collection", label: "Collection" },
-  { type: "support", label: "Support" },
+  { type: "general", labelKey: "public.faqs.topics.general" },
+  { type: "products", labelKey: "public.faqs.topics.products" },
+  { type: "installation", labelKey: "public.faqs.topics.installation" },
+  { type: "monitoring", labelKey: "public.faqs.topics.monitoring" },
+  { type: "collection", labelKey: "public.faqs.topics.collection" },
+  { type: "support", labelKey: "public.faqs.topics.support" },
 ];
 
 export function isFaqType(value: string | null): value is FaqType {

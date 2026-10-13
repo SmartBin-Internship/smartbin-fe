@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import type { Product } from "../../../types/cms";
 
 type ProductRelatedListProps = {
@@ -8,10 +9,11 @@ type ProductRelatedListProps = {
 export default function ProductRelatedList({
   products,
 }: ProductRelatedListProps) {
+  const { t } = useTranslation();
   return (
     <div className="rounded-4xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-950">
       <h3 className="text-xl font-semibold text-slate-950 dark:text-slate-100">
-        Related products
+        {t("public.products.related")}
       </h3>
       <div className="mt-5 grid gap-4">
         {products.map((product) => (

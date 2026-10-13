@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { Product } from "../../../types/cms";
 
 type ProductDetailSummaryProps = {
@@ -7,6 +8,7 @@ type ProductDetailSummaryProps = {
 export default function ProductDetailSummary({
   product,
 }: ProductDetailSummaryProps) {
+  const { t } = useTranslation();
   return (
     <div className="space-y-6 rounded-4xl border border-slate-200 bg-white p-8 shadow-sm dark:border-slate-700 dark:bg-slate-950">
       <div className="flex flex-col gap-4">
@@ -25,7 +27,7 @@ export default function ProductDetailSummary({
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="rounded-4xl bg-slate-50 p-5 dark:bg-slate-900">
             <p className="text-sm uppercase tracking-[0.28em] text-slate-500 dark:text-slate-400">
-              Price
+              {t("public.products.price")}
             </p>
             <p className="mt-3 text-3xl font-semibold text-slate-950 dark:text-slate-100">
               {product.price}
@@ -33,7 +35,7 @@ export default function ProductDetailSummary({
           </div>
           <div className="rounded-4xl bg-slate-50 p-5 dark:bg-slate-900">
             <p className="text-sm uppercase tracking-[0.28em] text-slate-500 dark:text-slate-400">
-              Release
+              {t("public.products.release")}
             </p>
             <p className="mt-3 text-lg text-slate-700 dark:text-slate-300">
               {product.releaseDate || "—"}

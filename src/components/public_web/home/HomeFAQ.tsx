@@ -1,30 +1,18 @@
 import { ArrowRight, ChevronDown, HelpCircle } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { cmsService } from "../../../services/cms.service";
 import { useAsync } from "../../../hooks/useAsync";
+import { usePublicLang } from "../../../hooks/usePublicLang";
 
-const fallbackQuestions = [
-  {
-    question: "What is a Smart Bin?",
-    answer:
-      "A connected waste-management solution that helps teams monitor capacity and plan collections more efficiently.",
-  },
-  {
-    question: "Can Smart Bin work for my location?",
-    answer:
-      "Yes. We support offices, schools, public spaces, commercial areas, and other locations with tailored solutions.",
-  },
-  {
-    question: "Do you provide installation and support?",
-    answer:
-      "Our team can help with deployment, setup, integration, and ongoing technical questions.",
-  },
-];
+const fallbackQuestionKeys = ["what", "location", "support"];
 
 export default function HomeFAQ() {
+  const { t } = useTranslation();
+  const lang = usePublicLang();
   const { data } = useAsync(
-    (signal) => cmsService.getFaqs(undefined, signal),
-    [],
+    (signal) => cmsService.getFaqs({ lang }, signal),
+    [lang],
   );
 
   const questions =
@@ -32,7 +20,10 @@ export default function HomeFAQ() {
       ? data
           .slice(0, 3)
           .map((faq) => ({ question: faq.question, answer: faq.answer }))
-      : fallbackQuestions;
+      : fallbackQuestionKeys.map((key) => ({
+          question: t(`public.home.faq.items.${key}.question`),
+          answer: t(`public.home.faq.items.${key}.answer`),
+        }));
 
   return (
     <section className="mt-10 rounded-[2rem] border border-slate-200 bg-gradient-to-br from-white via-slate-50 to-cyan-50 px-6 py-10 shadow-sm sm:px-8 lg:px-12 dark:border-slate-700 dark:from-slate-900 dark:via-slate-900 dark:to-slate-800">
@@ -41,22 +32,22 @@ export default function HomeFAQ() {
           <div className="flex items-center gap-3 text-blue-600 dark:text-cyan-300">
             <HelpCircle size={20} aria-hidden="true" />
             <p className="text-sm font-semibold uppercase tracking-[0.3em]">
-              Need to know?
+              {t("public.home.faq.eyebrow")}
             </p>
           </div>
           <h2 className="mt-3 text-3xl font-bold tracking-tight text-slate-950 dark:text-white">
-            Questions before you get started?
+            {t("public.home.faq.heading")}
           </h2>
           <p className="mt-3 text-sm leading-6 text-slate-600 sm:text-base dark:text-slate-300">
-            Here are a few quick answers about Smart Bin. Explore all FAQs or
-            contact our team when you are ready.
+            {t("public.home.faq.body")}
           </p>
         </div>
         <Link
           to="/faqs"
           className="inline-flex shrink-0 items-center gap-2 text-sm font-semibold text-blue-700 transition hover:text-blue-900 dark:text-cyan-300 dark:hover:text-cyan-200"
         >
-          View all FAQs <ArrowRight size={16} aria-hidden="true" />
+          {t("public.home.faq.viewAll")}{" "}
+          <ArrowRight size={16} aria-hidden="true" />
         </Link>
       </div>
 

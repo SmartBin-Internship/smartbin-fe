@@ -7,7 +7,8 @@ import {
   SearchX,
   X,
 } from "lucide-react";
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   FAQ_TOPICS,
@@ -17,6 +18,7 @@ import {
   isFaqType,
 } from "../../../components/public_web/faqs";
 import { useAsync } from "../../../hooks/useAsync";
+import { usePublicLang } from "../../../hooks/usePublicLang";
 import { cmsService } from "../../../services/cms.service";
 import type { FaqType } from "../../../types/cms";
 
@@ -27,42 +29,26 @@ function emptyCounts(): Record<FaqType, number> {
 }
 
 export function FAQs() {
+  const { t } = useTranslation();
   // Topic and search live in the URL so a filtered view can be shared or
   // linked to directly (e.g. `/faqs?type=installation`).
   const [searchParams, setSearchParams] = useSearchParams();
   const typeParam = searchParams.get("type");
-  const requestedType = isFaqType(typeParam) ? typeParam : null;
+  const selectedType = isFaqType(typeParam) ? typeParam : null;
   const query = searchParams.get("q") ?? "";
 
   // Fetch every FAQ once and filter client-side so topic counts are available
   // and switching topics is instant.
+  const lang = usePublicLang();
   const { data, loading, error, reload } = useAsync(
-    (signal) => cmsService.getFaqs(undefined, signal),
-    [],
+    (signal) => cmsService.getFaqs({ lang }, signal),
+    [lang],
   );
 
   const faqs = useMemo(
     () => [...(data ?? [])].sort((a, b) => a.order - b.order),
     [data],
   );
-
-  // A shared link may point at a topic whose FAQs have since been unpublished.
-  // Fall back to "All" rather than showing an empty topic.
-  const topicAvailable =
-    !requestedType || faqs.some((faq) => faq.type === requestedType);
-  const selectedType = topicAvailable ? requestedType : null;
-
-  useEffect(() => {
-    if (!data || topicAvailable) return;
-    setSearchParams(
-      (prev) => {
-        const params = new URLSearchParams(prev);
-        params.delete("type");
-        return params;
-      },
-      { replace: true },
-    );
-  }, [data, topicAvailable, setSearchParams]);
 
   const normalizedQuery = query.trim().toLowerCase();
   const searched = useMemo(
@@ -114,14 +100,14 @@ export function FAQs() {
             <div className="flex items-center justify-center gap-3 text-blue-600 dark:text-cyan-300">
               <HelpCircle size={20} aria-hidden="true" />
               <p className="text-sm font-semibold uppercase tracking-[0.3em]">
-                Help Center
+                {t("public.faqs.eyebrow")}
               </p>
             </div>
             <h1 className="mt-3 text-4xl font-bold tracking-tight text-slate-950 sm:text-5xl dark:text-white">
-              Frequently asked questions
+              {t("public.faqs.heading")}
             </h1>
             <p className="mt-4 text-base leading-7 text-slate-600 sm:text-lg dark:text-slate-300">
-              Type your question or choose a topic to see its answers.
+              {t("public.faqs.body")}
             </p>
 
             <form
@@ -130,7 +116,7 @@ export function FAQs() {
               className="relative mt-8"
             >
               <label htmlFor="faq-search" className="sr-only">
-                Search questions
+                {t("public.faqs.searchLabel")}
               </label>
               <Search
                 size={20}
@@ -142,7 +128,7 @@ export function FAQs() {
                 type="search"
                 value={query}
                 onChange={(event) => updateParams({ q: event.target.value })}
-                placeholder="Search questions…"
+                placeholder={t("public.faqs.searchPlaceholder")}
                 autoComplete="off"
                 className="w-full rounded-full border border-slate-200 bg-white py-4 pl-14 pr-12 text-base text-slate-900 shadow-lg shadow-slate-200/60 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:shadow-none dark:focus:border-cyan-600 dark:focus:ring-cyan-950 [&::-webkit-search-cancel-button]:hidden"
               />
@@ -150,7 +136,7 @@ export function FAQs() {
                 <button
                   type="button"
                   onClick={() => updateParams({ q: "" })}
-                  aria-label="Clear search"
+                  aria-label={t("public.faqs.clearSearch")}
                   className="absolute right-4 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
                 >
                   <X size={16} aria-hidden="true" />
@@ -163,7 +149,7 @@ export function FAQs() {
 
       <section
         className="mx-auto max-w-3xl pb-16"
-        aria-label="Frequently asked questions"
+        aria-label={t("public.faqs.heading")}
       >
         {loading ? (
           <div aria-busy="true">
@@ -187,17 +173,18 @@ export function FAQs() {
         ) : error ? (
           <div className="flex flex-col items-center rounded-[2rem] border border-slate-200 bg-white px-6 py-14 text-center dark:border-slate-700 dark:bg-slate-900">
             <p className="font-semibold text-slate-950 dark:text-white">
-              We couldn’t load the FAQs right now.
+              {t("public.faqs.loadError")}
             </p>
             <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-              Please check your connection and try again.
+              {t("public.common.checkConnection")}
             </p>
             <button
               type="button"
               onClick={reload}
               className="mt-6 inline-flex items-center gap-2 rounded-full bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 dark:bg-cyan-500 dark:text-slate-950 dark:hover:bg-cyan-400"
             >
-              <RotateCw size={16} aria-hidden="true" /> Try again
+              <RotateCw size={16} aria-hidden="true" />{" "}
+              {t("public.common.tryAgain")}
             </button>
           </div>
         ) : (
@@ -214,10 +201,13 @@ export function FAQs() {
                 className="text-sm text-slate-500 dark:text-slate-400"
                 aria-live="polite"
               >
-                {visible.length}{" "}
-                {visible.length === 1 ? "question" : "questions"}
-                {selectedTopic && <> in {selectedTopic.label}</>}
-                {normalizedQuery && <> matching “{query.trim()}”</>}
+                {t("public.faqs.count", { count: visible.length })}
+                {selectedTopic &&
+                  t("public.faqs.inTopic", {
+                    topic: t(selectedTopic.labelKey),
+                  })}
+                {normalizedQuery &&
+                  t("public.faqs.matching", { query: query.trim() })}
               </p>
               {hasFilters && (
                 <button
@@ -225,7 +215,7 @@ export function FAQs() {
                   onClick={() => updateParams({ type: null, q: "" })}
                   className="text-sm font-semibold text-blue-700 transition hover:text-blue-900 dark:text-cyan-300 dark:hover:text-cyan-200"
                 >
-                  Clear filters
+                  {t("public.faqs.clearFilters")}
                 </button>
               )}
             </div>
@@ -247,13 +237,13 @@ export function FAQs() {
                   />
                   <p className="mt-4 font-semibold text-slate-950 dark:text-white">
                     {faqs.length === 0
-                      ? "No FAQs have been published yet."
-                      : "No questions match your search."}
+                      ? t("public.faqs.emptyNone")
+                      : t("public.faqs.emptyNoMatch")}
                   </p>
                   <p className="mt-2 max-w-sm text-sm text-slate-600 dark:text-slate-300">
                     {faqs.length === 0
-                      ? "Our team can answer your question directly."
-                      : "Try different keywords, another topic, or ask our team directly."}
+                      ? t("public.faqs.emptyNoneHint")
+                      : t("public.faqs.emptyNoMatchHint")}
                   </p>
                   {hasFilters && (
                     <button
@@ -261,7 +251,7 @@ export function FAQs() {
                       onClick={() => updateParams({ type: null, q: "" })}
                       className="mt-6 rounded-full border border-slate-200 px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
                     >
-                      Clear filters
+                      {t("public.faqs.clearFilters")}
                     </button>
                   )}
                 </div>
@@ -279,10 +269,10 @@ export function FAQs() {
             </div>
             <div>
               <h2 className="font-semibold text-slate-950 dark:text-white">
-                Couldn’t find your answer?
+                {t("public.faqs.notFoundTitle")}
               </h2>
               <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-                Our team is happy to help with your specific situation.
+                {t("public.faqs.notFoundBody")}
               </p>
             </div>
           </div>
@@ -290,7 +280,8 @@ export function FAQs() {
             to="/contact"
             className="inline-flex items-center gap-2 rounded-full bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 dark:bg-cyan-500 dark:text-slate-950 dark:hover:bg-cyan-400"
           >
-            Contact support <ArrowRight size={16} aria-hidden="true" />
+            {t("public.faqs.contactSupport")}{" "}
+            <ArrowRight size={16} aria-hidden="true" />
           </Link>
         </div>
       </section>
