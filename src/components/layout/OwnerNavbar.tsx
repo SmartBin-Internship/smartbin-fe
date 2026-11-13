@@ -1086,6 +1086,21 @@ export const OwnerNavbar: React.FC<OwnerNavbarProps> = ({
                     >
                       Mark all read
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const dismissed = new Set(dismissedNotifRef.current);
+                        notifAlerts.forEach((alert) => dismissed.add(alert.id));
+                        dismissedNotifRef.current = dismissed;
+                        saveDismissedNotifIds(user?.id, dismissed);
+                        setNotifAlerts([]);
+                        setUnreadCount(0);
+                        setSeenTick((n) => n + 1);
+                      }}
+                      className="cursor-pointer border-none bg-transparent text-[11px] font-semibold text-rose-600 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300"
+                    >
+                      Clear all
+                    </button>
                   </div>
                 )}
               </div>
